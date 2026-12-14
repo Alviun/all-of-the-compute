@@ -1,0 +1,8 @@
+{
+	"shaders" : {
+		"AOC_FOG_QUAD" : {
+			"state" : "states/voxel/aoc_fog_quad.state",
+			"shader" : "shaders/voxel/aoc_fog_quad.shader"
+		}
+	}
+}

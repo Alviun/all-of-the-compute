@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html>
+<head>
+   <meta charset="utf-8">
+   <title>Stonehearth Loading UI</title>
+   <link rel="stylesheet" type="text/css" href="/stonehearth/ui/root/css/jqueryui.css" />
+   <link rel="stylesheet" type="text/css" href="/stonehearth/ui/root/css/animate.css" />
+   <link type="text/css" rel="stylesheet" href="/stonehearth/ui/root/css/rickshaw.min.css">
+
+   <!-- Core Radiant libraries -->
+   <script src="/radiant/js/external/underscore-1.5.2.js"></script>
+   <script src="/radiant/js/external/jquery-2.1.4.min.js"></script>
+   <script src="/radiant/js/external/simple_class.js"></script>
+   <script src="/radiant/js/radiant/core.js"></script>
+   <script src="/radiant/js/radiant/object.js"></script>
+   <script src="/radiant/js/radiant/trace.js"></script>
+   <script src="/radiant/js/radiant/radiant_console.js"></script>
+
+   <!-- UI libraries -->
+   <script src="js/libs/less-1.3.3.js"></script>
+   <script src="js/libs/jquery-ui-1.10.3.js"></script>
+   <script src="js/libs/i18next-1.10.1.js"></script>
+
+   <!-- Support standalone pages outside the main game index. -->
+   <script src="/radiant/js/radiant/standalone_page.js"></script>
+
+   <link rel="stylesheet" type="text/css" href="/stonehearth/ui/root/css/fonts/grobold/stylesheet.css">
+   <link rel="stylesheet" type="text/css" href="/stonehearth/ui/root/css/fonts/autourone/stylesheet.css">
+
+   <style>
+      #loadingScreen {
+         position: absolute;
+         top: 0px;
+         left: 0px;
+         right: 0px;
+         bottom: 0px;
+         background-color: black;
+         background-image: url('/stonehearth/ui/shell/loading_screen/images/bg.jpg');
+         background-size: contain;
+         background-repeat: no-repeat;
+         background-position: center center;
+         color: #fff;
+         padding: 20px;
+         display: flex;
+      }
+
+         #randomScreen {
+            position: absolute;
+            background: url('/stonehearth/ui/shell/loading_screen/images/bg0.jpg');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center center;
+            left: 0px;
+            top: 0px;
+            width: 100%;
+            height: 100%;
+            opacity: 0.5;
+         }
+
+         #controls {
+            position: relative;
+            text-align: center;
+            margin: auto;
+            width: 409px;
+            height: 93px;
+         }
+
+         #message {
+            font-family: "groboldregular";
+            position: absolute;
+            top: 24px;
+            width: 100%;
+            color: #fff;
+            font-size: 18px;
+         }
+
+         #frame {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: url('/stonehearth/ui/shell/loading_screen/images/progress_frame.png');
+         }
+
+         .ui-progressbar {
+            height: 20px;
+            text-align: left;
+            overflow: hidden;
+         }
+
+         .ui-progressbar .ui-progressbar-value {
+            position: absolute;
+            margin: 0px;
+            height: 35px;
+            background: #3c51bc;
+            border-width: 5px 5px 10px 5px;
+            border-image: url(/stonehearth/ui/root/css/images/progressbar/meter.png) 5 5 10 5 repeat;
+            border-style: solid;
+         }
+
+         .ui-progressbar-indeterminate .ui-progressbar-value {
+           background-image: none;
+         }
+
+         #progressbar {
+            position: absolute;
+            top: 11px;
+            left: 15px;
+            width: 380px;
+            height: 50px;
+         }
+
+         .outlined {
+            text-shadow: -2px -2px 0px #000, 0px -2px 0px #000, 2px -2px 0px #000, -2px 0px 0px #000, 2px 0px 0px #000, -2px 2px 0px #000, 0px 2px 0px #000, 2px 2px 0px #000;
+         }
+
+         /* V-1406: the phase under the bar, and a slow sheen over the filled part while the game works */
+         #aocPhase {
+            font-family: "groboldregular";
+            position: absolute;
+            top: 98px;
+            width: 100%;
+            color: #fff;
+            font-size: 14px;
+            opacity: 0.85;
+         }
+
+         @-webkit-keyframes aocBarSheen {
+            from { background-position: -150% 0; }
+            to { background-position: 250% 0; }
+         }
+
+         @keyframes aocBarSheen {
+            from { background-position: -150% 0; }
+            to { background-position: 250% 0; }
+         }
+
+         #tip {
+            font-family: "AutourOneRegular";
+            position: absolute;
+            bottom: 70px;
+            left: 0px;
+            right: 0px;
+            margin-left: 300px;
+            margin-right: 300px;
+            font-size: 22px;
+            text-align: center;
+         }
+
+   </style>
+
+</head>
+
+<body>
+
+   <div id="loadingScreen">
+      <div id='randomScreen'></div>
+      <img id="logo">
+      <div id="controls">
+         <div id="frame"></div>
+         <div id="progressbar"></div>
+         <div id="message" class="outlined"></div>
+         <div id="aocPhase" class="outlined"></div>
+      </div>
+
+      <div id="tip" class="outlined"></div>
+   </div>
+
+   <script>
+      // Capture page evaluation time locally. Route diagnostics persist it
+      // only after telemetry or benchmark mode is confirmed.
+      var sperfLoadPageEvalWall = String(Date.now());
+      var self = this;
+      // the game ships bg0.jpg..bg6.jpg; its own count of 6 never chose the seventh
+      var numBackgrounds = 7;
+      var imageUrl = '/stonehearth/ui/shell/loading_screen/images/bg' + Math.floor((Math.random()*numBackgrounds)) +'.jpg';
+      var randomScreen = self.$('#randomScreen');
+      randomScreen.css('background-image', 'url(' + imageUrl + ')');
+      var loadedProgress = 0;
+      var displayedLoadedProgress = 0;
+
+      self._progressbar = $("#progressbar");
+      self._progressbar.progressbar({
+         value: 0
+      });
+
+      var updateLoadingTextTick = 1;
+      var loadingText = null;
+      var tipOfDay = null;
+      var ticksAt100 = 0;
+      var ticksSpentLoading = 0;
+
+      // V-1406 (gate mods.aoc.v1406_fix, default on; false or patches_enabled=false keeps the stock bar below). The
+      // stock bar ticks one point a second up to 25 points ahead of what the game reported, holds at 90 while the
+      // world is prepared and paints its final 100 as 97. With the gate on the bar shows only what is known:
+      //   0-80   the game's own load progress, never ahead of the last report and never backwards
+      //   80     the save is read; the world is being prepared (no figure exists for this part)
+      //   80-98  the server has confirmed the town (the readiness probe of the adaptive release below). From there the
+      //          release is a known wait (its 3 s settle and its ticks), so the bar glides across exactly that wait;
+      //          with the adaptive release off (stock timing) it steps to 92 and stays
+      //   100    the moment this page hands over, in the same tick as the reload: nothing waits for it. The page is
+      //          replaced before that step can be drawn (measured on a recording), which is why the glide ends at 98
+      // The game reports seldom and in large steps (nothing for the first 10-15 s of a big save, then about 50). The
+      // drawn edge therefore follows the last report at a steady pace (AOC_BAR_RATE per second, a CSS width
+      // transition): it is always at or behind the report, never ahead, and a large step is a sweep, not a jump. A
+      // slow sheen shows that the game is working while no new figure arrives: over the filled part, and over the
+      // empty bar before the first report. Release timing, the readiness probe, music and the reload are untouched.
+      var AOC_BAR_SAVE = 80;
+      var AOC_BAR_READY = 92;
+      var AOC_BAR_LAST = 98;
+      var AOC_BAR_RATE = 8;   // points of the bar per second while the edge catches up with a report
+      // shown: the value the bar is heading for; the glide_* fields: the transition in flight (for the edge's place now)
+      var aocBar = { pending: true, on: false, shown: 0, handed: false, phase: '', started: false, filled: false,
+                     glide_from: 0, glide_to: 0, glide_at: 0, glide_ms: 0 };
+      // V-1509 (kill switch mods.aoc.v1509_fix, read where the mark is set: perf_probe/v1509_menu_return.js): on the way
+      // to the main menu the game reports no progress at all (0 reports in 35 s, cells_fix_20261201_080741), so this bar
+      // stayed empty while the game's own crept to 25 %. A marked return shows the time taken so far instead, heading for
+      // 95 and slowing down (12 s time constant), with its own caption; it never claims 100. A report means a load after
+      // all: from there the bar follows the reports, once allowed to go back.
+      var aocLeaving = false;
+      try {
+         var aocLeftAt = Number(sessionStorage.getItem('aoc_v1509_leaving'));
+         sessionStorage.removeItem('aoc_v1509_leaving');
+         aocLeaving = aocLeftAt > 0 && Date.now() - aocLeftAt >= 0 && Date.now() - aocLeftAt < 120000;
+      } catch (eLv) {}
+      // V-1597: a return to the main menu that is the way back to the map pick (its key was put just before the call,
+      // aoc/ui/perf_probe/v1597_back_to_map.js) says so under the bar; the key is only read here, the title page takes it
+      var aocToMap = false;
+      try {
+         var aocRet = JSON.parse(localStorage.getItem('aocV1597.return') || 'null');
+         aocToMap = !!(aocRet && typeof aocRet.t === 'number' && Date.now() - aocRet.t >= 0 && Date.now() - aocRet.t < 180000);
+      } catch (eRt) {}
+      var aocLeaveAt = Date.now();
+      // where the drawn edge is right now
+      var aocBarEdge = function () {
+         if (aocBar.glide_ms <= 0) { return aocBar.glide_to; }
+         var k = (Date.now() - aocBar.glide_at) / aocBar.glide_ms;
+         if (k >= 1) { return aocBar.glide_to; }
+         if (k < 0) { k = 0; }
+         return aocBar.glide_from + (aocBar.glide_to - aocBar.glide_from) * k;
+      };
+      // The adaptive release fires at the first tick with three ticks at 100 and three seconds since the town was
+      // confirmed; half a tick is added for the ticker's own phase.
+      var aocBarLastWait = function () {
+         var since = Date.now() - sperfWorldReadyAt;
+         return Math.max(0, 3000 - since, (3 - ticksAt100) * 1000) + 500;
+      };
+      var aocBarTarget = function () {
+         if (aocBar.handed) { return 100; }
+         if (aocLeaving) {
+            return Math.floor(95 * (1 - Math.exp(-(Date.now() - aocLeaveAt) / 12000)));
+         }
+         if (finishedLoading) {
+            if (typeof sperfWorldReadyAt !== 'number') { return AOC_BAR_SAVE; }
+            return sperfAdaptiveOn === true ? AOC_BAR_LAST : AOC_BAR_READY;
+         }
+         var p = (typeof loadedProgress === 'number' && loadedProgress === loadedProgress) ? loadedProgress : 0;
+         return Math.max(0, Math.min(100, p)) * AOC_BAR_SAVE / 100;
+      };
+      // V-1433: the bar's two captions in the game's language when a language pack names them (keys in the stonehearth
+      // namespace; AOC's English mixin carries them), else English. Read at every paint, so a translation that arrives
+      // with i18n after the phase began is shown at the next paint; set as text, never as markup.
+      var AOC_PHASE_KEYS = { load: 'stonehearth:ui.shell.loading_screen.aoc_phase_load', world: 'stonehearth:ui.shell.loading_screen.aoc_phase_world',
+                             menu: 'stonehearth:ui.shell.loading_screen.aoc_phase_menu', map: 'stonehearth:ui.shell.loading_screen.aoc_phase_map' };
+      var AOC_PHASE_EN = { load: 'Loading the game', world: 'Preparing the world', menu: 'Returning to the main menu', map: 'Returning to map selection' };
+      var aocPhaseLogged = false;
+      var aocPhaseText = function (phase) {
+         try {
+            if (typeof i18n !== 'undefined' && i18n && typeof i18n.t === 'function') {
+               var t = i18n.t(AOC_PHASE_KEYS[phase]);
+               if (typeof t === 'string' && t !== '' && t.indexOf('aoc_phase_') < 0) {
+                  if (!aocPhaseLogged) {
+                     aocPhaseLogged = true;
+                     try { radiant.call('radiant:browser_log', '[aoc] V1433 DELIVERED #1 the loading caption came from its translation key (' + phase + ': ' + t + ')'); } catch (eV1433) {}
+                  }
+                  return t;
+               }
+            }
+         } catch (eT) {}
+         return AOC_PHASE_EN[phase];
+      };
+      var aocBarPaint = function () {
+         var target = aocBarTarget();
+         if (target < aocBar.shown) { target = aocBar.shown; }
+         if (target !== aocBar.shown || !aocBar.started) {
+            // a new place to head for: one transition from where the edge is now
+            var from = aocBarEdge();
+            var ms;
+            if (aocBar.handed) {
+               ms = 150;                                  // the page is replaced right after this step
+            } else if (target === AOC_BAR_LAST) {
+               ms = Math.round(aocBarLastWait());         // across the known wait of the release
+            } else {
+               ms = Math.max(300, Math.round((target - from) / AOC_BAR_RATE * 1000));
+            }
+            aocBar.started = true;
+            aocBar.shown = target;
+            aocBar.glide_from = from; aocBar.glide_to = target; aocBar.glide_at = Date.now(); aocBar.glide_ms = ms;
+            var glide = 'width ' + ms + 'ms linear';
+            self.$('#progressbar .ui-progressbar-value').css({ '-webkit-transition': glide, 'transition': glide });
+            self._progressbar.progressbar("option", "value", target);
+            if (target > 0 && !aocBar.filled) {
+               // the first report: the empty bar's own sheen has done its part
+               aocBar.filled = true;
+               self.$('#progressbar').css({ 'background-image': 'none', '-webkit-animation': 'none', 'animation': 'none' });
+            }
+         }
+         var phase = aocLeaving ? (aocToMap ? 'map' : 'menu') : (finishedLoading ? 'world' : 'load');
+         var phaseText = aocPhaseText(phase);
+         if (phase !== aocBar.phase || phaseText !== aocBar.phase_text) {
+            aocBar.phase = phase;
+            aocBar.phase_text = phaseText;
+            self.$('#aocPhase').text(phaseText);
+         }
+      };
+      var aocBarDecide = function (on) {
+         if (!aocBar.pending) { return; }
+         aocBar.pending = false;
+         aocBar.on = (on === true);
+         if (aocBar.on) {
+            self.$('#progressbar .ui-progressbar-value').css({
+               'background-image': 'linear-gradient(100deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.20) 50%, rgba(255,255,255,0) 70%)',
+               'background-repeat': 'no-repeat',
+               'background-size': '60% 100%',
+               '-webkit-animation': 'aocBarSheen 2.4s linear infinite',
+               'animation': 'aocBarSheen 2.4s linear infinite'
+            });
+            // before the first report there is no filled part: the same sheen, fainter, over the empty bar
+            self.$('#progressbar').css({
+               'background-image': 'linear-gradient(100deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.10) 50%, rgba(255,255,255,0) 70%)',
+               'background-repeat': 'no-repeat',
+               'background-size': '60% 100%',
+               '-webkit-animation': 'aocBarSheen 2.4s linear infinite',
+               'animation': 'aocBarSheen 2.4s linear infinite'
+            });
+         }
+         updateProgressBarVisuals();
+      };
+
+      var updateProgressBarVisuals = function() {
+         // V-1406: until the switch has answered nothing is painted, so nothing has to be taken back
+         if (aocBar.pending) { return; }
+         if (aocBar.on) { aocBarPaint(); return; }
+         if (finishedLoading) {
+            if (displayedLoadedProgress > 97) {
+               displayedLoadedProgress = 97;
+            }
+         } else {
+            if (displayedLoadedProgress > 90) {
+               displayedLoadedProgress = 90;
+            }
+         }
+         self._progressbar.progressbar( "option", "value", displayedLoadedProgress);
+      }
+
+      // Subscribe to client loading progress.
+      var finishedLoading = false;
+      radiant.call('radiant:get_load_progress_deferred')
+         .progress(function(o){
+            loadedProgress = o.progress;
+            // V-1509: a report means a load after all; the bar may go back once, to the report
+            if (aocLeaving) { aocLeaving = false; aocBar.shown = 0; }
+            // V-331: record the first progress value and the moment progress
+            // ADVANCES beyond it; the advance (plus the 8 s settle) is the
+            // positive client-ready point for the aoc: poll lifecycle
+            // (declared further down; the guard tolerates an event that
+            // arrives before that declaration).
+            if (typeof sperfPoll !== 'undefined') {
+               if (sperfPoll.firstProgressWall === null) {
+                  sperfPoll.firstProgressWall = Date.now();
+                  sperfPoll.firstProgressValue = loadedProgress;
+               } else if (loadedProgress > sperfPoll.firstProgressValue && sperfPoll.advancedWall === null) {
+                  // Client-side streaming progress: only a live client VM can
+                  // produce it (R287a/b: the first event coincides with the
+                  // server finishing and the new client VM being created; the
+                  // next event arrives after AOC's client init).
+                  sperfPoll.advancedWall = Date.now();
+               }
+            }
+            // Telemetry-only progress timeline (one row per distinct value) to
+            // bind the client-VM restart to a progress value; quiet by default.
+            if (sperfTelemetryOn && typeof sperfPoll !== 'undefined' && sperfPoll.lastLoggedProgress !== loadedProgress) {
+               sperfPoll.lastLoggedProgress = loadedProgress;
+               try { radiant.call('radiant:browser_log', '[aoc] LOADPROGRESS p=' + loadedProgress + ' page_ms=' + (Date.now() - sperfPageWall)); } catch (eLP) {}
+            }
+            if (loadedProgress > 99) {
+               // Hold the progress bar at 90% while the game finishes warming up.
+               displayedLoadedProgress = 90;
+               finishedLoading = true;
+               // Capture t99 here to avoid the one-second ticker's phase error.
+               if (window._sperfT99Wall === undefined) {
+                  window._sperfT99Wall = Date.now();
+               }
+            } else {
+               if (loadedProgress > displayedLoadedProgress) {
+                  displayedLoadedProgress = loadedProgress;
+                  updateProgressBarVisuals();
+               }
+            }
+            // V-1406: every report is shown as it arrives, also the last one (the stock branch above waits for the ticker)
+            if (aocBar.on) { aocBarPaint(); }
+         });
+      // V-1406: the switch. No answer within three seconds, a failed call or the master switch off: the stock bar.
+      try {
+         radiant.call('radiant:get_config', 'mods.aoc.patches_enabled')
+            .done(function (og) {
+               if (og && og['mods.aoc.patches_enabled'] === false) { aocBarDecide(false); return; }
+               radiant.call('radiant:get_config', 'mods.aoc.v1406_fix')
+                  .done(function (ob) { aocBarDecide(!(ob && ob['mods.aoc.v1406_fix'] === false)); })
+                  .fail(function () { aocBarDecide(false); });
+            })
+            .fail(function () { aocBarDecide(false); });
+      } catch (eBar) {
+         aocBarDecide(false);
+      }
+      setTimeout(function () { aocBarDecide(false); }, 3000);
+
+      // CEF continues to tick while the game loop is frozen, so the loading
+      // theme and its fades must run here on the browser's wall clock.
+      var sperfAudio = null;
+      var sperfHtmlAudioOk = false;
+      // HTML audio bypasses FMOD, so scale it by the configured music volume.
+      // A failed read keeps the default level. Per-track gain is applied when
+      // the track is drawn below (declared here so the math never sees
+      // undefined; 0.55 * undefined is NaN and mutes everything).
+      var sperfTrackGain = 1;
+      // V-1429: silent until the audio settings are known (it faded in before the answer, audible for players with the
+      // music at zero, and kept rising when no answer came). A valid music volume (times a valid master volume when the
+      // reply has one) or an explicit mute sets the level; a missing, partial or invalid reply keeps it silent.
+      var sperfMaxVol = 0;
+      var sperfVolKnown = false;
+      try {
+         radiant.call('radiant:get_audio_config')
+            .done(function (o) {
+               if (!o) { return; }
+               var muted = o.mute === true || o.master_mute === true;
+               var bgmOk = typeof o.bgm_volume === 'number' && isFinite(o.bgm_volume);
+               var masterOk = o.master_volume === undefined || (typeof o.master_volume === 'number' && isFinite(o.master_volume));
+               if (!muted && !(bgmOk && masterOk)) { return; }
+               var vol = 0;
+               if (!muted) {
+                  vol = Math.max(0, Math.min(1, o.bgm_volume));
+                  if (typeof o.master_volume === 'number') { vol = vol * Math.max(0, Math.min(1, o.master_volume)); }
+               }
+               var aocBefore = sperfAudio ? sperfAudio.volume : -1;
+               sperfVolKnown = true;
+               sperfMaxVol = 0.55 * vol * sperfTrackGain;
+               // one row per page: the level arrived before any fade-in (the theme's volume until now)
+               try { radiant.call('radiant:browser_log', '[aoc] V1429 DELIVERED #1 the load theme waited for the audio settings (level '
+                  + sperfMaxVol.toFixed(3) + ', theme volume before the answer ' + (aocBefore < 0 ? 'none' : aocBefore.toFixed(3)) + ')'); } catch (eV1429) {}
+               if (sperfAudio && sperfAudio.volume > sperfMaxVol) {
+                  sperfAudio.volume = sperfMaxVol;
+               }
+               // the theme already plays (the answer came late): its fade-in starts now
+               if (sperfAudio && sperfHtmlAudioOk && sperfMaxVol > 0 && typeof sperfStartRamp === 'function') { sperfStartRamp(); }
+            });
+      } catch (e) {
+      }
+      // Never write config during loading. Previous volume-ramp writes could
+      // leave user_settings partially updated if the process crashed.
+      // V-143 audio-off residual: the Audio object exists only after BOTH
+      // flags allowed music (see the flag chain below); patches_enabled=false
+      // or ui_loading_music=false creates no Audio and arms no music cue.
+      var sperfMusicAllowed = false;
+      var sperfCreateAudio = function () {
+      if (sperfAudio) { return; }
+      try {
+         // Preload before playback so the transition starts at the first beat.
+         // Three themes; each loading screen draws one at random.
+         var sperfTracks = [
+            '/aoc/data/sound/loading_theme.ogg',
+            '/aoc/data/sound/loading_theme_2.ogg',
+            '/aoc/data/sound/loading_theme_3.ogg'
+         ];
+         var sperfDrawn = sperfTracks[Math.floor(Math.random() * sperfTracks.length)];
+         // Per-track loudness trim (classical recordings vary): Tchaikovsky
+         // sits ~10% hotter than the other two (player-tuned 2026-08-16).
+         sperfTrackGain = sperfDrawn.indexOf('loading_theme_3') >= 0 ? 0.8 : 1;
+         sperfMaxVol = sperfMaxVol * sperfTrackGain;
+         sperfAudio = new Audio(sperfDrawn);
+         sperfAudio.preload = 'auto';
+         sperfAudio.loop = true;
+         sperfAudio.volume = 0;
+         sperfAudio.load();
+         sperfAudio.addEventListener('playing', function () {
+            // V-143: a late 'playing' after a terminal stop must not bring this page's audio back.
+            if (sperfV143 === true && sperfPoll.released) {
+               sperfHtmlAudioOk = false;
+               sperfClearRamp();
+               try { sperfAudio.volume = 0; sperfAudio.pause(); } catch (eP) {}
+               return;
+            }
+            sperfHtmlAudioOk = true;
+            sperfStartRamp();   // Start the ramp from "playing", not play().
+            try { radiant.call('radiant:browser_log', '[aoc] LOADMUSIC playing ' + sperfDrawn); } catch (eL1) {}
+            // V-143: real playback can arrive after readiness; arm the owners it was waiting for.
+            if (sperfV143 === true) { try { sperfArmPolls(); } catch (eA2) {} }
+         });
+         // CEF can fail silently when a track cannot be decoded, so record
+         // the failure in the game log.
+         sperfAudio.addEventListener('error', function () {
+            var code = sperfAudio.error ? sperfAudio.error.code : -1;
+            sperfClearRamp();
+            try { radiant.call('radiant:browser_log', '[aoc] LOADMUSIC ERROR ' + sperfDrawn + ' code=' + code); } catch (eL2) {}
+         });
+         sperfAudio.addEventListener('stalled', function () {
+            sperfClearRamp();
+            try { radiant.call('radiant:browser_log', '[aoc] LOADMUSIC stalled ' + sperfDrawn); } catch (eL3) {}
+         });
+      } catch (e) {
+         sperfAudio = null;
+      }
+      };
+      // The menu-side pre-fade leaves the FMOD channel clear for this fade-in.
+      // Start playback only when both mod patches and loading music are enabled.
+      // Arm the ramp after "playing" and clear it on failures or timeout.
+      var sperfRamp = null;
+      var sperfClearRamp = function () {
+         if (sperfRamp) { clearInterval(sperfRamp); sperfRamp = null; }
+      };
+      var sperfStartRamp = function () {
+         if (sperfRamp || !sperfAudio) { return; }
+         // V-1429: no fade-in before the level is known, at zero, or once the page has let the music go
+         if (!sperfVolKnown || !(sperfMaxVol > 0) || sperfPoll.released) { return; }
+         if (typeof sperfStartReload === 'function' && (sperfStartReload._released || sperfStartReload._fading)) { return; }
+         sperfRamp = setInterval(function () {
+            if (!sperfHtmlAudioOk) { sperfClearRamp(); return; }
+            if (sperfAudio.volume < sperfMaxVol) {
+               sperfAudio.volume = Math.min(sperfMaxVol, sperfAudio.volume + 0.035);
+            } else {
+               if (sperfAudio.volume > sperfMaxVol) {
+                  sperfAudio.volume = sperfMaxVol;
+               }
+               sperfClearRamp();
+            }
+         }, 50);
+      };
+      // V-331 (G-716): every aoc: route call from this page runs inside ONE
+      // owned poll lifecycle. The client Lua VM is destroyed and rebuilt while
+      // this document is showing (R286c: old VM gone at +2.7 s, new VM
+      // compiling at +5.6 s, AOC client init at +8.6 s); a call that lands in
+      // that gap is logged by the router as an AOC RPC error. The lifecycle is
+      // armed only after a positive client-ready point -- the engine's own
+      // load-progress channel has advanced beyond its first reported value
+      // (the first event coincides with the new VM being created; later
+      // events are client-side streaming, which needs the live VM) AND the
+      // historical 8 s settle has passed -- it is stopped on the first failed
+      // call, on page teardown and on reentry, and it is never re-armed. The
+      // screen poll (title-screen fade-out) and the music cue share it.
+      var sperfPageWall = Date.now();
+      var sperfPoll = { armed: false, stopped: false, screen: null, cue: null,
+                        cueInFlight: false, screenInFlight: false, cueCalls: 0, screenCalls: 0,
+                        firstProgressWall: null, firstProgressValue: null, advancedWall: null, lastLoggedProgress: null,
+                        ready: false, cueArmed: false, screenArmed: false, released: false };
+      // V-143 (gate mods.aoc.v143_fix, default on; null until the config answers). Readiness is separate from each owner: the
+      // cue and the screen poll arm only while the HTML audio really plays, each once, and a late 'playing' arms the
+      // one still missing. After a terminal stop (title, page teardown, terminal cue) late config, 'playing' and
+      // ACK answers change nothing. Off keeps the previous single-arm lifecycle.
+      var sperfV143 = null;
+      // G-968: the music chain below starts only once this answer is known, so a config answer can never race it.
+      var sperfMusicPending = false;
+      var sperfMusicChain = null;
+      var sperfV143Answer = function (v) {
+         sperfV143 = v;
+         if (sperfMusicPending && sperfMusicChain) { sperfMusicPending = false; sperfMusicChain(); }
+      };
+      try {
+         radiant.call('radiant:get_config', 'mods.aoc.v143_fix')
+            .done(function (o) { sperfV143Answer(!(o && o['mods.aoc.v143_fix'] === false)); })
+            .fail(function () { sperfV143Answer(false); });
+      } catch (eV143) {
+         sperfV143Answer(false);
+      }
+      // Title contract (G-717): a `title_screen` answer ends the WHOLE
+      // lifecycle -- the cue must not keep displacing the engine channel once
+      // the title music owns the stage -- so both polls stop, the audio fades
+      // and nothing is ever re-armed. Every stop reason is terminal and logged
+      // once with the call counts.
+      var sperfStopPolls = function (why) {
+         if (sperfPoll.screen) { clearInterval(sperfPoll.screen); sperfPoll.screen = null; }
+         if (sperfPoll.cue) { clearInterval(sperfPoll.cue); sperfPoll.cue = null; }
+         // Every stop except a failed call releases the page's claim on audio for good.
+         if (why !== 'fail') { sperfPoll.released = true; }
+         if (sperfPoll.stopped) { return; }
+         sperfPoll.stopped = true;
+         try {
+            radiant.call('radiant:browser_log', '[aoc] LOADPOLL stopped why=' + why
+               + ' cue_calls=' + sperfPoll.cueCalls + ' screen_calls=' + sperfPoll.screenCalls
+               + ' page_ms=' + (Date.now() - sperfPageWall));
+         } catch (eS) {}
+      };
+      var sperfCueDone = false;
+      var sperfCueTries = 0;
+      var sperfFadeOutPause = function (why) {
+         if (!sperfAudio) { return; }
+         if (sperfV143 === true) { sperfClearRamp(); }
+         var sperfOut = setInterval(function () {
+            try {
+               if (sperfAudio.volume > 0.03) {
+                  sperfAudio.volume = sperfAudio.volume - 0.03;
+               } else {
+                  sperfAudio.volume = 0;
+                  sperfAudio.pause();
+                  clearInterval(sperfOut);
+                  try { radiant.call('radiant:browser_log', '[aoc] LOADPOLL ' + why + ' fade done volume=0 paused=true'); } catch (eF) {}
+               }
+            } catch (e2) {
+               clearInterval(sperfOut);
+            }
+         }, 40);
+      };
+      // Music cue: the handler resolves { cued = false } until the client
+      // hook is installed (ui_watch_call_handler.lua), so only cued=true
+      // acknowledges; a rejected call ends the lifecycle. At most one cue
+      // RPC is outstanding at any time.
+      var sperfCueTick = function () {
+         if (sperfPoll.stopped || sperfCueDone || sperfCueTries >= 120) {
+            if (sperfPoll.cue) { clearInterval(sperfPoll.cue); sperfPoll.cue = null; }
+            return;
+         }
+         if (sperfPoll.cueInFlight) { return; }
+         sperfCueTries++;
+         sperfPoll.cueCalls++;
+         sperfPoll.cueInFlight = true;
+         var dc = null;
+         // V-143: the cue carries the claim's admission, sent only while the HTML audio really plays
+         var cueArg = (sperfV143 === true) ? { html_audio: true, playing: sperfHtmlAudioOk === true } : { html_audio: true };
+         try { dc = radiant.call('aoc:overlay_music_cue', cueArg); } catch (eC) { sperfPoll.cueInFlight = false; sperfStopPolls('fail'); return; }
+         dc.done(function (resp) {
+            sperfPoll.cueInFlight = false;
+            if (sperfV143 !== true) {
+               if (resp && resp.cued === true) { sperfCueDone = true; }
+               return;
+            }
+            // An answer that arrives after a stop acknowledges no owner.
+            if (sperfPoll.stopped || sperfCueDone) { return; }
+            var st = resp && resp.status;
+            if (st !== 'cued' && st !== 'stopped' && st !== 'terminal') { return; }
+            sperfCueDone = true;
+            try { radiant.call('radiant:browser_log', '[aoc] LOADPOLL cue status=' + st + ' cue_calls=' + sperfPoll.cueCalls + ' page_ms=' + (Date.now() - sperfPageWall)); } catch (eCl) {}
+            // The hold went back to stock, so this page owns nothing and its audio leaves as well.
+            if (st === 'terminal') { sperfStopPolls('terminal'); sperfFadeOutPause('terminal'); }
+         }).fail(function () { sperfPoll.cueInFlight = false; sperfStopPolls('fail'); });
+      };
+      // Screen poll: on quit-to-menu the engine switches to title-screen
+      // music in FMOD while this document can outlive the transition, so
+      // both tracks would play together. Fade this audio out as soon as
+      // the title screen owns the stage. At most one screen RPC is
+      // outstanding at any time.
+      var sperfScreenTick = function () {
+         if (sperfPoll.stopped || sperfPoll.screenInFlight) { return; }
+         sperfPoll.screenCalls++;
+         sperfPoll.screenInFlight = true;
+         var ds = null;
+         try { ds = radiant.call('aoc:overlay_screen_check'); } catch (e3) { sperfPoll.screenInFlight = false; sperfStopPolls('fail'); return; }
+         ds.done(function (resp) {
+            sperfPoll.screenInFlight = false;
+            if (!resp || resp.screen !== 'title_screen') { return; }
+            sperfStopPolls('title');
+            sperfFadeOutPause('title');
+         }).fail(function () { sperfPoll.screenInFlight = false; sperfStopPolls('fail'); });
+      };
+      var sperfLogArmed = function () {
+         try {
+            radiant.call('radiant:browser_log', '[aoc] LOADPOLL armed progress=' + loadedProgress
+               + ' first_progress=' + sperfPoll.firstProgressValue + '@' + (sperfPoll.firstProgressWall - sperfPageWall) + 'ms'
+               + ' advanced_ms=' + (sperfPoll.advancedWall - sperfPageWall)
+               + ' page_ms=' + (Date.now() - sperfPageWall) + (sperfV143 === true ? ' v143=1' : ''));
+         } catch (eA) {}
+      };
+      var sperfArmPolls = function () {
+         if (sperfPoll.stopped || sperfV143 === null) { return; }
+         if (sperfV143 === true) {
+            if (!sperfPoll.ready) {
+               // The same positive client-ready point and 8 s floor as below.
+               if (sperfPoll.advancedWall === null) { return; }
+               if ((Date.now() - sperfPageWall) < 8000) { return; }
+               sperfPoll.ready = true;
+               sperfPoll.armed = true;
+               sperfLogArmed();
+            }
+            // Each owner arms once, and only while the HTML audio really plays: an autoplay or decode failure
+            // claims nothing and leaves the engine channel to stock.
+            if (!sperfAudio || !sperfHtmlAudioOk) { return; }
+            if (sperfMusicAllowed && !sperfPoll.cueArmed) { sperfPoll.cueArmed = true; sperfPoll.cue = setInterval(sperfCueTick, 1000); }
+            if (!sperfPoll.screenArmed) { sperfPoll.screenArmed = true; sperfPoll.screen = setInterval(sperfScreenTick, 1000); }
+            return;
+         }
+         if (sperfPoll.armed) { return; }
+         // Positive client-ready point: load progress has advanced beyond its
+         // first reported value (client-side streaming needs the new VM), and
+         // the historical 8 s settle has passed as a floor.
+         if (sperfPoll.advancedWall === null) { return; }
+         if ((Date.now() - sperfPageWall) < 8000) { return; }
+         sperfPoll.armed = true;
+         sperfLogArmed();
+         if (sperfMusicAllowed) { sperfPoll.cue = setInterval(sperfCueTick, 1000); }
+         if (!sperfAudio || !sperfHtmlAudioOk) { return; }
+         sperfPoll.screen = setInterval(sperfScreenTick, 1000);
+      };
+      // Page teardown or reentry ends the lifecycle before the next document.
+      try {
+         window.addEventListener('pagehide', function () { sperfStopPolls('pagehide'); });
+         window.addEventListener('beforeunload', function () { sperfStopPolls('beforeunload'); });
+      } catch (eT) {}
+      var sperfStartPlayback = function () {
+         try {
+            sperfAudio.volume = 0;
+            var sperfP = sperfAudio.play();
+            if (sperfP && sperfP['catch']) { sperfP['catch'](function () { sperfHtmlAudioOk = false; sperfClearRamp(); }); }
+            setTimeout(function () {
+               if (!sperfHtmlAudioOk) { sperfClearRamp(); }
+            }, 30000);
+         } catch (e) {
+         }
+      };
+      sperfMusicChain = function () {
+         try {
+            radiant.call('radiant:get_config', 'mods.aoc.patches_enabled')
+               .done(function (og) {
+                  if (og['mods.aoc.patches_enabled'] === false) { return; }
+                  radiant.call('radiant:get_config', 'mods.aoc.ui_loading_music')
+                     .done(function (om) {
+                        if (om['mods.aoc.ui_loading_music'] === false) { return; }
+                        // V-143: a config answer that arrives after a terminal stop starts nothing.
+                        if (sperfV143 === true && sperfPoll.released) { return; }
+                        sperfMusicAllowed = true;
+                        sperfCreateAudio();
+                        sperfStartPlayback();
+                     });
+               });
+         } catch (e) {
+         }
+      };
+      if (sperfV143 !== null) { sperfMusicChain(); } else { sperfMusicPending = true; }
+      // The music cue and the screen poll are armed by sperfArmPolls above:
+      // the one-second ticker below retries the arm predicate until the
+      // positive client-ready point has been reached.
+      // The reload path below owns the final fade-out.
+      // Stock retries radiant:reload_browser once per second until the
+      // loading page is replaced. Preserve that recovery behavior because
+      // a single inert reload can otherwise leave the session without a UI.
+      // Retry while this page remains alive, capped at 30 logged attempts.
+      var sperfStartReload = function () {
+         if (sperfStartReload._done) { return; }
+         sperfStartReload._done = true;
+         var attempts = 0;
+         var fire = function () {
+            attempts++;
+            if (attempts > 30) {
+               try { radiant.call('radiant:browser_log', '[aoc] loading_reload gav upp efter 30 forsok'); } catch (eG) {}
+               return;
+            }
+            if (attempts > 1) {
+               try { radiant.call('radiant:browser_log', '[aoc] loading_reload retry ' + attempts); } catch (eL) {}
+            }
+            try { radiant.call('radiant:reload_browser'); } catch (e) {}
+            // Stock parity: if this page still runs in 1 s, the reload
+            // has not happened yet -- fire again.
+            setTimeout(fire, 1000);
+         };
+         fire();
+      };
+      // End of loading-theme integration.
+
+      // Adaptive loading-screen release with readiness diagnostics.
+      // Stock waits 0.7 x load time (capped 35 s) after progress passes 99.
+      // The measured 26.9 to 29.5 seconds spans 99.75% progress through
+      // channel release; it is not an isolated timer measurement.
+      // Readiness comes from a direct per-session server probe because
+      // realtime timers do not advance on this loading path.
+      // Live A/B/B/A testing showed 9-second waits instead of 30 to 32
+      // seconds with identical post-load health. On for everyone since 0.96
+      // (Alviun: the settings option is gone; an old opt-out under
+      // mods.aoc.v158_adaptive no longer applies); mods.aoc.v158_fix=false
+      // keeps stock timing. The stock threshold remains the fail-open ceiling
+      // if the probe never answers.
+      // Diagnostics continue to run regardless of the selected release path.
+      var sperfAdaptiveOn = false;
+      var sperfWorldReadyAt = null;
+      var sperfReadyPollBusy = false;
+      var sperfPreTicks = -1;   // ticks since music pre-release fired
+      var sperfCensusLogged = false;
+      var sperfT99At = null;
+      // V-017 diagnostics run only in telemetry or benchmark mode.
+      var sperfTelemetryOn = false;
+      try {
+         radiant.call('radiant:get_config', 'mods.aoc.telemetry_enabled')
+            .done(function (oT) {
+               var sperfMarkTelemetry = function () {
+                  sperfTelemetryOn = true;
+                  try { sessionStorage.setItem('sperf_load_page_wall', sperfLoadPageEvalWall); } catch (eSt) {}
+               };
+               if (oT['mods.aoc.telemetry_enabled'] === true) {
+                  sperfMarkTelemetry();
+               } else {
+                  radiant.call('radiant:get_config', 'mods.aoc.benchmark')
+                     .done(function (oBm) {
+                        if (oBm['mods.aoc.benchmark'] === true) { sperfMarkTelemetry(); }
+                     });
+               }
+            });
+      } catch (eTg) {
+      }
+      try {
+         radiant.call('radiant:get_config', 'mods.aoc.patches_enabled')
+            .done(function (oa) {
+               if (oa['mods.aoc.patches_enabled'] === false) { return; }
+               // Enabled by default after the live comparison described above.
+               // Release still requires the per-session RPC to confirm the
+               // town; stock timing is the unconditional fallback.
+               radiant.call('radiant:get_config', 'mods.aoc.v158_fix')
+                  .done(function (ob) {
+                     if (ob['mods.aoc.v158_fix'] !== false) {
+                        sperfAdaptiveOn = true;
+                     }
+                  });
+            });
+      } catch (eAd) {
+      }
+      // Tick counts use a _ticks suffix and wall-clock endpoints are logged
+      // separately. sessionStorage carries the release generation to the new
+      // page so its first visible frame can be associated with this load.
+      var sperfCensus = function (mode, ticksSpent, ticksWaited, stockWait) {
+         if (sperfCensusLogged) { return; }
+         sperfCensusLogged = true;
+         if (!sperfTelemetryOn) { return; }   // Diagnostics only.
+         var t99 = window._sperfT99Wall || null;
+         var gen = 'v158-' + Date.now();
+         try {
+            sessionStorage.setItem('sperf_v158_gen', gen);
+            sessionStorage.setItem('sperf_v158_mode', mode);
+            sessionStorage.setItem('sperf_v158_release_wall', String(Date.now()));
+         } catch (eS) {
+         }
+         try {
+            radiant.call('radiant:browser_log', '[aoc] V158CENSUS mode=' + mode
+               + ' gen=' + gen
+               + ' load_ticks=' + ticksSpent
+               + ' waited_ticks=' + ticksWaited
+               + ' stock_wait_ticks=' + Math.ceil(stockWait)
+               + ' wait_wall_ms=' + (t99 !== null ? (Date.now() - t99) : -1)
+               + ' world_ready_after_99_ms=' + (sperfWorldReadyAt !== null && t99 !== null
+                  ? (sperfWorldReadyAt - t99) : -1)
+               + ' saved_ticks_projected=' + (mode === 'adaptive' ? Math.max(0, Math.ceil(stockWait) - ticksWaited) : 0));
+         } catch (eC) {
+         }
+      };
+
+      var MAX_TICKS_SPENT_LOADING = 50;
+      var TICKS_WARM_UP_MULTIPLIER = 0.7; // Scale loading time to determine the warm-up period.
+
+         // Resolve localized text on the first tick, after i18n is available.
+      self._intervalTicket = setInterval(function() {
+            // V-331: unconditional load evidence for the loading override
+            // (the 47th UI entrypoint; runs in its own page context, so it
+            // cannot join the game page's registry).
+            if (!window._aocUiEntryLogged
+                  && typeof radiant !== 'undefined' && radiant && radiant.call) {
+               window._aocUiEntryLogged = true;
+               try { radiant.call('radiant:browser_log', '[aoc] UIENTRY loading_screen loaded'); } catch (eUE) {}
+            }
+            // V-331: arm the aoc: poll lifecycle once the positive
+            // client-ready point has been reached (no-op until then/after).
+            try { sperfArmPolls(); } catch (eAP) {}
+            if (!loadingText) {
+               // Use the default message until rotating loading text is available.
+               loadingText = i18n.t('stonehearth:ui.shell.loading_screen.initial_load_game_text');
+               self.$('#message').html(loadingText);
+            }
+            if (!tipOfDay) {
+               // Select the tip of the day once per loading screen.
+               var tips = i18n.t('stonehearth:ui.shell.loading_screen.tips', {returnObjectTrees: true});
+               var keys = Object.keys(tips);
+               var random =  Math.floor(Math.random() * keys.length);
+               tipOfDay = tips[keys[random]];
+               self.$('#tip').html(tipOfDay);
+            }
+
+            if (finishedLoading) {
+               ticksAt100++;
+               // Sample the readiness timeline every five seconds while waiting.
+               if (sperfTelemetryOn && ticksAt100 % 5 === 1 && !window._sperfK46Busy) {
+                  window._sperfK46Busy = true;
+                  try {
+                     radiant.call('aoc:sperf_k46_timeline')
+                        .done(function (tl) {
+                           window._sperfK46Busy = false;
+                           try {
+                              radiant.call('radiant:browser_log', '[aoc] K46TIMELINE t100=' + ticksAt100
+                                 + 's marks=' + JSON.stringify((tl && tl.marks) || {})
+                                 + ' probes=' + JSON.stringify((tl && tl.probes) || {}));
+                           } catch (eK1) {}
+                        })
+                        .fail(function () { window._sperfK46Busy = false; });
+                  } catch (eK2) {
+                     window._sperfK46Busy = false;
+                  }
+               }
+               // Run the readiness probe in census mode as well. Only
+               // sperfAdaptiveOn allows the result to influence release timing.
+               if (sperfWorldReadyAt === null && !sperfReadyPollBusy) {
+                  sperfReadyPollBusy = true;
+                  try {
+                     radiant.call('aoc:sperf_world_ready')
+                        .done(function (rw) {
+                           sperfReadyPollBusy = false;
+                           if (rw && rw.ready === true && sperfWorldReadyAt === null) {
+                              sperfWorldReadyAt = Date.now();
+                              if (aocBar.on) { aocBarPaint(); }   // V-1406: the confirmed town moves the bar at once
+                           }
+                        })
+                        .fail(function () { sperfReadyPollBusy = false; });
+                  } catch (eW) {
+                     sperfReadyPollBusy = false;
+                  }
+               }
+            } else {
+               if (ticksSpentLoading < MAX_TICKS_SPENT_LOADING) { // Cap the warm-up period for long loads.
+                  ticksSpentLoading++;
+               }
+            }
+            // Adaptive release predicate: server-confirmed world + 3 ticks at
+            // 100% + 3 s settle after readiness. Never later than stock.
+            var sperfAdaptiveReady = sperfAdaptiveOn && sperfWorldReadyAt !== null
+                  && ticksAt100 >= 3 && (Date.now() - sperfWorldReadyAt) >= 3000;
+            if (sperfPreTicks >= 0) {
+               sperfPreTicks++;
+            }
+
+            // V-1406: only the stock bar creeps ahead of the reports
+            if (!aocBar.on && !aocBar.pending && displayedLoadedProgress < (loadedProgress + 25)) {
+               displayedLoadedProgress ++;
+            }
+            updateProgressBarVisuals();
+
+            updateLoadingTextTick++;
+            // Rotate the loading message.
+            if (updateLoadingTextTick >= 5) {
+               var tips = i18n.t('stonehearth:ui.shell.loading_screen.loading_map_flavor_text', {returnObjectTrees: true});
+               var keys = Object.keys(tips);
+               var random =  Math.floor(Math.random() * keys.length);
+               loadingText = tips[keys[random]];
+               self.$('#message').html(loadingText);
+               updateLoadingTextTick = 0;
+            }
+
+            // Release game music and start the fade three ticks before the
+            // reload threshold so either reload path finds the theme quiet.
+            // Adaptive mode fires the same pre-release the moment readiness
+            // is confirmed; the reload then waits 2 more ticks for the fade.
+            // V-143: under v143_fix the release and the final fade start at the first confirmed world-ready and
+            // overlap the unchanged 3 s settle, so the reload predicate below finds both fade ticks already spent.
+            var sperfPreDue = sperfAdaptiveReady
+                  || (sperfV143 === true && sperfAdaptiveOn && sperfWorldReadyAt !== null)
+                  || ticksAt100 > Math.max(1, (ticksSpentLoading * TICKS_WARM_UP_MULTIPLIER) - 3);
+            if (!sperfStartReload._released && sperfPreDue) {
+               sperfStartReload._released = true;
+               if (sperfPreTicks < 0) { sperfPreTicks = 0; }
+               try {
+                  radiant.call('aoc:overlay_music_release');
+               } catch (eR) {
+               }
+            }
+            if (!sperfStartReload._fading && sperfPreDue) {
+               sperfStartReload._fading = true;
+               if (sperfAudio && sperfHtmlAudioOk) {
+                  // Game-music startup latency provides the transition stagger.
+                  var sperfPreOut = setInterval(function () {
+                     if (sperfAudio.volume > 0.017) {
+                        sperfAudio.volume = Math.max(0, sperfAudio.volume - 0.016);
+                     } else {
+                        sperfAudio.volume = 0;
+                        clearInterval(sperfPreOut);
+                     }
+                  }, 50);
+               }
+            }
+            var sperfStockDue = ticksAt100 > (ticksSpentLoading * TICKS_WARM_UP_MULTIPLIER);
+            var sperfAdaptiveDue = sperfAdaptiveReady && sperfPreTicks >= 2;
+            if (sperfStockDue || sperfAdaptiveDue) {
+               displayedLoadedProgress = 100;
+               aocBar.handed = true;   // V-1406: full only here, in the tick that starts the reload
+               updateProgressBarVisuals(); // Render the final 100% state.
+
+               sperfCensus(sperfAdaptiveDue && !sperfStockDue ? 'adaptive' : 'stock',
+                  ticksSpentLoading, ticksAt100,
+                  ticksSpentLoading * TICKS_WARM_UP_MULTIPLIER);
+               sperfStartReload();
+            }
+         }, 1000);
+
+   </script>
+
+</body>
+</html>

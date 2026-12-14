@@ -1,0 +1,35 @@
+{
+   "__comment": "Build test world (Alviun 2026-10-30): 512x512, completely flat (MicroWorld: bedrock, dark soil, grass at height 10), no terrain features, no trees, no water. benchmark/buildtest_setup.lua fills a 20x20 stockpile at the centre with every building resource and fixture and a small food stockpile beside it, all refilled cell by cell; --mods.aoc.buildtest_batch=<key> then places that batch's templates on plots around them. Fifteen workers stand around it (Alviun 2026-10-30).",
+
+   "world": {
+      "size": 512,
+      "town_position": { "x": 0, "z": -16 }
+   },
+
+   "entities": [
+      {
+         "alias": "stonehearth:decoration:firepit",
+         "position": { "x": 0, "z": -22 },
+         "requires_owner": true,
+         "full_size": true
+      }
+   ],
+
+   "citizens": [
+      { "position": { "x": -6, "z": -6 } },
+      { "position": { "x": -3, "z": -6 } },
+      { "position": { "x": 3, "z": -6 } },
+      { "position": { "x": 6, "z": -6 } },
+      { "position": { "x": -6, "z": -3 } },
+      { "position": { "x": 6, "z": -3 } },
+      { "position": { "x": -6, "z": 3 } },
+      { "position": { "x": 6, "z": 3 } },
+      { "position": { "x": -6, "z": 6 } },
+      { "position": { "x": -3, "z": 6 } },
+      { "position": { "x": 3, "z": 6 } },
+      { "position": { "x": 6, "z": 6 } },
+      { "position": { "x": 0, "z": -6 } },
+      { "position": { "x": 0, "z": 6 } },
+      { "position": { "x": -3, "z": 3 } }
+   ]
+}

@@ -1,0 +1,12 @@
+{
+   "shaders": {
+      "TRANSLUCENT": {
+         "state": "states/voxel/blend.state",
+         "shader": "shaders/aoc_lamp_p_stonehearth_ace_lamp_dynasty_glow.shader"
+      },
+      "BLOOM": {
+         "state": "states/voxel/blend.state",
+         "shader": "shaders/aoc_lamp_p_stonehearth_ace_lamp_dynasty_glow.shader"
+      }
+   }
+}

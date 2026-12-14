@@ -1,0 +1,184 @@
+{
+   "info": {
+      "name": "All Of The Compute (AOC)",
+      "description": "Pre-release performance and stability fixes for Stonehearth, built and tested with ACE 0.9.6.23."
+   },
+   "mod_compat": {
+      "title": "Mods with known problems",
+      "message": "AOC knows that the mods below are broken or cause problems. You can play anyway, open the Mods menu, or let AOC turn them off for you, after which the game reloads its mods.",
+      "source_ace": "flagged by ACE",
+      "source_aoc": "flagged by AOC",
+      "source_cyber": "reported by Cyber",
+      "fixed_by": "fixed by",
+      "conflict_tag": "not compatible with AOC",
+      "conflict_title": "AOC and __MODS__ are not compatible",
+      "conflict_message": "AOC and the mods below change the same parts of the game. Enable only one of them to avoid conflicts. You can play anyway, or open the Mods menu and choose which one to turn off.",
+      "mixed_message": "Some of the mods below are broken or cause problems, and some are not compatible with AOC. You can play anyway, open the Mods menu, or let AOC turn off the broken ones for you, after which the game reloads its mods. AOC never turns off a mod that is only not compatible; choose in the Mods menu which one to keep.",
+      "btn_continue": "Play anyway",
+      "btn_menu": "Mods menu",
+      "btn_disable": "Turn them off"
+   },
+   "crashguard": {
+      "btn_ok": "OK",
+      "btn_never": "Don't show again",
+      "btn_not_now": "Not now",
+      "btn_switch": "Switch to 64-bit",
+      "switch_title": "Run Stonehearth as 64-bit?",
+      "switch_message": "Stonehearth is running as 32-bit because Force 32-bit is turned on in Settings. The 32-bit game can use at most 4 GB of memory, which big towns and long mod lists can run out of, and many AOC fixes only work in the 64-bit game. Switch to 64-bit? It takes effect the next time you start the game. If you turned Force 32-bit on because the 64-bit game crashed on this computer, it may crash again.",
+      "switched_title": "Switched to 64-bit",
+      "switched_message": "Force 32-bit is now off. Restart Stonehearth to play the 64-bit version. If it crashes, turn Force 32-bit back on under Settings > System. If the game does not start at all, open user_settings.json in the Stonehearth folder and set \"force_32_bit\" to true.",
+      "intel_title": "64-bit may not start on this PC",
+      "intel_message": "Stonehearth is running as 32-bit because Force 32-bit is turned on. On many newer Intel processors the 64-bit game crashes right at startup, because of a bug in an old library it ships (OpenSSL 1.0.2h), so AOC does not offer the switch on this PC. If you know the 64-bit game runs here, you can turn Force 32-bit off yourself under Settings > System. If the game then does not start at all, open user_settings.json in the Stonehearth folder and set \"force_32_bit\" back to true.",
+      "intel_message_steam": "Stonehearth is running as 32-bit because Force 32-bit is turned on. On many newer Intel processors the 64-bit game crashes right at startup, because of a bug in an old library it ships (OpenSSL 1.0.2h), so AOC does not offer the switch on this PC. A Steam launch option can tell that library to skip the code that crashes, for the game only - press Steam workaround to see it. If you know the 64-bit game runs here, you can turn Force 32-bit off yourself under Settings > System. If the game then does not start at all, open user_settings.json in the Stonehearth folder and set \"force_32_bit\" back to true.",
+      "btn_steam": "Steam workaround",
+      "steam_title": "Steam workaround for the 64-bit game",
+      "steam_message": "This helps only if that OpenSSL bug is what stops the 64-bit game on this PC. AOC changes nothing in Steam or on your PC.<br><br>1. In Steam, right-click Stonehearth and open Properties > General > Launch Options.<br>2. The line below is written for an empty field. If the field already has other launch options, this notice does not cover combining them - do not paste the line over them or in front of them. If you clear the field yourself to try it, first save its exact text so you can put it back.<br>3. With the field empty, paste the line below into it.<br>4. Start Stonehearth, turn Force 32-bit off under Settings > System, then restart the game.<br><br>Steam keeps the launch option until you change it. The setting it makes applies only to the game that Steam starts, not to the rest of your PC.<br>To undo, put back exactly what the field held before (leave it empty if it was empty) and turn Force 32-bit back on. If the game does not start at all, open user_settings.json in the Stonehearth folder and set \"force_32_bit\" back to true.",
+      "steam_copy": "Copy line",
+      "steam_copied": "Copied",
+      "steam_copy_manual": "Select the line and press Ctrl+C",
+      "switch_failed_title": "Force 32-bit is still on",
+      "switch_failed_message": "The game reports that Force 32-bit is still on, so nothing was switched. You can turn it off yourself under Settings > System.",
+      "switch_unknown_title": "Could not confirm the switch",
+      "switch_unknown_message": "The game did not confirm the change, so it may or may not have been made. Check Force 32-bit under Settings > System before you restart.",
+      "undo_title": "The 64-bit game may have crashed",
+      "undo_message": "Your first 64-bit session after switching did not end through the game's Exit button (after about [str(minutes)] minutes) - a crash, or a closed window. If the 64-bit game keeps crashing, you can go back to 32-bit under Settings > System > Force 32-bit."
+   },
+   "load_guard": {
+      "title": "This save cannot be loaded",
+      "message": "Stonehearth closes without an error when it loads a save of exactly this size. That is a bug in the game itself, not in the save. This save holds [str(objects)] data objects, [str(left)] below a limit of [str(step)]. AOC keeps new saves away from that size, but it cannot repair a save file that already has it. Loading it will most likely close the game. Load an earlier save instead.",
+      "btn_cancel": "Cancel",
+      "btn_load": "Load anyway"
+   },
+   "diag": {
+      "ask_title": "Help improve AOC",
+      "ask_message": "Hi, I'm Alviun. I make AOC in my spare time, and I can't see how it runs on your computer or which errors happen there. That makes finding slow spots and fixing bugs mostly guesswork.<br><br>Would you share diagnostics? They carry a random number, never your name. I'd see which errors show up, how fast towns of different sizes run and which mods and settings they run with. No save, town or hearthling names and no Steam names.",
+      "btn_yes": "Yes, happy to help",
+      "btn_no": "No thanks",
+      "btn_show": "Show a report",
+      "crash_title": "Did the game crash?",
+      "crash_message": "Last time, Stonehearth ended without its Exit button, after about [str(minutes)] min. Did it crash or freeze, or did you close it yourself? Your answer is sent with the diagnostics you share and helps tell real crashes from closed windows.",
+      "crash_btn_yes": "It crashed or froze",
+      "crash_btn_no": "I closed it",
+      "crash_btn_never": "Don't ask again",
+      "more_link": "What exactly is sent?",
+      "sent_1": "When the game starts, the game, AOC and ACE versions, 32- or 64-bit, your graphics card and driver, the graphics settings, your processor (the number of threads and how fast it runs the game's scripts), the game's language, which mods are enabled, which AOC fixes and AOC settings are active, which fixes have done their work so far and whether the game's path display is on.",
+      "sent_2": "In a game, the size of the world, how many hearthlings you have, how many days the town has played, whether it is single- or multiplayer, whether the save is open to other players, whether you host and how many players are connected, and how long the save took to load.",
+      "sent_3": "Twice per game, the frames per second, how close the game keeps to the chosen speed, how busy the game's server thread is and how long saving stops it, how much memory the game's scripts use and which AOC fixes have done their work so far.",
+      "sent_4": "Script errors with the file and line inside the mod, and whether the last session ended without a normal exit. If it did: whether you had closed the game's window yourself (Alt+F4 or the window's close button), your answer if AOC asked you whether it crashed, and what the game was doing in its last minute (menu or world, game speed, town size, host or guest and how many players were connected, the scripts' memory, the longest freeze and the last error). An error may say what kind of thing it concerns by its game id (for example a hearthling's), never by its name. Folder names are removed, and town and hearthling names, as well as the name of any character or animal an error mentions, are cut from error texts.",
+      "sent_5": "Each report carries a random number made for this installation. Never sent are save, town or hearthling names, Steam or Windows names, or folders and files. Your IP address is not saved.",
+      "sent_6": "Only Alviun reads the reports. They are stored with Cloudflare (cloudflare.com/privacypolicy) and keep their random number for 13 months, after that only the figures remain. Turning this off while online deletes everything this installation sent.",
+      "ask_foot": "You can turn this on or off any time in Settings, Gameplay, AOC.",
+      "preview_title": "A report as AOC would send it now",
+      "preview_message": "This is the first report, made from your game right now. Error reports look the same, with the errors in place of the mod list."
+   },
+   "settings": {
+      "gfx_pointer": {
+         "text": "More AOC settings are on the Graphics tab: shadows, lamps and fires, figures out of view and the field of view.",
+         "button": "Open the Graphics tab"
+      },
+      "auto_save_interval": {
+         "60_minutes": "1 hour"
+      },
+      "ui_loading_music": {
+         "name": "Loading screen music",
+         "description": "Play AOC's loading music on the loading screen. Volume follows your music and master volume settings."
+      },
+      "ui_digital_clock": {
+         "name": "Digital clock",
+         "description": "When you hover over the sun/moon clock, show the time as a 24-hour digital clock (15:07) instead of AM/PM. Applies within half a minute of toggling."
+      },
+      "perf_preset": {
+         "name": "Graphics performance",
+         "description": "Like the game's own graphics presets, for AOC's frame-rate options below. Custom uses the switches as you set them. Max optimization turns on Performance shadows and No distance fog (the best frame rate; the picture changes a little, see each option) and leaves Skip off-screen figures to its own switch. Game look turns them all off.",
+         "custom": "Custom",
+         "custom_description": "Use the switches below as you set them.",
+         "max": "Max optimization",
+         "max_description": "Performance shadows on, whatever its switch says; Skip off-screen figures follows its own switch.",
+         "stock": "Game look",
+         "stock_description": "Every frame-rate option below off: the picture exactly as in the base game."
+      },
+      "perf_shadows": {
+         "name": "Performance shadows",
+         "description": "Draw the sun's and moon's shadows in 2 layers instead of 3. Shadows stay but their edges get a little softer and less sharp. Mostly helps large towns, where the game spends its time preparing what to draw: about 2 ms less per frame in a large test town, looking down at the town. Applies at once."
+      },
+      "perf_lamp_particles": {
+         "name": "Faster lamps",
+         "description": "On by default. Lamps, candles and lit windows draw their glow, sparkles and light with AOC's own particles and lights, all lamps of a kind in one go instead of one by one. Saves frame time at night in towns with many lamps. It looks alike, not identical; turn it off if a lamp looks wrong. In multiplayer the host's choice applies to everyone."
+      },
+      "perf_far_lamps": {
+         "name": "Dark far lamps",
+         "description": "Only the 50 lamps and fires nearest the camera show their flame and light; the others stay dark. Saves frame time at night in towns with many lamps. Single player only."
+      },
+      "perf_offscreen_figures": {
+         "name": "Skip off-screen figures",
+         "description": "Hearthlings, animals and monsters well outside the camera's view are left out of the game's per-frame scene update and shadows until they come back into view. Helps when you are zoomed in on a large town: about 0.7 ms less per frame (6 %) in a large test town; zoomed far out almost every figure is in view and it changes little. If you swing the camera around very fast, a figure at the edge of the screen can appear a moment late, and near sunrise or sunset the long shadow of a figure just outside the picture can be missing. Applies at once."
+      },
+      "shadows_classic_edges": {
+         "name": "Classic shadow edges",
+         "description": "AOC shadows give lamps and fires soft shadow edges, and draw the shadow of a stepped roof or gable as one straight edge. Turn this on for the game's own look instead: hard-edged shadows from lamps and fires, and block steps in the shadows of stepped roofs. Only the look changes, not the frame rate; it has no effect while AOC shadows are off. Applies at once."
+      },
+      "block_mining_golems": {
+         "name": "Block mining golems",
+         "description": "Off by default: mining works as ACE made it. Turn it on and mining no longer digs up the little golems ACE added (stone, mud and ore golems). They appear right next to the miner, and in a remote mine the warning comes when the golem is already there, so the only safe answer is calling the whole town to safety. The mined items stay exactly the same. Raids, other enemies and other mods' finds are not affected. Only the host's setting counts. Applies from the next mined block."
+      },
+      "eat_spoiling_food_first": {
+         "name": "Eat food that spoils first",
+         "description": "On by default: a hearthling who takes food from a storage takes, among equal portions of the same dish there (same quality, same score for them), the one that spoils first. Turn it off and they take food as ACE does. Which storage they go to, their likes and dislikes and reservations stay as before. Only the host's setting counts. Applies from the next meal."
+      },
+      "civilian_move_orders": {
+         "name": "Move orders for every hearthling",
+         "description": "On by default: every hearthling without a combat job gets the soldiers' Move and Cancel buttons; nothing changes until you give such an order. Turn it off and only soldiers take move orders, as in the game. Move sends the hearthling to the spot you click; unlike a soldier it walks the ordinary way and runs from enemies, then goes back to work. Click the town banner or a safety standard with Move and the hearthling stays there, like the town alert for one hearthling, with a \"!\" thought bubble over its head, until you press Cancel or give another order; it still eats, sleeps and joins the town's celebrations and comes back afterwards. Only the host's setting counts. Applies at once."
+      },
+      "shepherd_animals_first": {
+         "name": "Shepherds tend their animals first",
+         "description": "Off by default: the shepherd works as ACE made it, and any craft order he can work on comes before fetching animals for a pasture, shearing and milking, strays and the animal following him home; only feeding comes first. Turn it on and, while a pasture has fewer animals than its minimum or he is leading an animal home, the shepherd puts his animals before crafting (fetching, feeding, shearing and milking, a slaughter you ordered); he finishes the item he is working on first and crafts while he waits for a find. Fetching comes first at most once a day per shepherd (each new animal takes him hours); in between he crafts and fetches only in his spare time. Once every pasture has its minimum he works as ACE made it again: crafting first, strays and shearing in his spare time. When the game's roll says a search for a wild animal would find nothing, he no longer walks out to come back empty-handed: he keeps crafting and tries again an hour later. How often he finds animals stays the same. Strays wait until the pastures are full; an animal that wanders out and back is left alone, one that stays out for two hours is fetched. When he leads an animal home he waits at the pasture for up to half an hour for it to catch up (it stops to eat or sleep on the way), and an animal he has just led home is not chased again for a day. Only the host's setting counts. Applies at once."
+      },
+      "shorter_dragon_sight": {
+         "name": "Shorter dragon sight",
+         "description": "On by default: ACE's fighting dragon pets see 72 blocks when mature and 88 when adult, still further than your soldiers, instead of the 96 and 128 ACE gives them; they attack any enemy they see on their own, so they run off after fewer far-away enemies, and the game has less to check: in a town with several adult dragons their sight is one of the larger costs of the simulation. Turn it off for ACE's own distances. Younger dragons are not changed. Saves are not affected: the dragons' own sight is put back for the moment the game saves, so a save works the same without AOC."
+      },
+      "show_wild_game_sightings": {
+         "name": "Show wild game sightings",
+         "description": "On by default: when wild game comes near a Northern Alliance town, the game tells you with the notice \"Wild game has been sighted!\". Turn it off and that notice no longer appears. The animals still come and can be hunted as before, and every other notice, raids and attacks included, appears as usual."
+      },
+      "quiet_flies": {
+         "name": "Quiet flies",
+         "description": "Rotten food and compost bins keep their swarm of flies but stop buzzing. Saves are not affected: the game's own fly effect is put back for the moment it saves, so a save works the same without AOC."
+      },
+      "mp_all_fixes": {
+         "name": "AOC fixes in multiplayer",
+         "description": "AOC keeps its simulation fixes (pathfinding, hauling, AI and others) active in multiplayer too. Turn this off to run the base game's code for them in multiplayer, except a small set that only changes how the game works something out. Only the host's setting counts. Applies the next time a game is started or loaded."
+      },
+      "diag_share": {
+         "name": "Send diagnostics to AOC's developer",
+         "description": "Sends short technical reports to AOC's developer so crashes, errors and slow towns are found and fixed faster. A report holds the game, AOC and ACE versions, whether the game runs as 32- or 64-bit, which mods are enabled, which AOC fixes and AOC settings are active, script errors with the file and line inside the mod, whether the last session ended without a normal exit, the game's language, your graphics card, its driver, the graphics settings, your processor's number of threads and script speed, and in a game the size of the world, how many hearthlings you have, how many days the town has played, whether it is single- or multiplayer, how long the save took to load, the frames per second, how close the game keeps to the chosen speed and how busy the game's server thread is. Never save, town or hearthling names, account names, folders or files, and your IP address is not saved. Only Alviun reads the reports; they are stored with Cloudflare and keep their random number for 13 months, after that only the figures remain. Turning it off stops sending at once, deletes the reports not yet sent and, while online, everything this installation sent."
+      },
+      "undergrowth_raids": {
+         "name": "Undergrowth raids",
+         "description": "How the random Undergrowth raids come. As in ACE by default. Other enemies and monster strength are never changed, and a raid already under way is left alone. Only the host's setting counts.",
+         "ace": "As in ACE",
+         "ace_description": "The Undergrowth raids come as ACE made them.",
+         "lighter": "Sparser and lighter",
+         "lighter_description": "Half of the Undergrowth raids the game picks are skipped, with no other enemy in their place. One that comes is one size smaller, and after it ends your town has at least three full days before the next. When a Broodmother comes with them, the warning says so.",
+         "off": "Off",
+         "off_description": "The random Undergrowth raids are skipped, with no other enemy in their place."
+      },
+      "raid_pause_longer": {
+         "name": "Longer pause between random raids",
+         "description": "Off by default. Turn it on and the time between random raids goes back to what it was before ACE 0.9.6.22: about 28 to 68 game hours instead of 24 to 48. The difficulty setting still changes it as before, and story, boss and mining events keep their own timers. Only the host's setting counts. Applies from the next raid timer."
+      }
+   },
+   "raids": {
+      "undergrowth_broodmother": "The ground rumbles! A Broodmother leads them: fight her first, and break the cocoons to free captured hearthlings."
+   },
+   "ai": {
+      "actions": {
+         "status_text": {
+            "v1534_move": "following your order"
+         }
+      }
+   },
+   "v1597": {
+      "back_to_map": "Back to map selection"
+   }
+}

@@ -1,0 +1,89 @@
+{
+   "world": {
+      "size": 96,
+      "town_position": { "x": 0, "z": 0 }
+   },
+
+   "entities": [
+      {
+         "alias": "stonehearth:decoration:firepit",
+         "position": { "x": 0, "z": 12 },
+         "requires_owner": true,
+         "full_size": true
+      },
+
+      {
+         "alias": "stonehearth:resources:wood:oak_log",
+         "position": { "x": -42, "z": -42 },
+         "repeat": { "x": 14, "z": 14 },
+         "offset": { "x": 1, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:resources:stone:hunk_of_stone",
+         "position": { "x": 30, "z": -42 },
+         "repeat": { "x": 12, "z": 12 },
+         "offset": { "x": 1, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:resources:fiber:silkweed_bundle",
+         "position": { "x": -42, "z": 32 },
+         "repeat": { "x": 10, "z": 10 },
+         "offset": { "x": 1, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:food:berries:berry_basket",
+         "position": { "x": 34, "z": 34 },
+         "repeat": { "x": 8, "z": 8 },
+         "offset": { "x": 1, "z": 1 }
+      },
+
+      {
+         "alias": "stonehearth:trees:oak:large",
+         "position": { "x": -30, "z": 0 }
+      },
+      {
+         "alias": "stonehearth:trees:oak:medium",
+         "position": { "x": 28, "z": 4 }
+      },
+      {
+         "alias": "stonehearth:trees:juniper:medium",
+         "position": { "x": 4, "z": -30 }
+      },
+      {
+         "alias": "stonehearth:plants:berry_bush",
+         "position": { "x": -18, "z": 28 },
+         "repeat": { "x": 4, "z": 2 },
+         "offset": { "x": 4, "z": 4 }
+      }
+   ],
+
+   "citizens": [
+      { "position": { "x": -6, "z": -6 } },
+      { "position": { "x": -3, "z": -6 } },
+      { "position": { "x": 0, "z": -6 } },
+      { "position": { "x": 3, "z": -6 } },
+      { "position": { "x": -6, "z": -3 } },
+      { "position": { "x": -3, "z": -3 } },
+      { "position": { "x": 0, "z": -3 } },
+      { "position": { "x": 3, "z": -3 } },
+      { "position": { "x": -6, "z": 0 } },
+      { "position": { "x": -3, "z": 0 } },
+      { "position": { "x": 0, "z": 0 } },
+      { "position": { "x": 3, "z": 0 } },
+      { "position": { "x": -6, "z": 3 } },
+      { "position": { "x": -3, "z": 3 } },
+      { "position": { "x": 0, "z": 3 } },
+      { "position": { "x": 3, "z": 3 } }
+   ],
+
+   "stockpiles": [
+      { "position": { "x": -26, "z": -26 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": -26, "z": -8 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": -26, "z": 10 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": 16, "z": -26 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": 16, "z": -8 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": 16, "z": 10 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": -5, "z": -28 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": -5, "z": 18 }, "dimension": { "width": 10, "height": 10 } }
+   ]
+}

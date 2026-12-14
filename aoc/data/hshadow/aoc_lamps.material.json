@@ -1,0 +1,48 @@
+{
+	"shaders" : {
+		"OMNI_LIGHTING_NO_SHADOW_FORWARD_POSTPROCESS" : {
+			"state" : "states/voxel/aoc_lamp_find.state",
+			"shader" : "shaders/voxel/aoc_lamp_skip.shader"
+		},
+		"OMNI_LIGHTING_FORWARD_POSTPROCESS" : {
+			"state" : "states/voxel/aoc_lamp_find.state",
+			"shader" : "shaders/voxel/aoc_lamp_find.shader"
+		},
+		"OMNI_LIGHTING_NO_SHADOW_FORWARD_POSTPROCESS_INSIDE" : {
+			"state" : "states/voxel/aoc_lamp_find.state",
+			"shader" : "shaders/voxel/aoc_lamp_skip.shader"
+		},
+		"OMNI_LIGHTING_FORWARD_POSTPROCESS_INSIDE" : {
+			"state" : "states/voxel/aoc_lamp_find.state",
+			"shader" : "shaders/voxel/aoc_lamp_find.shader"
+		},
+		"AOC_LAMP_RINGS" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_lamp_rings.shader"
+		},
+		"AOC_LAMP_PARAMS" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_lamp_params.shader"
+		},
+		"AOC_LAMP_GRID" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_lamp_grid.shader"
+		},
+		"AOC_LAMP_SEG" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_lamp_seg.shader"
+		},
+		"AOC_LAMP_SCAN_0" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_lamp_scan_0.shader"
+		},
+		"AOC_LAMP_SCAN_1" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_lamp_scan_1.shader"
+		},
+		"AOC_LAMP_SCAN_2" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_lamp_scan_2.shader"
+		}
+	}
+}

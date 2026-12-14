@@ -1,0 +1,27 @@
+{
+   "type": "entity",
+   "components": {
+      "stonehearth_ace:universal_storage": {},
+      "mob": {
+         "model_origin": { "x": 0, "y": 0, "z": 0 },
+         "region_origin": { "x": 0, "y": 0, "z": 0 },
+         "align_to_grid": [ "x", "z" ],
+         "allow_vertical_adjacent": true
+      },
+      "destination": {
+         "region": [
+            { "min": { "x": -1, "y": 0, "z": -1 }, "max": { "x": 1, "y": 2, "z": 1 } }
+         ]
+      },
+      "region_collision_shape": {
+         "region": [
+            { "min": { "x": -1, "y": 0, "z": -1 }, "max": { "x": 1, "y": 2, "z": 1 } }
+         ]
+      }
+   },
+   "entity_data": {
+      "aoc:harness": {
+         "purpose": "V-332 host carrier only (patches/v332_cell.lua, gate drive_rpc). A crate whose CURRENT JSON carries the ACE universal-storage access node and NO storage component, while its SAVED storage (added at runtime by the cell) still holds items: the shape of an older save whose container became an access node through an ACE update (the mixin removes the storage from the JSON). ACE's storage restore queues the items for the group storage and the transfer runs from stonehearth:inventory:initialized, the path v080_wins.lua's V-332 replica guards. No catalog, net worth, model or shop data: never placeable, buyable or listed; only the cell creates it."
+      }
+   }
+}

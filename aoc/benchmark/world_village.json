@@ -1,0 +1,214 @@
+{
+   "__comment": "BENCHMARK SPEC v1 -- FROZEN 2026-08-10. Do not modify; create world_village_v2.json instead. Layout is collision-checked: item pads at corners, stockpile ring center, farms+pond east, pasture north, trapping+cottage west, mine southeast, terrain walls force non-trivial pathfinding.",
+
+   "world": {
+      "size": 128,
+      "town_position": { "x": 0, "z": 0 },
+
+      "terrain": [
+         {
+            "block_type": "rock_layer_2",
+            "min": { "x": -38, "y": 10, "z": -34 },
+            "max": { "x": -36, "y": 13, "z": -16 }
+         },
+         {
+            "block_type": "rock_layer_2",
+            "min": { "x": -38, "y": 10, "z": -12 },
+            "max": { "x": -36, "y": 13, "z": 6 }
+         },
+         {
+            "block_type": "rock_layer_2",
+            "min": { "x": 36, "y": 10, "z": -34 },
+            "max": { "x": 38, "y": 13, "z": -16 }
+         },
+         {
+            "block_type": "rock_layer_2",
+            "min": { "x": 36, "y": 10, "z": -12 },
+            "max": { "x": 38, "y": 13, "z": 6 }
+         }
+      ]
+   },
+
+   "entities": [
+      {
+         "alias": "stonehearth:decoration:firepit",
+         "position": { "x": 0, "z": 12 },
+         "requires_owner": true,
+         "full_size": true
+      },
+
+      {
+         "alias": "stonehearth:furniture:comfy_bed",
+         "position": { "x": -18, "z": -18 },
+         "repeat": { "x": 6, "z": 2 },
+         "offset": { "x": 2, "z": 4 },
+         "requires_owner": true,
+         "full_size": true
+      },
+      {
+         "alias": "stonehearth:furniture:dining_table",
+         "position": { "x": 8, "z": -16 },
+         "repeat": { "x": 2, "z": 1 },
+         "offset": { "x": 4, "z": 1 },
+         "requires_owner": true,
+         "full_size": true
+      },
+      {
+         "alias": "stonehearth:furniture:simple_wooden_chair",
+         "position": { "x": 7, "z": -17 },
+         "repeat": { "x": 4, "z": 2 },
+         "offset": { "x": 2, "z": 2 },
+         "requires_owner": true,
+         "full_size": true
+      },
+
+      {
+         "alias": "stonehearth:decoration:stone_garden_lantern",
+         "position": { "x": -20, "z": -22 },
+         "repeat": { "x": 4, "z": 2 },
+         "offset": { "x": 13, "z": 40 },
+         "full_size": true
+      },
+      {
+         "alias": "stonehearth:decoration:stone_brazier",
+         "position": { "x": -4, "z": 8 },
+         "repeat": { "x": 2, "z": 1 },
+         "offset": { "x": 8, "z": 1 },
+         "full_size": true
+      },
+
+      {
+         "alias": "stonehearth:resources:wood:oak_log",
+         "position": { "x": -56, "z": -56 },
+         "repeat": { "x": 14, "z": 14 },
+         "offset": { "x": 1, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:resources:stone:hunk_of_stone",
+         "position": { "x": 44, "z": -56 },
+         "repeat": { "x": 12, "z": 12 },
+         "offset": { "x": 1, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:resources:fiber:silkweed_bundle",
+         "position": { "x": -56, "z": 46 },
+         "repeat": { "x": 10, "z": 10 },
+         "offset": { "x": 1, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:food:berries:berry_basket",
+         "position": { "x": 48, "z": 48 },
+         "repeat": { "x": 8, "z": 8 },
+         "offset": { "x": 1, "z": 1 }
+      },
+
+      {
+         "alias": "stonehearth:trees:oak:large",
+         "position": { "x": -52, "z": -2 },
+         "repeat": { "x": 2, "z": 2 },
+         "offset": { "x": 9, "z": 10 }
+      },
+      {
+         "alias": "stonehearth:trees:oak:medium",
+         "position": { "x": 40, "z": -6 },
+         "repeat": { "x": 2, "z": 2 },
+         "offset": { "x": 8, "z": 7 }
+      },
+      {
+         "alias": "stonehearth:trees:juniper:medium",
+         "position": { "x": -6, "z": -44 },
+         "repeat": { "x": 3, "z": 2 },
+         "offset": { "x": 10, "z": 6 }
+      },
+      {
+         "alias": "stonehearth:trees:juniper:small",
+         "position": { "x": 2, "z": 40 },
+         "repeat": { "x": 3, "z": 1 },
+         "offset": { "x": 9, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:plants:berry_bush",
+         "position": { "x": -34, "z": 30 },
+         "repeat": { "x": 3, "z": 2 },
+         "offset": { "x": 4, "z": 4 }
+      },
+      {
+         "alias": "stonehearth:boulder:medium_1",
+         "position": { "x": 26, "z": 40 },
+         "repeat": { "x": 2, "z": 1 },
+         "offset": { "x": 8, "z": 1 }
+      },
+
+      {
+         "alias": "stonehearth:rabbit",
+         "position": { "x": -30, "z": -40 },
+         "repeat": { "x": 3, "z": 2 },
+         "offset": { "x": 5, "z": 5 }
+      },
+      {
+         "alias": "stonehearth:red_fox",
+         "position": { "x": 30, "z": -40 },
+         "repeat": { "x": 2, "z": 2 },
+         "offset": { "x": 6, "z": 6 }
+      },
+      {
+         "alias": "stonehearth:racoon",
+         "position": { "x": -46, "z": 12 },
+         "repeat": { "x": 2, "z": 2 },
+         "offset": { "x": 5, "z": 5 }
+      },
+      {
+         "alias": "stonehearth:poyo",
+         "position": { "x": 20, "z": 46 },
+         "repeat": { "x": 3, "z": 1 },
+         "offset": { "x": 4, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:sheep",
+         "position": { "x": -14, "z": 42 },
+         "repeat": { "x": 2, "z": 1 },
+         "offset": { "x": 5, "z": 1 }
+      }
+   ],
+
+   "citizens": [
+      { "position": { "x": -6, "z": -6 } },
+      { "position": { "x": -3, "z": -6 } },
+      { "position": { "x": 0, "z": -6 } },
+      { "position": { "x": 3, "z": -6 } },
+      { "position": { "x": -6, "z": -3 } },
+      { "position": { "x": -3, "z": -3 } },
+      { "position": { "x": 0, "z": -3 } },
+      { "position": { "x": 3, "z": -3 } },
+      { "position": { "x": -6, "z": 0 } },
+      { "position": { "x": -3, "z": 0 } },
+      { "position": { "x": 9, "z": 0 } },
+      { "position": { "x": 3, "z": 0 } },
+      { "position": { "x": -6, "z": 3 } },
+      { "position": { "x": -3, "z": 3 } },
+      { "position": { "x": 0, "z": 3 } },
+      { "position": { "x": 3, "z": 3 } },
+      { "position": { "x": 6, "z": -6 }, "job": "footman" },
+      { "position": { "x": 6, "z": -3 }, "job": "footman" },
+      {
+         "position": { "x": 6, "z": 0 },
+         "job": "carpenter",
+         "workshop": { "position": { "x": 10, "z": 4 } }
+      },
+      { "position": { "x": 6, "z": 3 }, "job": "farmer" },
+      { "position": { "x": 6, "z": 6 }, "job": "farmer" },
+      { "position": { "x": 3, "z": 6 }, "job": "shepherd" },
+      { "position": { "x": 0, "z": 6 }, "job": "trapper" }
+   ],
+
+   "stockpiles": [
+      { "position": { "x": -30, "z": -30 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": -30, "z": -10 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": -30, "z": 10 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": 20, "z": -30 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": 20, "z": -10 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": 20, "z": 10 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": -5, "z": -32 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": -5, "z": 22 }, "dimension": { "width": 10, "height": 10 } }
+   ]
+}

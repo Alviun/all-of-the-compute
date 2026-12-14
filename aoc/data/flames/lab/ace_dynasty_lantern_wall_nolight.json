@@ -1,0 +1,32 @@
+{
+   "type": "effect",
+   "tracks": {
+      "cubemitter_glow": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth_ace/data/horde/particles/lamp/lamp_dynasty_glow.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0,
+            "y": -0.3,
+            "z": -0.3,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "sparkles1": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth_ace/data/horde/particles/lamp/lamp_dynasty_sparkles.cubemitter.json",
+         "loop": true,
+         "start_time": 0,
+         "transforms": {
+            "x": 0,
+            "y": -0.3,
+            "z": -0.3,
+            "rx": 0,
+            "ry": 0,
+            "rz": 0
+         }
+      }
+   }
+}

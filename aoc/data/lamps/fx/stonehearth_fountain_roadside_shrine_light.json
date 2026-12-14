@@ -1,0 +1,195 @@
+{
+   "type": "effect",
+   "tracks": {
+      "fountain_roadside_shrine_standard": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth/data/horde/particles/shrine/roadside_shrine/shrine.roadside_shrine.standard.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": -0.1,
+            "y": 6.2,
+            "z": -0.1,
+            "rx": 0,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "fountain_roadside_shrine_bloom": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth/data/horde/particles/shrine/roadside_shrine/shrine.roadside_shrine.bloom.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": -0.1,
+            "y": 6.3,
+            "z": -0.1,
+            "rx": 0,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "fountain_roadside_shrine_splash": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth/data/horde/particles/shrine/roadside_shrine/shrine.roadside_shrine.splash_outer.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0.0,
+            "y": 1,
+            "z": 0.0,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "fountain_roadside_shrine_splash_add": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth/data/horde/particles/shrine/roadside_shrine/shrine.roadside_shrine.splash_add.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0.0,
+            "y": 1,
+            "z": 0.0,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "egg_highlight1": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth/data/horde/particles/shrine/roadside_shrine/shrine.roadside_shrine.egg_highlight.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 1.5,
+            "y": 2.7,
+            "z": 1.7,
+            "rx": 0,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "egg_highlight2": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth/data/horde/particles/shrine/roadside_shrine/shrine.roadside_shrine.egg_highlight.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": -1.7,
+            "y": 2.7,
+            "z": 1.7,
+            "rx": 0,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "egg_highlight3": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth/data/horde/particles/shrine/roadside_shrine/shrine.roadside_shrine.egg_highlight.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 1.5,
+            "y": 2.7,
+            "z": -1.5,
+            "rx": 0,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "egg_highlight4": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth/data/horde/particles/shrine/roadside_shrine/shrine.roadside_shrine.egg_highlight.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": -1.7,
+            "y": 2.7,
+            "z": -1.5,
+            "rx": 0,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "coins": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth/data/horde/particles/shrine/roadside_shrine/shrine.roadside_shrine.coins.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": -0.1,
+            "y": 6.2,
+            "z": -0.1,
+            "rx": 0,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "central_cube": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth/data/horde/particles/shrine/roadside_shrine/shrine.roadside_shrine.central_cube.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "rx": 0,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "light_main": {
+         "type": "light",
+         "light": "/stonehearth/data/horde/animatedlights/shrine/shrine.roadside.animatedlight.json",
+         "transforms": {
+            "x": 0.0,
+            "y": 8.5,
+            "z": 0.0
+         },
+         "shadows": true
+      },
+      "light_small1": {
+         "type": "light",
+         "light": "/stonehearth/data/horde/animatedlights/shrine/shrine.roadside_shrine.small.animatedlight.json",
+         "transforms": {
+            "x": 0,
+            "y": 6.5,
+            "z": 2
+         },
+         "shadows": false
+      },
+      "light_small2": {
+         "type": "light",
+         "light": "/stonehearth/data/horde/animatedlights/shrine/shrine.roadside_shrine.small.animatedlight.json",
+         "transforms": {
+            "x": 2,
+            "y": 5.5,
+            "z": 0
+         },
+         "shadows": false
+      },
+      "light_small3": {
+         "type": "light",
+         "light": "/stonehearth/data/horde/animatedlights/shrine/shrine.roadside_shrine.small.animatedlight.json",
+         "transforms": {
+            "x": 0,
+            "y": 4.5,
+            "z": -2
+         },
+         "shadows": false
+      },
+      "light_small4": {
+         "type": "light",
+         "light": "/stonehearth/data/horde/animatedlights/shrine/shrine.roadside_shrine.small.animatedlight.json",
+         "transforms": {
+            "x": -2,
+            "y": 5.5,
+            "z": 0
+         },
+         "shadows": false
+      },
+      "sound": {
+         "type": "sound_effect",
+         "loop": true,
+         "start_time": 0,
+         "min_distance": 20,
+         "max_instances": 2,
+         "falloff": 6,
+         "volume": 60,
+         "track": "stonehearth:sounds:water_fountain_loop_sm"
+      }
+   }
+}

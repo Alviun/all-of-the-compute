@@ -1,0 +1,61 @@
+{
+   "type": "effect",
+   "tracks": {
+      "cubemitter": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth_ace/data/horde/particles/fire/mining_helmet_candle_fire.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": -0.05,
+            "y": 1.42,
+            "z": -0.7,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         },
+         "bone": "head"
+      },
+      "cubemitter_glow": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth_ace/data/horde/particles/fire/mining_helmet_glow.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": -0.05,
+            "y": 1.42,
+            "z": -0.7,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         },
+         "bone": "head"
+      },
+      "cubemitter2": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth_ace/data/horde/particles/fire/mining_helmet_candle_fire.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0.05,
+            "y": 1.22,
+            "z": -0.8,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         },
+         "bone": "head"
+      },
+      "cubemitter_glow2": {
+         "type": "cubemitter",
+         "cubemitter": "/stonehearth_ace/data/horde/particles/fire/mining_helmet_glow.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0.05,
+            "y": 1.22,
+            "z": -0.8,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         },
+         "bone": "head"
+      }
+   }
+}

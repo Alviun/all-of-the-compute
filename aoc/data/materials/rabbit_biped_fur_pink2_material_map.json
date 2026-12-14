@@ -1,0 +1,56 @@
+{
+   "stonehearth:rabbit_biped:ear:mid_2" : {
+      "color" : "#CCAE8F"
+   },
+   "stonehearth:rabbit_biped:ear:dark_2" : {
+      "color" : "#C5A585"
+   },
+   "stonehearth:rabbit_biped:skin:blush_2" : {
+      "color" : "#D8BDA2"
+   },
+   "stonehearth:rabbit_biped:dark_fur:mid_2" : {
+      "color" : "#AF7D72"
+   },
+   "stonehearth:rabbit_biped:dark_fur:dark_2" : {
+      "color" : "#A6766B"
+   },
+   "stonehearth:rabbit_biped:dark_fur:darkest_2" : {
+      "color" : "#9A6B60"
+   },
+   "stonehearth:rabbit_biped:fur:mid_2" : {
+      "color" : "#BA8B81"
+   },
+   "stonehearth:rabbit_biped:fur:light_2" : {
+      "color" : "#C19186"
+   },
+    "stonehearth:rabbit_biped:fur:blend_Ear_2" : {
+      "color" : "#B9857A"
+   },
+    "stonehearth:rabbit_biped:facemask:mid_2" : {
+      "color" : "#D6A99F"
+   },
+    "stonehearth:rabbit_biped:facemask:light_2" : {
+      "color" : "#D6A99F"
+   },
+    "stonehearth:rabbit_biped:cheeks:mid_2" : {
+      "color" : "#D8C5A2"
+   },
+    "stonehearth:rabbit_biped:cheeks:light_2" : {
+      "color" : "#E0CEAB"
+   },
+    "stonehearth:rabbit_biped:toes:light_2" : {
+      "color" : "#C8B392"
+   },
+    "stonehearth:rabbit_biped:toes:mid_2" : {
+      "color" : "#B9A27C"
+   },
+    "stonehearth:rabbit_biped:tummy:mid_2" : {
+      "color" : "#CCB993"
+   },
+    "stonehearth:rabbit_biped:tummy:dark_2" : {
+      "color" : "#C5B28C"
+   },
+   "stonehearth:rabbit_biped:tummy:darkest_2" : {
+      "color" : "#BAA77F"
+   }
+}

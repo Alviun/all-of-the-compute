@@ -1,0 +1,8 @@
+{
+	"shaders" : {
+		"AOC_WEATHER" : {
+			"state" : "states/voxel/aoc_weather.state",
+			"shader" : "shaders/voxel/aoc_weather.shader"
+		}
+	}
+}

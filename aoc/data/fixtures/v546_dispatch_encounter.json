@@ -1,0 +1,14 @@
+{
+   "type": "encounter",
+   "encounter_type": "dispatch_quest",
+   "in_edge": "aoc_v546_fixture",
+   "out_edge": "none",
+   "dispatch_quest_info": {
+      "title": "AOC V546 persistence fixture",
+      "dialog_title": "AOC V546 persistence fixture",
+      "text": "harness fixture: persistence (tools/cells/v546save.ps1)",
+      "return_delay": "8h",
+      "requirements": [ {}, {} ],
+      "xp_gained": 10
+   }
+}

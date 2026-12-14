@@ -1,0 +1,28 @@
+{
+	"shaders" : {
+		"DIRECTIONAL_LIGHTING_FORWARD_POSTPROCESS" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_sun_params.shader"
+		},
+		"AOC_FOW_MAX" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_fow_max.shader"
+		},
+		"AOC_ITEM_MAX" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_item_max.shader"
+		},
+		"AOC_ITEM_MAX2" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_item_max2.shader"
+		},
+		"AOC_SUN_WFAR" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_sun_wfar.shader"
+		},
+		"AOC_SUN_WNEAR" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_sun_wnear.shader"
+		}
+	}
+}

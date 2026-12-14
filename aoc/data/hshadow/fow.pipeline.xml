@@ -1,0 +1,36 @@
+<Pipeline name="FOW">
+   <Setup>
+      <GlobalRenderTarget id="FogOfWarRT" />
+   </Setup>
+   <CommandQueue>
+      <Stage id="FogOfWar_RT">
+         <SwitchTarget target="FogOfWarRT" />
+         <ClearTarget colBuf0="true" depthBuf="true" col_A="0.33" />
+         <!--DrawGeometry context="FOW_RT_VISIBLE" class="~Translucent" /-->
+         <DrawGeometry scene="0" context="HEIGHT" forceLodLevel="0" cached="false"/>
+         <DrawGeometry context="FOW_RT_EXPLORED" forceLodLevel="0" cached="false"/>
+      </Stage>
+      <!-- AOC shadows (V-1003, hshadow): buildings into the height map over the whole map, so their long shadows reach
+           in from off screen; items, hearthlings and animals are drawn by the main pipeline's AocItemHeight stage instead
+           (only what the camera sees). Drawn from the building as it is shown (structure.material's AOC_HEIGHT) and, with
+           the option v1503_fix, also from the game's own shadow nodes, which building vision never hides
+           (aoc_shadow_whole.material, patches/v1503_wholeshadow.lua). Top into R, G and the depth buffer; G is the
+           height rain, snow cover and weather read, A stays the fog. scene="0" is the world (without it the
+           fog-of-war camera draws its own scene, which holds only the explored-area cubes). Always on: the engine's
+           stage switch reaches only the main camera's pipeline. -->
+      <Stage id="AocFowEntityHeight">
+         <SwitchTarget target="FogOfWarRT" />
+         <DrawGeometry scene="0" context="AOC_HEIGHT" forceLodLevel="0" cached="false"/>
+      </Stage>
+      <!-- Snow cover under hidden roofs (V-1503, B4NTO 2026-11-30): building vision hides a roof's drawn node, so the
+           stage above leaves the floor as the top in G and the floor took the snow. The game keeps every building's
+           shadow node visible ("so that hiding the structure doesn't hide its shadow", structure_renderer.lua:89) and
+           wrote G from them; here they write G only (shadow.material's AOC_SNOW_G, aoc_snow_g.state), where they stand
+           strictly above what the stages above drew (ZFunc Less, no depth write): a hidden roof does, the visible
+           top's own node does not, and the depth AOC's shadows read stays the drawn buildings'. -->
+      <Stage id="AocFowSnowCover">
+         <SwitchTarget target="FogOfWarRT" />
+         <DrawGeometry scene="0" context="AOC_SNOW_G" forceLodLevel="0" cached="false"/>
+      </Stage>
+	</CommandQueue>
+</Pipeline>

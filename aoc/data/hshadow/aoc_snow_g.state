@@ -1,0 +1,5 @@
+ZWriteEnable = false;
+ZEnable = true;
+ZFunc = Less;
+CullMode = Back;
+ColorWriteMask = G;

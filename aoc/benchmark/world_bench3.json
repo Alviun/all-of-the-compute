@@ -1,0 +1,12 @@
+{
+   "__comment": "BENCHMARK SPEC v3 world: flat 128x128, no entities, no citizens. Every scenario creates its own fixture deterministically and removes it; nothing in the world runs free AI. Do not add content here; scenarios own their inputs.",
+
+   "world": {
+      "size": 128,
+      "town_position": { "x": 0, "z": 0 }
+   },
+
+   "entities": [],
+   "citizens": [],
+   "stockpiles": []
+}

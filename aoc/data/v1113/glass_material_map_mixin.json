@@ -1,0 +1,5 @@
+{
+   "aoc:honey": {
+      "render_material": "materials/aoc_honey.material.json"
+   }
+}

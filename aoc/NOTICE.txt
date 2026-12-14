@@ -1,0 +1,44 @@
+All Of The Compute (AOC) - third-party notices
+
+AOC's own work is licensed under the zlib License (LICENSE.txt). AOC also
+contains material that keeps its own terms:
+
+1. Stonehearth ACE
+
+   Several AOC patches contain copies of functions from Stonehearth ACE,
+   most of them with one or a few lines changed; each such patch names the
+   ACE function it copies. Those portions are used under ACE's MIT License:
+
+   MIT License
+
+   Copyright (c) 2024 The Stonehearth ACE Team
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+2. Stonehearth
+
+   Some AOC patches contain copies of functions from Stonehearth by Radiant
+   Entertainment, changed where the patch says so. Those portions belong to
+   their owner and are not licensed by AOC.
+
+3. Fonts
+
+   ui/fonts/aoc_nordic_body.ttf and ui/fonts/aoc_nordic_header.ttf are
+   licensed under the SIL Open Font License, Version 1.1; see
+   ui/fonts/OFL.txt.

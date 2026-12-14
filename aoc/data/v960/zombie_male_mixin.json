@@ -1,0 +1,7 @@
+{
+   "components": {
+      "render_info": {
+         "animation_table": "/aoc/data/v960/zombie_male_rig.json"
+      }
+   }
+}

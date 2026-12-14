@@ -1,0 +1,105 @@
+{
+   "type": "effect",
+   "tracks": {
+      "base_embers": {
+         "type": "cubemitter",
+         "cubemitter": "particles/fire/fire_red/fire.red.base.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0,
+            "y": 0.7,
+            "z": 0,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "base_dense": {
+         "type": "cubemitter",
+         "cubemitter": "particles/fire/fire_red/fire.red.base_dense.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0,
+            "y": 0.8,
+            "z": 0,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "glow": {
+         "type": "cubemitter",
+         "cubemitter": "particles/fire/fire_red/fire.red.glow.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0,
+            "y": 1,
+            "z": 0,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "glow_extreme": {
+         "type": "cubemitter",
+         "cubemitter": "particles/fire/fire_red/fire.red.glow_extreme.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0,
+            "y": 1,
+            "z": 0,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "cubemitter": {
+         "type": "cubemitter",
+         "cubemitter": "particles/fire/fire_red/fire.red.main.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0,
+            "y": 0.7,
+            "z": 0,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "embers": {
+         "type": "cubemitter",
+         "cubemitter": "particles/fire/fire_red/fire.red.embers.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0,
+            "y": 0.7,
+            "z": 0,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "pop": {
+         "type": "cubemitter",
+         "cubemitter": "particles/fire/fire_red/fire.red.pop.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": 0,
+            "y": 0.7,
+            "z": 0,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "crackle_sound": {
+         "type": "sound_effect",
+         "loop": true,
+         "start_time": 400,
+         "min_distance": 40,
+         "falloff": 2.5,
+         "volume": 70,
+         "track": "stonehearth:sounds:firepit_loop_sound"
+      }
+   }
+}

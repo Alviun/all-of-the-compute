@@ -1,0 +1,306 @@
+--[[
+   V-1256 (gate v1256_fix, default on; kill switch mods.aoc.v1256_fix=false; client; Alviun 2026-11-20, who looked at
+   the picture himself: "Det är parfecto"). The engine draws the G-buffer in two slices of the view, LOD 0 over
+   [0, 0.41] and LOD 1 over [0.39, 1] of the far distance, and cross-fades them in a third pass over [0.39, 0.41]
+   (forceLodLevel="-3" and DEFERRED_ALBEDO_LOD in forward_postprocess.pipeline.xml; stonehearthd FUN_1812935d0). The
+   slices are culled per coarse grid cell, not per object, so nearly every object in view is drawn in all four parts
+   and the shaders throw the pixels away: 5 251 of a frame's 7 015 draw calls in a 105-hearthling town where 1 444
+   would do (RenderDoc 2026-11-20), and the distance fog pass draws LOD 1 geometry on top of that.
+
+   AOC's pipeline has two stages of its own, off at start: AocAttributesLod0 draws the same G-buffer ONCE at LOD 0
+   (context AOC_ATTRIBUTES_LOD0, which AOC's three materials carry; its shader is ACE's attributes shader without the
+   lodLevels gate, because the engine sets lodLevels for a LOD 0 draw too and the gate would leave everything beyond
+   the band black), and AocFogLod0 is the fog pass at LOD 0, so that its geometry meets the depth buffer it is tested
+   against. This module swaps Attributes for AocAttributesLod0 and Fog for AocFogLod0 in one call, and back.
+
+   The picture changes at a distance only: objects beyond about 0.4 of the far plane show LOD 0's full voxel detail
+   instead of LOD 1's simplified shapes, and there is no cross-fade band.
+
+   The stock stages stay
+     * without ACE (the LOD 0 shader is ACE's attributes shader written out; the game's own shading differs);
+     * with the forward renderer (renderer.use_high_quality off: that pipeline has other stages);
+     * while the UI is in build mode (the game's Buildings stage draws the buildings again in LOD slices against the
+       same depth buffer);
+     * while one of the game materials that reach the LOD 0 context (voxel, structure, terrain, tree) is not AOC's
+       own (G-1340: another mod's material would leave its geometry out of the picture; lib/pipeline_cert aoc_lod0).
+
+   The stage set is written again every ASSERT_MS. This module installs while the game still loads, and a stage
+   switched then is back at the pipeline file's value once the game view is up (V-1003 met the same, proof
+   shadowstate_20261113_163044), as it is after the Graphics page reloads the pipeline. Without the repeat the game
+   draws its own stages until the first UI mode change.
+
+   The distance fog is one of the two swapped stages, and V-805's opt-in "no distance fog" switches the game's Fog
+   stage off. While this module owns the fog stages V-805 asks it instead of writing the stage (V805._fog_owner), and
+   the plan keeps both fog stages off when V-805 wants no fog.
+   One bounded `V1256 DELIVERED #1` at the first repeat that finds the LOD 0 stages in force outside a cell.
+
+   V-1257 (gate v1257_fix, default on; kill switch mods.aoc.v1257_fix=false) lives here because this module owns the
+   fog stages. In the LOD 0 mode the fog is one screen pass, AocFogQuad: it reads the view depth the attributes pass
+   wrote into the G-buffer and outputs the game's own fog colour and factor per pixel, instead of AocFogLod0's second
+   draw of every distant object (0.5 ms of a 5.4 ms paused frame in a 105-hearthling town on the low preset; the
+   picture is the same, lab cells_fix_20261120_163446). Outside the LOD 0 mode nothing changes: build mode, the
+   forward renderer and a game without ACE keep the game's Fog stage. One bounded `V1257 DELIVERED #1` at the first
+   repeat that finds the screen pass drawing.
+]]
+
+local V = {}
+local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1256'))
+local _installed = false
+local _on = false          -- the switch (config at install; set() at run time)
+local _state = nil         -- 'lod0' | 'stock' | 'forward' | nil before the first run
+local _fog = true          -- the fog stages' side of the last plan (false: V-805 wants no distance fog)
+local _hold = false        -- a lab call switched stages by hand: no repeat until the next run()
+local _quad = false        -- V-1257: the LOD 0 mode's fog as one screen pass (config at install; set_quad() at run time)
+local _timer = nil
+local _refused = nil       -- the reason last logged for keeping the game's stages although the switch is on
+local _c = { runs = 0, lod0 = 0, stock = 0, forward = 0, build_mode = 0, faults = 0, delivered = 0, asserts = 0, no_fog = 0,
+             delivered_quad = 0, refused = 0 }
+V.counters = _c
+V._cell_active = false
+V.DEFAULT_ON = true
+V.ASSERT_MS = 1000
+V.QUAD_DEFAULT_ON = true
+V.STAGES = { 'Attributes', 'AocAttributesLod0', 'Fog', 'AocFogLod0', 'AocFogQuad' }
+
+-- lib.pipeline_cert and patches.v805_perfrender, each looked up once (the stage assert runs every second, and require
+-- resolves the mod through env.lua on every call); their answers are computed live on every call
+local _mods = {}
+local function _mod(name)
+   local m = _mods[name]
+   if m == nil then
+      m = require(name)   -- not a tail call: env.lua resolves the mod from this frame
+      _mods[name] = m
+   end
+   return m
+end
+
+V._deps = {
+   set_stage = function(id, on) _radiant.renderer.set_pipeline_stage_enabled(id, on) end,
+   -- G-1334: AOC's stages replace the game's only while AOC's HQ pipeline is the active one (lib/pipeline_cert.lua: HQ
+   -- explicitly on, the pipeline file AOC's); a missing setting is forward, and anything unknown keeps the game's stages
+   deferred = function()
+      local okm, PC = pcall(_mod, 'lib.pipeline_cert')
+      if not (okm and type(PC) == 'table') then return false end
+      return (PC.aoc_pipeline()) == true
+   end,
+   -- G-1340: the LOD 0 stage draws through a context only AOC's materials carry: true, or false and the reason
+   materials = function()
+      local PC = _mod('lib.pipeline_cert')
+      local ok, why = PC.aoc_lod0()
+      return ok, why
+   end,
+   ui_mode = function() return stonehearth.renderer:get_ui_mode() end,
+   has_ace = function() return rawget(_G, 'stonehearth_ace') ~= nil end,
+   -- false while V-805's opt-in "no distance fog" is on (true when V-805 is not applying)
+   fog_wanted = function() local m = _mod('patches.v805_perfrender'); return m.fog_wanted() end,
+   interval = function(reason, ms, fn) return radiant.set_realtime_interval(reason, ms, fn) end,
+   fog_owner = function(fn) _mod('patches.v805_perfrender')._fog_owner = fn end,
+}
+
+-- The stage set: nil when nothing may be touched (forward renderer), else stage -> enabled. `fog` false keeps every
+-- fog stage off (V-805's "no distance fog"); `quad` true draws the LOD 0 mode's fog as the screen pass (V-1257).
+function V.plan(on, deferred, build_mode, fog, quad)
+   if not deferred then
+      return nil
+   end
+   local lod0 = on == true and not build_mode
+   local f = fog ~= false
+   local q = quad == true
+   return { Attributes = not lod0, AocAttributesLod0 = lod0, Fog = f and not lod0,
+            AocFogLod0 = f and lod0 and not q, AocFogQuad = f and lod0 and q }
+end
+
+-- Enables the planned stages first and disables the rest after, in this one call: no frame is drawn without a G-buffer
+-- stage, and for one call's length both may be on at most.
+function V.apply(spec)
+   for _, id in ipairs(V.STAGES) do
+      if spec[id] then V._deps.set_stage(id, true) end
+   end
+   for _, id in ipairs(V.STAGES) do
+      if not spec[id] then V._deps.set_stage(id, false) end
+   end
+end
+
+-- Reads the conditions and writes the stage set they ask for; returns the state, the switch and build mode.
+local function _evaluate()
+   local on = _on and V._deps.has_ace()
+   local build = false
+   pcall(function() build = V._deps.ui_mode() == 'build' end)
+   local fog = true
+   pcall(function() fog = V._deps.fog_wanted() ~= false end)
+   local deferred = V._deps.deferred()
+   if on and deferred then
+      local okm, yes, why = pcall(V._deps.materials)
+      if okm and yes == true then
+         _refused = nil
+      else
+         -- the game's stages are written (AOC's off) and stay until every material is AOC's
+         on = false
+         local reason = okm and tostring(why) or ('certificate fault: ' .. tostring(yes))
+         if _refused ~= reason then
+            _refused = reason
+            _c.refused = _c.refused + 1
+            pcall(function() log:always('V1256 the game\'s Attributes and Fog stages stay: %s', reason) end)
+         end
+      end
+   end
+   local spec = V.plan(on, deferred, build, fog, _quad)
+   if not spec then
+      _state = 'forward'
+      return _state, on, build
+   end
+   V.apply(spec)
+   _fog = fog
+   _state = spec.AocAttributesLod0 and 'lod0' or 'stock'
+   return _state, on, build
+end
+
+function V.run()
+   _c.runs = _c.runs + 1
+   _hold = false
+   local state, on, build = _evaluate()
+   if state == 'forward' then
+      _c.forward = _c.forward + 1
+   elseif state == 'lod0' then
+      _c.lod0 = _c.lod0 + 1
+   else
+      _c.stock = _c.stock + 1
+      if on and build then _c.build_mode = _c.build_mode + 1 end
+   end
+   if state ~= 'forward' and not _fog then _c.no_fog = _c.no_fog + 1 end
+   return state
+end
+
+-- The repeat (every ASSERT_MS): the same stage set written again; true when it was written.
+function V._assert()
+   if _hold then
+      return false
+   end
+   local state = _evaluate()
+   if state == 'forward' then
+      return false
+   end
+   _c.asserts = _c.asserts + 1
+   if state == 'lod0' and _c.delivered == 0 and not V._cell_active then
+      _c.delivered = 1
+      log:always('V1256 DELIVERED #1 the scene is drawn once at LOD 0 instead of in two LOD slices and a cross-fade pass')
+   end
+   if state == 'lod0' and _quad and _fog and _c.delivered_quad == 0 and not V._cell_active then
+      _c.delivered_quad = 1
+      log:always('V1257 DELIVERED #1 the distance fog is drawn as one screen pass instead of a second draw of every distant object')
+   end
+   return true
+end
+
+-- V-805 asks before it writes the game's Fog stage: true when this module wrote the fog stages (it reads V-805's
+-- wish itself), false when V-805 must write (forward renderer).
+function V._fog_owner()
+   return V.run() ~= 'forward'
+end
+
+-- Lab (aoc:rp_stage and research cells, harness only): stages switched by hand stay until the next run().
+function V.lab_stages()
+   _hold = true
+end
+
+-- the run-time switch (the cells; the kill switch itself is read at install)
+function V.set(on)
+   _on = on == true
+   local ok, res = pcall(V.run)
+   if not ok then
+      _c.faults = _c.faults + 1
+      pcall(V.apply, V.plan(false, true, false))
+      return 'fault'
+   end
+   return res
+end
+
+-- V-1257's run-time switch (the cells; the kill switch itself is read at install)
+function V.set_quad(on)
+   _quad = on == true
+   local ok, res = pcall(V.run)
+   if not ok then
+      _c.faults = _c.faults + 1
+      pcall(V.apply, V.plan(false, true, false))
+      return 'fault'
+   end
+   return res
+end
+
+function V.state()
+   return { on = _on and 1 or 0, state = _state or 'none', fog = _fog and 1 or 0, quad = _quad and 1 or 0, runs = _c.runs,
+            lod0 = _c.lod0, stock = _c.stock, forward = _c.forward, build_mode = _c.build_mode, faults = _c.faults,
+            delivered = _c.delivered, asserts = _c.asserts, no_fog = _c.no_fog, delivered_quad = _c.delivered_quad,
+            refused = _c.refused }
+end
+
+function V._reset()
+   _installed, _on, _state, _fog, _hold = false, false, nil, true, false
+   _quad = false
+   _refused = nil
+   if _timer then pcall(function() _timer:destroy() end) end
+   _timer = nil
+   for k in pairs(_c) do _c[k] = 0 end
+   V._cell_active = false
+end
+
+function V.install(ctx)
+   if _installed or ctx ~= 'client' then return end
+   _installed = true
+   if radiant.util.get_config('v1256_fix', V.DEFAULT_ON) == false then
+      log:always('PATCH v1256_fix SKIPPED (kill switch mods.aoc.v1256_fix=false)')
+      log:always('PATCH v1257_fix SKIPPED (kill switch mods.aoc.v1256_fix=false: the screen pass is the fog of V-1256\'s LOD 0 mode)')
+      return
+   end
+   if not V._deps.has_ace() then
+      log:always('PATCH v1256_fix SKIPPED (needs ACE: the LOD 0 stage\'s shader uses ACE\'s shader libraries)')
+      log:always('PATCH v1257_fix SKIPPED (needs ACE, as V-1256\'s LOD 0 mode does)')
+      return
+   end
+   _on = true
+   local quad_cfg = radiant.util.get_config('v1257_fix', V.QUAD_DEFAULT_ON)
+   _quad = quad_cfg ~= false
+   local ok, res = pcall(V.run)
+   if not ok then
+      _c.faults = _c.faults + 1
+      _on = false
+      _quad = false
+      -- a failure part-way could leave no G-buffer stage: put the stock ones back
+      pcall(V.apply, V.plan(false, true, false))
+      log:always('PATCH v1256_fix SKIPPED err=%s', tostring(res))
+      log:always('PATCH v1257_fix SKIPPED err=V-1256 did not install')
+      return
+   end
+   -- build mode draws the buildings again with the game's LOD slices: the stock stages serve while it lasts; a change
+   -- of the renderer settings (HD on or off) is followed at the same events
+   pcall(function()
+      radiant.events.listen(radiant, 'stonehearth:ui_mode_changed', function()
+         local okr = pcall(V.run)
+         if not okr then _c.faults = _c.faults + 1 end
+      end)
+   end)
+   pcall(function()
+      radiant.events.listen(radiant, 'stonehearth_ace:client_config_changed', function()
+         local okr = pcall(V.run)
+         if not okr then _c.faults = _c.faults + 1 end
+      end)
+   end)
+   -- the stage set again every ASSERT_MS (see the header); a failing repeat is counted and the next one tries again
+   pcall(function()
+      _timer = V._deps.interval('aoc v1256 stages', V.ASSERT_MS, function()
+         local oka = pcall(V._assert)
+         if not oka then _c.faults = _c.faults + 1 end
+      end)
+   end)
+   pcall(function() V._deps.fog_owner(V._fog_owner) end)
+   pcall(function() require('lib.perf_counters').register('v1256', _c) end)
+   log:always('PATCH v1256_fix INSTALLED (the scene is drawn once at LOD 0 instead of in two LOD slices and a cross-fade pass: %s; build mode and the forward renderer keep the game\'s stages)', tostring(res))
+   if _quad then
+      log:always('PATCH v1257_fix INSTALLED (the distance fog of the LOD 0 mode is one screen pass from the G-buffer\'s view depth instead of a second draw of every distant object)')
+   else
+      log:always('PATCH v1257_fix SKIPPED (kill switch mods.aoc.v1257_fix=false)')
+   end
+end
+
+return V
+-- All Of The Compute (AOC) (c) Alviun. zlib license (LICENSE.txt); parts from Stonehearth ACE and Stonehearth keep their own terms (NOTICE.txt). This notice may not be removed or altered from any source distribution. aoc-file 85faad5f

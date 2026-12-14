@@ -1,0 +1,25 @@
+{
+	"shaders" : {
+		"DIRECTIONAL_LIGHTING_WATER" : {
+			"state" : "states/voxel/water.state",
+			"shader" : "shaders/voxel/aoc_water_lighting.shader"
+		},
+		"AOC_WATER_SKY" : {
+			"state" : "states/voxel/water.state",
+			"shader" : "shaders/voxel/aoc_water_lighting.shader"
+		},
+		"OMNI_LIGHTING_NO_SHADOW_WATER" : {
+			"state" : "states/voxel/add_offset.state",
+			"shader" : "shaders/water_lighting.shader"
+		},
+		"WATER_WRITE_ALPHA_ONLY" : {
+			"state" : "states/voxel/write_alpha_only.state",
+			"shader" : "shaders/color_only.shader"
+		},
+
+		"WATER_LOWQ" : {
+			"state" : "states/voxel/blend_offset.state",
+			"shader" : "shaders/water_lowq.shader"
+		}
+	}
+}

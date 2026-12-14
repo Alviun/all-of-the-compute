@@ -1,0 +1,89 @@
+{
+   "type": "effect",
+   "tracks": {
+      "bright": {
+         "type": "cubemitter",
+         "cubemitter": "particles/lamp/lamp_bright.cubemitter.json",
+         "loop": true,
+         "start_time": 0,
+         "transforms": {
+            "x": -0.1,
+            "y": 4.9,
+            "z": -1.9,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "glow": {
+         "type": "cubemitter",
+         "cubemitter": "particles/lamp/lamp_glow.cubemitter.json",
+         "loop": true,
+         "start_time": 0,
+         "transforms": {
+            "x": -0.1,
+            "y": 4.9,
+            "z": -1.9,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "sparkles1": {
+         "type": "cubemitter",
+         "cubemitter": "particles/lamp/lamp_sparkles.cubemitter.json",
+         "loop": true,
+         "start_time": 0,
+         "transforms": {
+            "x": -0.1,
+            "y": 4.7,
+            "z": -1.9,
+            "rx": 0,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "bright2": {
+         "type": "cubemitter",
+         "cubemitter": "particles/lamp/lamp_bright.cubemitter.json",
+         "loop": true,
+         "start_time": 0,
+         "transforms": {
+            "x": -0.1,
+            "y": 4.9,
+            "z": 2,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "glow2": {
+         "type": "cubemitter",
+         "cubemitter": "particles/lamp/lamp_glow.cubemitter.json",
+         "loop": true,
+         "start_time": 0,
+         "transforms": {
+            "x": -0.1,
+            "y": 4.9,
+            "z": 2,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "sparkles2": {
+         "type": "cubemitter",
+         "cubemitter": "particles/lamp/lamp_sparkles.cubemitter.json",
+         "loop": true,
+         "start_time": 0,
+         "transforms": {
+            "x": -0.1,
+            "y": 4.7,
+            "z": 2,
+            "rx": 0,
+            "ry": 0,
+            "rz": 0
+         }
+      }
+   }
+}

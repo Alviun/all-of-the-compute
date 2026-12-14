@@ -1,0 +1,12 @@
+{
+   "shaders": {
+      "TRANSLUCENT_ADD": {
+         "state": "states/voxel/addblended.state",
+         "shader": "shaders/aoc_lamp_p_stonehearth_ace_red_ward_base_dense.shader"
+      },
+      "BLOOM": {
+         "state": "states/voxel/addblended.state",
+         "shader": "shaders/aoc_lamp_p_stonehearth_ace_red_ward_base_dense.shader"
+      }
+   }
+}

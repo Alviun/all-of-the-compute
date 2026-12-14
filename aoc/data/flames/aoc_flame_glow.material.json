@@ -1,0 +1,13 @@
+{
+	"shaders" : {
+		"TRANSLUCENT" : {
+			"state" : "states/voxel/blend.state",
+			"shader" : "shaders/aoc_flame_glow.shader"
+		},
+
+		"BLOOM" : {
+			"state" : "states/voxel/blend.state",
+			"shader" : "shaders/aoc_flame_glow.shader"
+		}
+	}
+}

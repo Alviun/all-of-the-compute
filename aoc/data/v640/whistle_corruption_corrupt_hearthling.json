@@ -1,0 +1,49 @@
+{
+   "type" : "effect",
+   "tracks": {
+      "animation": {
+         "type": "animation_effect",
+         "start_time": 0,
+         "animation": "whistle.json",
+         "loop": false,
+         "response_frame": 30
+      },
+      "unit_status_effect": {
+         "type": "unit_status_effect",
+         "material": {
+            "name": "materials/billboard.material.json",
+            "samplers" : [
+               {
+                  "name" : "albedoMap",
+                  "map" : "materials/thoughts/music/music_.png",
+                  "numAnimationFrames" : 1,
+                  "frameRate" : 24
+               }
+            ]
+         },
+         "duration": 1500,
+         "width": 1,
+         "height": 1.7,
+         "xOffset": 0.5,
+         "yOffset": 0,
+         "bone": "ATTOVERCOG"
+     },
+      "sound": {
+         "type": "sound_effect",
+         "loop" : false,
+         "start_time" : 700,
+         "min_distance": 30,
+         "falloff" : 3.2,
+         "volume": 30,
+         "track" : {
+            "type": "one_of",
+            "items": [
+               "stonehearth:sounds:shepherd_whistle_01",
+               "stonehearth:sounds:shepherd_whistle_02",
+               "stonehearth:sounds:shepherd_whistle_03",
+               "stonehearth:sounds:shepherd_whistle_04"
+            ]
+         }
+      }     
+  }
+}

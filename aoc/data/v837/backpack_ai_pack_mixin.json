@@ -1,0 +1,6 @@
+{
+   "actions": [
+      "aoc:actions:v837:take_material_home_trivial",
+      "aoc:actions:v837:take_material_home"
+   ]
+}

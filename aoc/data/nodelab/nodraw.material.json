@@ -1,0 +1,19 @@
+{
+   "shaders": {
+      "AOC_LAB_NONE": {
+         "state": "states/voxel/replace.state",
+         "shader": "shaders/voxel/flat_color.shader",
+         "inputs": [
+            {
+               "name": "flat_color",
+               "default": [
+                  0,
+                  0,
+                  0,
+                  1
+               ]
+            }
+         ]
+      }
+   }
+}

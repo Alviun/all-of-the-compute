@@ -1,0 +1,557 @@
+{
+ "generated_by": "tools/buildtest_batches.py",
+ "per_batch": {
+  "tier1": 6,
+  "tier2": 3
+ },
+ "order": [
+  "ace_asc_t1_a",
+  "ace_asc_t1_b",
+  "ace_asc_t2_a",
+  "ace_asc_t2_b",
+  "ace_na_t1_a",
+  "ace_na_t1_b",
+  "ace_na_t2_a",
+  "ace_na_t2_b",
+  "ace_na_t2_c",
+  "ace_na_t2_d",
+  "ace_na_t2_e",
+  "ace_na_t2_f",
+  "ace_rc_t1_a",
+  "ace_rc_t1_b",
+  "ace_rc_t2_a",
+  "ace_rc_t2_b"
+ ],
+ "batches": {
+  "ace_asc_t1_a": {
+   "source": "ace",
+   "kingdom": "ascendancy",
+   "tier": 1,
+   "category": "camp",
+   "templates": [
+    {
+     "name": "tiny_cottage_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/tiny_cottage_t1_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "dining_hall_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/dining_hall_t1_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "cottage_for_two_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/cottage_for_two_t1_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "shared_sleeping_quarters_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/shared_sleeping_quarters_t1_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "carpenter_house_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/carpenter_house_t1_ace",
+     "unlock": "stonehearth:jobs:carpenter",
+     "sunk": true
+    },
+    {
+     "name": "weaver_house_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/weaver_house_t1_ace",
+     "unlock": "stonehearth:jobs:weaver",
+     "sunk": true
+    }
+   ]
+  },
+  "ace_asc_t1_b": {
+   "source": "ace",
+   "kingdom": "ascendancy",
+   "tier": 1,
+   "category": "camp",
+   "templates": [
+    {
+     "name": "mason_house_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/mason_house_t1_ace",
+     "unlock": "stonehearth:jobs:mason",
+     "sunk": true
+    },
+    {
+     "name": "potter_house_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/potter_house_t1_ace",
+     "unlock": "stonehearth:jobs:potter",
+     "sunk": true
+    },
+    {
+     "name": "herbalist_house_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/herbalist_house_t1_ace",
+     "unlock": "stonehearth:jobs:herbalist",
+     "sunk": true
+    },
+    {
+     "name": "shepherd_barn_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/shepherd_barn_t1_ace",
+     "unlock": "stonehearth:jobs:shepherd",
+     "sunk": true
+    },
+    {
+     "name": "shepherd_coop_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/shepherd_coop_t1_ace",
+     "unlock": "stonehearth:jobs:shepherd",
+     "sunk": true
+    },
+    {
+     "name": "shepherd_home_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/shepherd_home_t1_ace",
+     "unlock": "stonehearth:jobs:shepherd",
+     "sunk": true
+    }
+   ]
+  },
+  "ace_asc_t2_a": {
+   "source": "ace",
+   "kingdom": "ascendancy",
+   "tier": 2,
+   "category": "town",
+   "templates": [
+    {
+     "name": "black_forest_inn_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/tier2/black_forest_inn_t2_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "corner_house_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/tier2/corner_house_t2_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "cozy_townhouse_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/tier2/cozy_townhouse_t2_ace",
+     "unlock": null,
+     "sunk": true
+    }
+   ]
+  },
+  "ace_asc_t2_b": {
+   "source": "ace",
+   "kingdom": "ascendancy",
+   "tier": 2,
+   "category": "town",
+   "templates": [
+    {
+     "name": "tall_townhouse_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/tier2/tall_townhouse_t2_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "tavern_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/tier2/tavern_t2_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "blacksmith_house_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/tier2/blacksmith_house_t2_ace",
+     "unlock": "stonehearth:jobs:blacksmith",
+     "sunk": true
+    }
+   ]
+  },
+  "ace_na_t1_a": {
+   "source": "ace",
+   "kingdom": "northern_alliance",
+   "tier": 1,
+   "category": "outpost",
+   "templates": [
+    {
+     "name": "turf_stone_hut_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/turf_stone_hut_t1_ace",
+     "unlock": null,
+     "sunk": false
+    },
+    {
+     "name": "turf_stone_cottage_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/turf_stone_cottage_t1_ace",
+     "unlock": null,
+     "sunk": false
+    },
+    {
+     "name": "stone_dining_hall_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/stone_dining_hall_t1_ace",
+     "unlock": null,
+     "sunk": false
+    },
+    {
+     "name": "stone_sleeping_quarters_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/stone_sleeping_quarters_t1_ace",
+     "unlock": null,
+     "sunk": false
+    },
+    {
+     "name": "workshop_mason_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/workshop_mason_t1_ace",
+     "unlock": "stonehearth:jobs:mason",
+     "sunk": false
+    },
+    {
+     "name": "workshop_carpenter_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/workshop_carpenter_t1_ace",
+     "unlock": "stonehearth:jobs:carpenter",
+     "sunk": false
+    }
+   ]
+  },
+  "ace_na_t1_b": {
+   "source": "ace",
+   "kingdom": "northern_alliance",
+   "tier": 1,
+   "category": "outpost",
+   "templates": [
+    {
+     "name": "workshop_cook_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/workshop_cook_t1_ace",
+     "unlock": "stonehearth:jobs:cook",
+     "sunk": false
+    },
+    {
+     "name": "workshop_herbalist_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/workshop_herbalist_t1_ace",
+     "unlock": "stonehearth:jobs:herbalist",
+     "sunk": true
+    },
+    {
+     "name": "workshop_weaver_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/workshop_weaver_t1_ace",
+     "unlock": "stonehearth:jobs:weaver",
+     "sunk": false
+    },
+    {
+     "name": "na_shepherd_barn_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/na_shepherd_barn_t1_ace",
+     "unlock": "stonehearth:jobs:shepherd",
+     "sunk": true
+    },
+    {
+     "name": "na_shepherd_coop_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/na_shepherd_coop_t1_ace",
+     "unlock": "stonehearth:jobs:shepherd",
+     "sunk": false
+    },
+    {
+     "name": "na_shepherd_home_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/na_shepherd_home_t1_ace",
+     "unlock": "stonehearth:jobs:shepherd",
+     "sunk": true
+    }
+   ]
+  },
+  "ace_na_t2_a": {
+   "source": "ace",
+   "kingdom": "northern_alliance",
+   "tier": 2,
+   "category": "settlement",
+   "templates": [
+    {
+     "name": "stone_hut_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/stone_hut_t2_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "stone_cottage_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/stone_cottage_t2_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "stone_dining_hall_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/stone_dining_hall_t2_ace",
+     "unlock": null,
+     "sunk": false
+    }
+   ]
+  },
+  "ace_na_t2_b": {
+   "source": "ace",
+   "kingdom": "northern_alliance",
+   "tier": 2,
+   "category": "settlement",
+   "templates": [
+    {
+     "name": "stone_sleeping_quarters_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/stone_sleeping_quarters_t2_ace",
+     "unlock": null,
+     "sunk": false
+    },
+    {
+     "name": "workshop_mason_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/workshop_mason_t2_ace",
+     "unlock": "stonehearth:jobs:mason",
+     "sunk": false
+    },
+    {
+     "name": "workshop_carpenter_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/workshop_carpenter_t2_ace",
+     "unlock": "stonehearth:jobs:carpenter",
+     "sunk": false
+    }
+   ]
+  },
+  "ace_na_t2_c": {
+   "source": "ace",
+   "kingdom": "northern_alliance",
+   "tier": 2,
+   "category": "settlement",
+   "templates": [
+    {
+     "name": "workshop_cook_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/workshop_cook_t2_ace",
+     "unlock": "stonehearth:jobs:cook",
+     "sunk": false
+    },
+    {
+     "name": "workshop_herbalist_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/workshop_herbalist_t2_ace",
+     "unlock": "stonehearth:jobs:herbalist",
+     "sunk": true
+    },
+    {
+     "name": "workshop_weaver_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/workshop_weaver_t2_ace",
+     "unlock": "stonehearth:jobs:weaver",
+     "sunk": false
+    }
+   ]
+  },
+  "ace_na_t2_d": {
+   "source": "ace",
+   "kingdom": "northern_alliance",
+   "tier": 2,
+   "category": "settlement",
+   "templates": [
+    {
+     "name": "workshop_engineer_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/workshop_engineer_t2_ace",
+     "unlock": "stonehearth:jobs:engineer",
+     "sunk": false
+    },
+    {
+     "name": "workshop_blacksmith_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/workshop_blacksmith_t2_ace",
+     "unlock": "stonehearth:jobs:blacksmith",
+     "sunk": false
+    },
+    {
+     "name": "workshop_potter_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/workshop_potter_t2_ace",
+     "unlock": "stonehearth:jobs:potter",
+     "sunk": false
+    }
+   ]
+  },
+  "ace_na_t2_e": {
+   "source": "ace",
+   "kingdom": "northern_alliance",
+   "tier": 2,
+   "category": "settlement",
+   "templates": [
+    {
+     "name": "na_shepherd_barn_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/na_shepherd_barn_t2_ace",
+     "unlock": "stonehearth:jobs:shepherd",
+     "sunk": true
+    },
+    {
+     "name": "na_shepherd_coop_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/na_shepherd_coop_t2_ace",
+     "unlock": "stonehearth:jobs:shepherd",
+     "sunk": true
+    },
+    {
+     "name": "mead_hall_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/mead_hall_t2_ace",
+     "unlock": null,
+     "sunk": true
+    }
+   ]
+  },
+  "ace_na_t2_f": {
+   "source": "ace",
+   "kingdom": "northern_alliance",
+   "tier": 2,
+   "category": "settlement",
+   "templates": [
+    {
+     "name": "stone_cozy_cottage_for_four_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/stone_cozy_cottage_for_four_t2_ace",
+     "unlock": null,
+     "sunk": false
+    },
+    {
+     "name": "stone_cozy_home_for_two_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/stone_cozy_home_for_two_t2_ace",
+     "unlock": null,
+     "sunk": false
+    },
+    {
+     "name": "great_hall_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/northern_alliance/tier2/great_hall_t2_ace",
+     "unlock": null,
+     "sunk": false
+    }
+   ]
+  },
+  "ace_rc_t1_a": {
+   "source": "ace",
+   "kingdom": "rayyas_children",
+   "tier": 1,
+   "category": "outpost",
+   "templates": [
+    {
+     "name": "clay_dormitory_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/clay_dormitory_t1_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "clay_house_for_two_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/clay_house_for_two_t1_ace",
+     "unlock": null,
+     "sunk": false
+    },
+    {
+     "name": "little_clay_house_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/little_clay_house_t1_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "clay_dining_hall_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/clay_dining_hall_t1_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "pottery_studio_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/pottery_studio_t1_ace",
+     "unlock": "stonehearth:jobs:potter",
+     "sunk": true
+    },
+    {
+     "name": "weavers_hut_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/weavers_hut_t1_ace",
+     "unlock": "stonehearth:jobs:weaver",
+     "sunk": true
+    }
+   ]
+  },
+  "ace_rc_t1_b": {
+   "source": "ace",
+   "kingdom": "rayyas_children",
+   "tier": 1,
+   "category": "outpost",
+   "templates": [
+    {
+     "name": "masons_workshop_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/masons_workshop_t1_ace",
+     "unlock": "stonehearth:jobs:mason",
+     "sunk": true
+    },
+    {
+     "name": "herbalists_workshop_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/herbalists_workshop_t1_ace",
+     "unlock": "stonehearth:jobs:herbalist",
+     "sunk": true
+    },
+    {
+     "name": "communal_kitchen_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/communal_kitchen_t1_ace",
+     "unlock": "stonehearth:jobs:cook",
+     "sunk": false
+    },
+    {
+     "name": "blacksmiths_workshop_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/blacksmiths_workshop_t1_ace",
+     "unlock": "stonehearth:jobs:blacksmith",
+     "sunk": false
+    },
+    {
+     "name": "rc_shepherd_barn_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/rc_shepherd_barn_t1_ace",
+     "unlock": "stonehearth:jobs:shepherd",
+     "sunk": true
+    },
+    {
+     "name": "rc_shepherd_coop_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/rc_shepherd_coop_t1_ace",
+     "unlock": "stonehearth:jobs:shepherd",
+     "sunk": false
+    },
+    {
+     "name": "rc_shepherd_home_t1_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/rc_shepherd_home_t1_ace",
+     "unlock": "stonehearth:jobs:shepherd",
+     "sunk": true
+    }
+   ]
+  },
+  "ace_rc_t2_a": {
+   "source": "ace",
+   "kingdom": "rayyas_children",
+   "tier": 2,
+   "category": "settlement",
+   "templates": [
+    {
+     "name": "little_red_hut_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/tier2/little_red_hut_t2_ace",
+     "unlock": null,
+     "sunk": true
+    },
+    {
+     "name": "rayyas_shadow_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/tier2/rayyas_shadow_t2_ace",
+     "unlock": null,
+     "sunk": false
+    },
+    {
+     "name": "red_clay_homes_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/tier2/red_clay_homes_t2_ace",
+     "unlock": null,
+     "sunk": false
+    }
+   ]
+  },
+  "ace_rc_t2_b": {
+   "source": "ace",
+   "kingdom": "rayyas_children",
+   "tier": 2,
+   "category": "settlement",
+   "templates": [
+    {
+     "name": "desert_lodge_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/tier2/desert_lodge_t2_ace",
+     "unlock": null,
+     "sunk": false
+    },
+    {
+     "name": "engineers_workshop_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/tier2/engineers_workshop_t2_ace",
+     "unlock": "stonehearth:jobs:engineer",
+     "sunk": true
+    },
+    {
+     "name": "desert_pub_t2_ace",
+     "id": "/r/mods/stonehearth_ace/data/saved_objects/building_templates/rayyas_children/tier2/desert_pub_t2_ace",
+     "unlock": null,
+     "sunk": false
+    }
+   ]
+  }
+ }
+}

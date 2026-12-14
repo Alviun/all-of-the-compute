@@ -1,0 +1,8 @@
+{
+	"shaders" : {
+		"AOC_LAMP_VOLUMES" : {
+			"state" : "states/voxel/add_nocull.state",
+			"shader" : "shaders/aoc_lamp_vol.shader"
+		}
+	}
+}

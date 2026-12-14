@@ -1,0 +1,6 @@
+{
+   "actions": [
+      "aoc:actions:v146:leave_building_trivial",
+      "aoc:actions:v146:leave_building"
+   ]
+}

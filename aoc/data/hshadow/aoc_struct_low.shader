@@ -1,0 +1,79 @@
+[[FX]]
+
+sampler2D fowColor = sampler_state
+{
+  Filter = None;
+  Address = Clamp;
+};
+
+[[VS]]
+#version 130
+// GLSL 1.30 (OpenGL 3.0, for texelFetch below) and no #include: a game without ACE compiles this file too when it
+// loads the material (c350), although only AOC shadows, which need ACE, ever draw it. ACE's vertCommon.glsl is GLSL
+// 4.10, so its calcWorldPos and calcWorldVec are written out here.
+uniform mat4 worldMat;
+uniform float modelScale;
+
+#ifdef DRAW_SKINNED
+in float boneIndex;
+uniform mat4 bones[50];
+#endif
+
+#ifdef DRAW_WITH_INSTANCING
+in mat4 transform;
+#endif
+
+// AOC shadows (V-1003, hshadow), AocStructLow: per texel of the near sun map's grid, the lowest building face that
+// looks UP and lies more than 0.5 above the terrain under it: the top of what stands on the ground in that column (a
+// stone, a low wall, a window's sill), or, where nothing stands, the top of the floating part itself. The near sun
+// walk takes it as a standing part only when it lies under the column's floating underside (aoc_struct_under.shader).
+// Depth = the height itself: the lowest such face stays.
+uniform vec4 aocItemWin;
+uniform vec4 aocItemRange;
+
+in vec3 vertPos;
+in vec3 normal;
+
+out vec3 wpos;
+out float ny;
+
+void main(void)
+{
+   // vertCommon.glsl's calcWorldPos and calcWorldVec, written out
+#ifdef DRAW_WITH_INSTANCING
+   mat4 tr = transform;
+#else
+   mat4 tr = worldMat;
+#endif
+#ifdef DRAW_SKINNED
+   int idx = int(boneIndex);
+   tr = tr * bones[idx];
+#endif
+   vec4 pos = tr * vec4(vertPos * modelScale, 1.0);
+   vec2 uv = (pos.xz - aocItemWin.xy) * aocItemWin.z;
+   float h = clamp((pos.y - aocItemRange.x) * aocItemRange.y, 0.0, 1.0);
+   wpos = pos.xyz;
+   ny = (tr * vec4(normal, 0.0)).y;
+   gl_Position = vec4(uv * 2.0 - 1.0, h * 2.0 - 1.0, 1.0);
+}
+
+[[FS]]
+#version 130
+out vec4 fragColor;
+
+uniform sampler2D fowColor;   // the fog-of-war map's colour: blue = the terrain's top / 255 (aoc_height_terrain.shader)
+uniform mat4 fowViewMat;
+
+in vec3 wpos;
+in float ny;
+
+void main(void)
+{
+   vec2 uv = (fowViewMat * vec4(wpos.x, 0.0, wpos.z, 1.0)).xy;
+   ivec2 sz = textureSize(fowColor, 0);
+   float gt = floor(texelFetch(fowColor, clamp(ivec2(uv * vec2(sz)), ivec2(0), sz - 1), 0).b * 255.0 + 0.5);
+   if (ny < 0.5 || gt < 0.5 || wpos.y <= gt + 0.5) {
+      discard;
+   }
+   fragColor = vec4(0.0);
+}

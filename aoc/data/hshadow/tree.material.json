@@ -1,0 +1,22 @@
+{
+	"materials" : {
+		"VOXEL" : {
+			"name" : "materials/aoc_voxel_stock.material.json"
+		}
+	},
+
+	"shaders" : {
+		"HEIGHT": {
+			"state" : "states/voxel/aoc_height_top.state",
+			"shader" : "shaders/voxel/height.shader"
+		},
+		"AOC_ITEM_TOP": {
+			"state" : "states/voxel/aoc_item_map.state",
+			"shader" : "shaders/voxel/aoc_item_top_tree.shader"
+		},
+		"AOC_ITEM_BOT": {
+			"state" : "states/voxel/aoc_item_map.state",
+			"shader" : "shaders/voxel/aoc_item_bot.shader"
+		}
+	}
+}

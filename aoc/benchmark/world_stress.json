@@ -1,0 +1,266 @@
+{
+   "__comment": "BENCHMARK SPEC v2 (G-305/G-306, 2026-08-19). Separate stress baseline; the frozen micro world remains unchanged. The ~256x256 layout has ridges, 8 resource pads, 24 containers, 8 stockpiles, 40 completed houses and 3 live builds. Accept: A* active in >=15% of snapshots, closed-node peak >=10000, no setup errors and stable A/A before A/B.",
+
+   "world": {
+      "size": 256,
+      "town_position": { "x": 0, "z": 0 },
+
+      "terrain": [
+         { "block_type": "rock_layer_2", "min": { "x": -60, "y": 10, "z": -100 }, "max": { "x": -58, "y": 15, "z": -30 } },
+         { "block_type": "rock_layer_2", "min": { "x": -60, "y": 10, "z": -10 },  "max": { "x": -58, "y": 15, "z": 90 } },
+
+         { "block_type": "rock_layer_2", "min": { "x": 58, "y": 10, "z": -90 },  "max": { "x": 60, "y": 15, "z": -15 } },
+         { "block_type": "rock_layer_2", "min": { "x": 58, "y": 10, "z": 5 },    "max": { "x": 60, "y": 15, "z": 100 } },
+
+         { "block_type": "rock_layer_2", "min": { "x": -90, "y": 10, "z": -58 }, "max": { "x": -20, "y": 15, "z": -56 } },
+         { "block_type": "rock_layer_2", "min": { "x": 0, "y": 10, "z": -58 },   "max": { "x": 90, "y": 15, "z": -56 } },
+
+         { "block_type": "rock_layer_2", "min": { "x": -100, "y": 10, "z": 56 }, "max": { "x": -10, "y": 15, "z": 58 } },
+         { "block_type": "rock_layer_2", "min": { "x": 10, "y": 10, "z": 56 },   "max": { "x": 80, "y": 15, "z": 58 } },
+
+         { "block_type": "rock_layer_2", "min": { "x": -20, "y": 10, "z": -40 }, "max": { "x": -18, "y": 14, "z": 20 } },
+         { "block_type": "rock_layer_2", "min": { "x": 18, "y": 10, "z": -20 },  "max": { "x": 20, "y": 14, "z": 40 } },
+
+         { "block_type": "rock_layer_2", "min": { "x": 70, "y": 10, "z": -110 }, "max": { "x": 110, "y": 16, "z": -70 } },
+
+         { "block_type": "rock_layer_2", "min": { "x": 64, "y": 10, "z": -76 }, "max": { "x": 70, "y": 11, "z": -70 } },
+         { "block_type": "rock_layer_2", "min": { "x": 64, "y": 10, "z": -82 }, "max": { "x": 70, "y": 12, "z": -76 } },
+         { "block_type": "rock_layer_2", "min": { "x": 64, "y": 10, "z": -88 }, "max": { "x": 70, "y": 13, "z": -82 } },
+         { "block_type": "rock_layer_2", "min": { "x": 64, "y": 10, "z": -94 }, "max": { "x": 70, "y": 14, "z": -88 } },
+         { "block_type": "rock_layer_2", "min": { "x": 64, "y": 10, "z": -100 }, "max": { "x": 70, "y": 15, "z": -94 } },
+         { "block_type": "rock_layer_2", "min": { "x": 64, "y": 10, "z": -106 }, "max": { "x": 70, "y": 16, "z": -100 } }
+      ]
+   },
+   "__ramp_comment": "A six-step, six-block-wide ramp reaches the plateau at (64..70, -106..-70). The resource pad remains accessible, but each collection requires a long climb, sustaining pathfinding pressure without creating a sealed work area.",
+
+   "entities": [
+      {
+         "alias": "stonehearth:decoration:firepit",
+         "position": { "x": 0, "z": 12 },
+         "requires_owner": true,
+         "full_size": true
+      },
+
+      {
+         "alias": "stonehearth:furniture:comfy_bed",
+         "position": { "x": -22, "z": -16 },
+         "repeat": { "x": 8, "z": 4 },
+         "offset": { "x": 2, "z": 4 },
+         "requires_owner": true,
+         "full_size": true
+      },
+      {
+         "alias": "stonehearth:furniture:dining_table",
+         "position": { "x": 6, "z": -14 },
+         "repeat": { "x": 3, "z": 1 },
+         "offset": { "x": 4, "z": 1 },
+         "requires_owner": true,
+         "full_size": true
+      },
+      {
+         "alias": "stonehearth:furniture:simple_wooden_chair",
+         "position": { "x": 5, "z": -15 },
+         "repeat": { "x": 6, "z": 2 },
+         "offset": { "x": 2, "z": 2 },
+         "requires_owner": true,
+         "full_size": true
+      },
+      {
+         "alias": "stonehearth:decoration:stone_garden_lantern",
+         "position": { "x": -24, "z": -20 },
+         "repeat": { "x": 4, "z": 2 },
+         "offset": { "x": 15, "z": 42 },
+         "full_size": true
+      },
+
+      {
+         "alias": "stonehearth:containers:large_crate",
+         "position": { "x": -44, "z": -44 },
+         "repeat": { "x": 4, "z": 2 },
+         "offset": { "x": 3, "z": 3 },
+         "requires_owner": true,
+         "full_size": true
+      },
+      {
+         "alias": "stonehearth:containers:large_crate",
+         "position": { "x": 30, "z": 30 },
+         "repeat": { "x": 4, "z": 2 },
+         "offset": { "x": 3, "z": 3 },
+         "requires_owner": true,
+         "full_size": true
+      },
+      {
+         "alias": "stonehearth:containers:small_crate",
+         "position": { "x": -10, "z": -70 },
+         "repeat": { "x": 4, "z": 2 },
+         "offset": { "x": 3, "z": 3 },
+         "requires_owner": true,
+         "full_size": true
+      },
+
+      {
+         "alias": "stonehearth:resources:wood:oak_log",
+         "position": { "x": -114, "z": -114 },
+         "repeat": { "x": 16, "z": 16 },
+         "offset": { "x": 1, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:resources:wood:oak_log",
+         "position": { "x": 76, "z": -104 },
+         "repeat": { "x": 8, "z": 8 },
+         "offset": { "x": 4, "z": 4 }
+      },
+      {
+         "alias": "stonehearth:resources:stone:hunk_of_stone",
+         "position": { "x": -114, "z": -60 },
+         "repeat": { "x": 20, "z": 3 },
+         "offset": { "x": 11, "z": 5 }
+      },
+      {
+         "alias": "stonehearth:resources:wood:oak_log",
+         "position": { "x": -30, "z": 108 },
+         "repeat": { "x": 24, "z": 2 },
+         "offset": { "x": 6, "z": 5 }
+      },
+      {
+         "alias": "stonehearth:resources:wood:oak_log",
+         "position": { "x": 96, "z": 96 },
+         "repeat": { "x": 14, "z": 14 },
+         "offset": { "x": 1, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:resources:stone:hunk_of_stone",
+         "position": { "x": 96, "z": -114 },
+         "repeat": { "x": 12, "z": 12 },
+         "offset": { "x": 1, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:resources:stone:hunk_of_stone",
+         "position": { "x": -114, "z": 96 },
+         "repeat": { "x": 12, "z": 12 },
+         "offset": { "x": 1, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:resources:fiber:silkweed_bundle",
+         "position": { "x": -114, "z": -10 },
+         "repeat": { "x": 10, "z": 10 },
+         "offset": { "x": 1, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:food:berries:berry_basket",
+         "position": { "x": 100, "z": -10 },
+         "repeat": { "x": 9, "z": 9 },
+         "offset": { "x": 1, "z": 1 }
+      },
+
+      {
+         "alias": "stonehearth:trees:oak:large",
+         "position": { "x": -100, "z": 30 },
+         "repeat": { "x": 3, "z": 2 },
+         "offset": { "x": 10, "z": 11 }
+      },
+      {
+         "alias": "stonehearth:trees:oak:medium",
+         "position": { "x": 70, "z": 20 },
+         "repeat": { "x": 3, "z": 2 },
+         "offset": { "x": 9, "z": 8 }
+      },
+      {
+         "alias": "stonehearth:trees:juniper:medium",
+         "position": { "x": -10, "z": -100 },
+         "repeat": { "x": 4, "z": 2 },
+         "offset": { "x": 11, "z": 7 }
+      },
+      {
+         "alias": "stonehearth:plants:berry_bush",
+         "position": { "x": -50, "z": 34 },
+         "repeat": { "x": 4, "z": 2 },
+         "offset": { "x": 4, "z": 4 }
+      },
+      {
+         "alias": "stonehearth:boulder:medium_1",
+         "position": { "x": 34, "z": -46 },
+         "repeat": { "x": 3, "z": 1 },
+         "offset": { "x": 9, "z": 1 }
+      },
+
+      {
+         "alias": "stonehearth:rabbit",
+         "position": { "x": -36, "z": -48 },
+         "repeat": { "x": 3, "z": 2 },
+         "offset": { "x": 5, "z": 5 }
+      },
+      {
+         "alias": "stonehearth:red_fox",
+         "position": { "x": 36, "z": -48 },
+         "repeat": { "x": 2, "z": 2 },
+         "offset": { "x": 6, "z": 6 }
+      },
+      {
+         "alias": "stonehearth:racoon",
+         "position": { "x": -52, "z": 14 },
+         "repeat": { "x": 2, "z": 2 },
+         "offset": { "x": 5, "z": 5 }
+      },
+      {
+         "alias": "stonehearth:poyo",
+         "position": { "x": 24, "z": 50 },
+         "repeat": { "x": 3, "z": 1 },
+         "offset": { "x": 4, "z": 1 }
+      },
+      {
+         "alias": "stonehearth:sheep",
+         "position": { "x": -16, "z": 46 },
+         "repeat": { "x": 3, "z": 1 },
+         "offset": { "x": 5, "z": 1 }
+      }
+   ],
+
+   "citizens": [
+      { "position": { "x": -8, "z": -8 } },
+      { "position": { "x": -5, "z": -8 } },
+      { "position": { "x": -2, "z": -8 } },
+      { "position": { "x": 1, "z": -8 } },
+      { "position": { "x": 4, "z": -8 } },
+      { "position": { "x": -8, "z": -5 } },
+      { "position": { "x": -5, "z": -5 } },
+      { "position": { "x": -2, "z": -5 } },
+      { "position": { "x": 1, "z": -5 } },
+      { "position": { "x": 4, "z": -5 } },
+      { "position": { "x": -8, "z": -2 } },
+      { "position": { "x": -5, "z": -2 } },
+      { "position": { "x": -2, "z": -2 } },
+      { "position": { "x": 1, "z": -2 } },
+      { "position": { "x": 4, "z": -2 } },
+      { "position": { "x": -8, "z": 1 } },
+      { "position": { "x": -5, "z": 1 } },
+      { "position": { "x": -2, "z": 1 } },
+      { "position": { "x": 1, "z": 1 } },
+      { "position": { "x": 4, "z": 1 } },
+      { "position": { "x": -8, "z": 4 } },
+      { "position": { "x": -5, "z": 4 } },
+      { "position": { "x": 7, "z": -8 }, "job": "footman" },
+      { "position": { "x": 7, "z": -5 }, "job": "footman" },
+      {
+         "position": { "x": 7, "z": -2 },
+         "job": "carpenter",
+         "workshop": { "position": { "x": 12, "z": 4 } }
+      },
+      { "position": { "x": 7, "z": 1 }, "job": "farmer" },
+      { "position": { "x": 7, "z": 4 }, "job": "farmer" },
+      { "position": { "x": 4, "z": 7 }, "job": "farmer" },
+      { "position": { "x": 1, "z": 7 }, "job": "shepherd" },
+      { "position": { "x": -2, "z": 7 }, "job": "trapper" }
+   ],
+
+   "stockpiles": [
+      { "position": { "x": -96, "z": -96 }, "dimension": { "width": 12, "height": 12 } },
+      { "position": { "x": 80, "z": -96 }, "dimension": { "width": 12, "height": 12 } },
+      { "position": { "x": -96, "z": 76 }, "dimension": { "width": 12, "height": 12 } },
+      { "position": { "x": 84, "z": 74 }, "dimension": { "width": 12, "height": 12 } },
+      { "position": { "x": -48, "z": 2 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": 36, "z": -34 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": -6, "z": -46 }, "dimension": { "width": 10, "height": 10 } },
+      { "position": { "x": -34, "z": 30 }, "dimension": { "width": 10, "height": 10 } }
+   ]
+}

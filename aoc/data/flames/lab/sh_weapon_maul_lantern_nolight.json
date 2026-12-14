@@ -1,0 +1,65 @@
+{
+   "type": "effect",
+   "tracks": {
+      "cubemitter_flame": {
+         "type": "cubemitter",
+         "start_time": 0,
+         "_end_time": 100,
+         "loop": true,
+         "cubemitter": "/stonehearth/data/horde/particles/fire/fire_maul_lantern/fire.maul_lantern.flame.cubemitter.json",
+         "transforms": {
+            "x": 0,
+            "y": 0,
+            "z": -2,
+            "rx": 180,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "cubemitter_sparkles": {
+         "type": "cubemitter",
+         "start_time": 0,
+         "_end_time": 100,
+         "loop": true,
+         "cubemitter": "/stonehearth/data/horde/particles/fire/fire_maul_lantern/fire.maul_lantern.sparkles.cubemitter.json",
+         "transforms": {
+            "x": 0,
+            "y": 0,
+            "z": -2,
+            "rx": 180,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "cubemitter_smoke": {
+         "type": "cubemitter",
+         "start_time": 0,
+         "_end_time": 100,
+         "loop": true,
+         "cubemitter": "/stonehearth/data/horde/particles/fire/fire_maul_lantern/fire.maul_lantern.smoke.cubemitter.json",
+         "transforms": {
+            "x": 0,
+            "y": 0,
+            "z": -2,
+            "rx": 180,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "cubemitter_glint": {
+         "type": "cubemitter",
+         "start_time": 0,
+         "_end_time": 100,
+         "loop": true,
+         "cubemitter": "/stonehearth/data/horde/particles/fire/fire_maul_lantern/fire.maul_lantern.glint.cubemitter.json",
+         "transforms": {
+            "x": 0,
+            "y": 0,
+            "z": -2,
+            "rx": 180,
+            "ry": 0,
+            "rz": 0
+         }
+      }
+   }
+}

@@ -1,0 +1,8 @@
+{
+   "entity_scripts": {
+      "aoc.patches.v786_catalog_reserve": true,
+      "aoc.patches.v785_catalog": true,
+      "aoc.patches.v529_matsubsets": true,
+      "aoc.patches.v791_templates": true
+   }
+}

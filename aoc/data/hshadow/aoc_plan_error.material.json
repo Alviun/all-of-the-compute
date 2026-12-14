@@ -1,0 +1,8 @@
+{
+	"shaders" : {
+		"ALWAYS_ON_TOP_COLOR" : {
+			"state" : "states/voxel/aoc_plan_error.state",
+			"shader" : "shaders/color_only.shader"
+		}
+	}
+}

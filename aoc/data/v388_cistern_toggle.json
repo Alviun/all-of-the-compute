@@ -1,0 +1,7 @@
+{
+   "components": {
+      "stonehearth_ace:water_sponge": {
+         "use_toggle_enabled": true
+      }
+   }
+}

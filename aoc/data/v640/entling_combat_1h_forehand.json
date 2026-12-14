@@ -1,0 +1,45 @@
+{
+   "type" : "effect",
+   "tracks": {
+      "animation": {
+         "type": "animation_effect",
+         "start_time": 0,
+         "animation": "combat_1h_forehand.json",
+         "loop": false
+      },
+      "sound": {
+         "type": "sound_effect",
+         "duration": 1000,
+         "start_time": 350,
+         "min_distance": 30,
+         "falloff" : 12,
+         "volume": 30,
+         "track" : {
+            "type": "one_of",
+            "items": [
+               "stonehearth:sounds:woodsword_forehand_01",
+               "stonehearth:sounds:woodsword_forehand_02"
+            ]
+         }
+      },
+         "sound": {
+         "type": "sound_effect",
+         "duration": 1000,
+         "start_time": 150,
+         "min_distance": 30,
+         "max_instances": 2,
+         "falloff" : 12,
+         "volume": 40,
+         "track" : {
+            "type": "one_of",
+            "items": [
+               "stonehearth:sounds:entling_attack_01",
+               "stonehearth:sounds:entling_attack_02",
+               "stonehearth:sounds:entling_attack_03",
+               "stonehearth:sounds:entling_attack_04",
+               "stonehearth:sounds:entling_attack_05"
+            ]    
+         }
+      }
+   }
+}

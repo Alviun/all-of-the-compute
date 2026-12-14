@@ -1,0 +1,197 @@
+{
+   "aoc": {
+      "ui_loading_music": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.ui_loading_music.name)",
+         "description": "i18n(aoc:settings.ui_loading_music.description)",
+         "default": true,
+         "ordinal": 1
+      },
+      "ui_digital_clock": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.ui_digital_clock.name)",
+         "description": "i18n(aoc:settings.ui_digital_clock.description)",
+         "default": false,
+         "ordinal": 4,
+         "on_change": {
+            "fire_event": "aoc_digital_clock_changed"
+         }
+      },
+      "perf_preset": {
+         "type": "list",
+         "display_name": "i18n(aoc:settings.perf_preset.name)",
+         "description": "i18n(aoc:settings.perf_preset.description)",
+         "default": "custom",
+         "ordinal": 6,
+         "values": {
+            "custom": {
+               "ordinal": 1,
+               "display_name": "i18n(aoc:settings.perf_preset.custom)",
+               "description": "i18n(aoc:settings.perf_preset.custom_description)"
+            },
+            "max": {
+               "ordinal": 2,
+               "display_name": "i18n(aoc:settings.perf_preset.max)",
+               "description": "i18n(aoc:settings.perf_preset.max_description)"
+            },
+            "stock": {
+               "ordinal": 3,
+               "display_name": "i18n(aoc:settings.perf_preset.stock)",
+               "description": "i18n(aoc:settings.perf_preset.stock_description)"
+            }
+         }
+      },
+      "perf_shadows": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.perf_shadows.name)",
+         "description": "i18n(aoc:settings.perf_shadows.description)",
+         "default": false,
+         "ordinal": 7
+      },
+      "perf_offscreen_figures": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.perf_offscreen_figures.name)",
+         "description": "i18n(aoc:settings.perf_offscreen_figures.description)",
+         "default": false,
+         "ordinal": 9
+      },
+      "perf_far_lamps": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.perf_far_lamps.name)",
+         "description": "i18n(aoc:settings.perf_far_lamps.description)",
+         "default": false,
+         "ordinal": 9
+      },
+      "perf_lamp_particles": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.perf_lamp_particles.name)",
+         "description": "i18n(aoc:settings.perf_lamp_particles.description)",
+         "default": true,
+         "ordinal": 10
+      },
+      "shadows_classic_edges": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.shadows_classic_edges.name)",
+         "description": "i18n(aoc:settings.shadows_classic_edges.description)",
+         "default": false,
+         "ordinal": 11
+      },
+      "quiet_flies": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.quiet_flies.name)",
+         "description": "i18n(aoc:settings.quiet_flies.description)",
+         "default": false,
+         "ordinal": 5
+      },
+      "block_mining_golems": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.block_mining_golems.name)",
+         "description": "i18n(aoc:settings.block_mining_golems.description)",
+         "default": false,
+         "host_only": true,
+         "ordinal": 5
+      },
+      "eat_spoiling_food_first": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.eat_spoiling_food_first.name)",
+         "description": "i18n(aoc:settings.eat_spoiling_food_first.description)",
+         "default": true,
+         "host_only": true,
+         "ordinal": 5
+      },
+      "civilian_move_orders": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.civilian_move_orders.name)",
+         "description": "i18n(aoc:settings.civilian_move_orders.description)",
+         "default": true,
+         "host_only": true,
+         "ordinal": 5
+      },
+      "shepherd_animals_first": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.shepherd_animals_first.name)",
+         "description": "i18n(aoc:settings.shepherd_animals_first.description)",
+         "default": false,
+         "host_only": true,
+         "ordinal": 5
+      },
+      "shorter_dragon_sight": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.shorter_dragon_sight.name)",
+         "description": "i18n(aoc:settings.shorter_dragon_sight.description)",
+         "default": true,
+         "host_only": true,
+         "ordinal": 5
+      },
+      "show_wild_game_sightings": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.show_wild_game_sightings.name)",
+         "description": "i18n(aoc:settings.show_wild_game_sightings.description)",
+         "default": true,
+         "host_only": true,
+         "ordinal": 5
+      },
+      "mp_all_fixes": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.mp_all_fixes.name)",
+         "description": "i18n(aoc:settings.mp_all_fixes.description)",
+         "default": true,
+         "host_only": true,
+         "ordinal": 10
+      },
+      "diag_share": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.diag_share.name)",
+         "description": "i18n(aoc:settings.diag_share.description)",
+         "default": false,
+         "ordinal": 12,
+         "on_change": {
+            "fire_event": "aoc_diag_share_changed"
+         }
+      },
+      "undergrowth_raids": {
+         "type": "list",
+         "display_name": "i18n(aoc:settings.undergrowth_raids.name)",
+         "description": "i18n(aoc:settings.undergrowth_raids.description)",
+         "default": "ace",
+         "host_only": true,
+         "ordinal": 5,
+         "values": {
+            "ace": {
+               "ordinal": 1,
+               "display_name": "i18n(aoc:settings.undergrowth_raids.ace)",
+               "description": "i18n(aoc:settings.undergrowth_raids.ace_description)"
+            },
+            "lighter": {
+               "ordinal": 2,
+               "display_name": "i18n(aoc:settings.undergrowth_raids.lighter)",
+               "description": "i18n(aoc:settings.undergrowth_raids.lighter_description)"
+            },
+            "off": {
+               "ordinal": 3,
+               "display_name": "i18n(aoc:settings.undergrowth_raids.off)",
+               "description": "i18n(aoc:settings.undergrowth_raids.off_description)"
+            }
+         }
+      },
+      "raid_pause_longer": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.raid_pause_longer.name)",
+         "description": "i18n(aoc:settings.raid_pause_longer.description)",
+         "default": false,
+         "host_only": true,
+         "ordinal": 5
+      }
+   },
+   "stonehearth_ace": {
+      "auto_save_interval": {
+         "values": {
+            "60": {
+               "ordinal": 60,
+               "display_name": "i18n(aoc:settings.auto_save_interval.60_minutes)",
+               "description": "i18n(stonehearth_ace:ui.shell.settings.gameplayTab.auto_save_interval_description)"
+            }
+         }
+      }
+   }
+}

@@ -1,0 +1,30 @@
+{
+   "type" : "effect",
+   "tracks": {
+      "animation": {
+         "type": "animation_effect",
+         "start_time": 0,
+         "animation": "spawn.json",
+         "loop": false
+      },
+       "sound": {
+         "type": "sound_effect",
+         "duration": 1000,
+         "start_time": 0,
+         "min_distance": 30,
+         "max_instances" :2,
+         "falloff" : 4,
+         "volume": 100,
+         "track" : {
+            "type": "one_of",
+            "items": [
+               "stonehearth:sounds:tentacle_spawn_1",
+               "stonehearth:sounds:tentacle_spawn_02",
+               "stonehearth:sounds:tentacle_spawn_03",
+               "stonehearth:sounds:tentacle_spawn_04",
+               "stonehearth:sounds:tentacle_spawn_05"
+            ]
+         }
+      }          
+   }
+}      

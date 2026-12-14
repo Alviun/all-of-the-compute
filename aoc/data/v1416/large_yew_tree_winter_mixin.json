@@ -1,0 +1,22 @@
+{
+   "components": {
+      "model_variants": {
+         "winter": {
+            "mixintypes": {
+               "models": "override"
+            },
+            "models": [
+               {
+                  "type": "one_of",
+                  "items": [
+                     "/stonehearth_ace/entities/trees/yew_tree/large_yew_tree/large_yew_tree_winter.qb",
+                     "/stonehearth_ace/entities/trees/yew_tree/large_yew_tree/large_yew_tree_winter_2.qb",
+                     "/stonehearth_ace/entities/trees/yew_tree/large_yew_tree/large_yew_tree_winter_3.qb",
+                     "/stonehearth_ace/entities/trees/yew_tree/large_yew_tree/large_yew_tree_winter_4.qb"
+                  ]
+               }
+            ]
+         }
+      }
+   }
+}

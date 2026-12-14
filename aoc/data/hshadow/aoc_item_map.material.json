@@ -1,0 +1,8 @@
+{
+	"shaders" : {
+		"AOC_ITEM_PARAMS" : {
+			"state" : "states/voxel/replace_nodepth.state",
+			"shader" : "shaders/voxel/aoc_item_params.shader"
+		}
+	}
+}

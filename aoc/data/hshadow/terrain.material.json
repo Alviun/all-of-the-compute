@@ -1,0 +1,34 @@
+{
+	"materials" : {
+		"VOXEL" : {
+			"name" : "materials/aoc_voxel_stock.material.json",
+			"inputs" : [
+				{
+					"name" : "gridlineColor",
+					"bind_to_material_input" : "gridlineColor"
+				},
+				{
+					"name" : "glossy",
+					"bind_to_material_input" : "glossy"
+				}
+			]
+		}
+	},
+
+	"shaders" : {
+		"HEIGHT": {
+			"state" : "states/voxel/replace_rgb.state",
+			"shader" : "shaders/voxel/aoc_height_terrain.shader"
+		}
+	},
+	"inputs" : [
+		{
+			"name" : "gridlineColor",
+			"default" : [0.02, 0.02, 0.02, 1.0]
+		},		
+		{
+			"name" : "glossy",
+			"default" : [0.0, 0.0, 0, 0]
+		}
+	]
+}

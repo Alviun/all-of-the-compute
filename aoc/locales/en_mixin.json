@@ -1,0 +1,21 @@
+{
+   "ui": {
+      "game": {
+         "calendar": {
+            "date_format_short": "i18n(stonehearth:ui.game.calendar.month_format)  [str(date.day)]"
+         }
+      },
+      "shell": {
+         "loading_screen": {
+            "tips": {
+               "aoc_haul": "\"Now THIS is hauling!\" – a hearthling who, for once, carried the ore home on the way to dinner.",
+               "aoc_switches": "Every AOC fix has its own switch under mods.aoc in user_settings.json, in case you ever want the old way back. The README lists them all."
+            },
+            "aoc_phase_load": "Loading the game",
+            "aoc_phase_world": "Preparing the world",
+            "aoc_phase_menu": "Returning to the main menu",
+            "aoc_phase_map": "Returning to map selection"
+         }
+      }
+   }
+}

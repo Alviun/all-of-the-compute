@@ -1,0 +1,44 @@
+{
+   "type": "effect",
+   "tracks": {
+      "fire": {
+         "type": "cubemitter",
+         "cubemitter": "particles/fire/torch/torch_fire.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": -0.05,
+            "y": 0.8,
+            "z": -0.5,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "fire_glitter": {
+         "type": "cubemitter",
+         "cubemitter": "particles/fire/torch/torch_fire_glitter.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": -0.05,
+            "y": 0.8,
+            "z": -0.5,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      },
+      "fire_glow": {
+         "type": "cubemitter",
+         "cubemitter": "particles/fire/torch/torch_glow.cubemitter.json",
+         "loop": true,
+         "transforms": {
+            "x": -0.05,
+            "y": 1.2,
+            "z": -0.5,
+            "rx": 90,
+            "ry": 0,
+            "rz": 0
+         }
+      }
+   }
+}

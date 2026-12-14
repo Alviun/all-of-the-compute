@@ -1,0 +1,21 @@
+{
+   "components": {
+      "model_variants": {
+         "autumn": {
+            "mixintypes": {
+               "models": "override"
+            },
+            "models": [
+               {
+                  "type": "one_of",
+                  "items": [
+                     "/stonehearth_ace/entities/trees/apple_tree/large_apple_tree/large_apple_tree_autumn.qb",
+                     "/stonehearth_ace/entities/trees/apple_tree/large_apple_tree/large_apple_tree_autumn_2.qb",
+                     "/stonehearth_ace/entities/trees/apple_tree/large_apple_tree/large_apple_tree_autumn_3.qb"
+                  ]
+               }
+            ]
+         }
+      }
+   }
+}

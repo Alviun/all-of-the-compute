@@ -1,0 +1,12 @@
+{
+   "shaders": {
+      "TRANSLUCENT": {
+         "state": "states/voxel/blend.state",
+         "shader": "shaders/aoc_lamp_p_cm_lamp_effect_stone_lantern_lamp_bright.shader"
+      },
+      "BLOOM": {
+         "state": "states/voxel/blend.state",
+         "shader": "shaders/aoc_lamp_p_cm_lamp_effect_stone_lantern_lamp_bright.shader"
+      }
+   }
+}
