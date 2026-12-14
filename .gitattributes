@@ -1,2 +1,6 @@
 # Keep every file byte for byte as released on the Steam Workshop (no line-ending conversion)
 * -text
+
+# Count mod definitions and rendering pipelines in GitHub's language statistics.
+aoc/**/*.json linguist-detectable
+aoc/**/*.xml linguist-detectable
