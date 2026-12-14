@@ -96,6 +96,10 @@ To update, replace the file with the one from the newest release.
 - There are no game files to replace and nothing to run besides the game.
 - The player guide (settings, the optional rules, reporting problems) is [`aoc/README.md`](aoc/README.md).
 
+## For mod authors
+
+See [Mod error reports](docs/mod-errors.md) for errors players have shared through AOC's opt-in diagnostics, which files or items came up, and how often. If you'd like a hand tracking one down, [open an issue](https://github.com/Alviun/all-of-the-compute/issues/new).
+
 ## This repository
 
 The `aoc/` folder is the mod exactly as released, file for file; each release has a tag and an entry under
