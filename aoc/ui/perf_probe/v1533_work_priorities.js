@@ -17,8 +17,11 @@
    var NORMAL = 3, MIN = 1, MAX = 5;
    // past the highest to the lowest and back: the ranks go round
    function wrap(v) { return v > MAX ? MIN : (v < MIN ? MAX : v); }
-   var counters = { install_state: 'none', attached: 0, renders: 0, clicks: 0, calls: 0, call_faults: 0, faults: 0 };
-   var api = window._aocV1533 = { counters: counters, ORDERS: ORDERS };
+   var counters = { install_state: 'none', attached: 0, renders: 0, clicks: 0, calls: 0, call_faults: 0, faults: 0,
+                    off_skips: 0, off_cleans: 0, rank_writes: 0 };
+   // lean (Codex G-1460): with the priorities hidden the cells are cleaned once and then not read. Shown, the list draws
+   // as before (a read-compare before each write measured slower in game). false runs the form before (a lab A/B)
+   var api = window._aocV1533 = { counters: counters, ORDERS: ORDERS, lean: true };
 
    function jslog(msg) {
       try { console.log(msg); } catch (e) {}
@@ -147,16 +150,23 @@
    }
 
    // ---- rendering ---------------------------------------------------------------------------------------------------
+   // the generator runs at every hover; one that returns null shows nothing (the game's createDynamicTooltip shows a
+   // tooltip only for content)
    function tooltip(el, fn) {
       if (el._aocV1533Tip || !(window.App && App.tooltipHelper && App.tooltipHelper.createDynamicTooltip)) { return; }
       el._aocV1533Tip = true;
       try {
          App.tooltipHelper.createDynamicTooltip($(el), function () {
             var t = fn();
+            if (!t) { counters.tips_none = (counters.tips_none || 0) + 1; return null; }
             return $(App.tooltipHelper.createTooltip(t[0], t[1]));
          });
       } catch (e) {}
    }
+   api.tooltip = tooltip;
+   // a box shows a rank only with the priorities on and while it is ticked and not locked
+   function boxShowsRank(view, input) { return !!(viewOn(view) && input && input.checked && !input.disabled); }
+   api.boxShowsRank = boxShowsRank;
    // the switch takes the pause buttons' height and top edge: they differ between the game's list (padding 5, a 26 px
    // image) and ACE's (3 and 20 px), and the game's button style made the switch taller and lower (Alviun: «priorities
    // knappen är lite för långt ner»). Measured once the list is laid out; a list built again is measured again.
@@ -183,11 +193,24 @@
       toggle.toggleClass('aocOn', on).toggleClass('active', on);
       try { alignToggle(root); } catch (e) { counters.faults++; }
       var town = townRanks(view);
-      root.find('.aocTownRank').each(function () {
-         var o = this.getAttribute('data-order');
-         this.textContent = String(town[o]);
-         this.className = 'aocTownRank aocR' + town[o];
-      });
+      var lean = api.lean !== false;
+      // the town badges show only with the priorities on (G-1471: hidden, they were written on every redraw)
+      if (on || !lean) {
+         root.find('.aocTownRank').each(function () {
+            var o = this.getAttribute('data-order');
+            this.textContent = String(town[o]);
+            this.className = 'aocTownRank aocR' + town[o];
+         });
+      }
+      if (lean && !on) {
+         // hidden: the ranks go once (when switched off, or for a list built again), then the cells are not read
+         if (view._aocV1533Off === root[0]) { counters.off_skips++; return; }
+         root.find('.aocRank').remove();
+         view._aocV1533Off = root[0];
+         counters.off_cleans++;
+         return;
+      }
+      view._aocV1533Off = null;
       root.find('td.workOrderColumn').each(function () {
          var td = this;
          var input = td.querySelector('input[workOrder]');
@@ -210,7 +233,11 @@
          }
          span.textContent = String(r);
          span.className = 'aocRank aocR' + r + (own ? '' : ' aocFollow');
+         counters.rank_writes++;
          tooltip(label, function () {
+            // made once per box, read at every hover: with the priorities off, or the box unticked or locked since, the
+            // box has no rank to show (G-1471)
+            if (!boxShowsRank(view, input)) { return null; }
             var o2 = input.getAttribute('workOrder');
             var own2 = ownRank(rowModel(td.parentNode), cid, o2);
             var town2 = townRanks(view)[o2];

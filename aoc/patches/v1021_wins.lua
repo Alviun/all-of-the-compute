@@ -38,10 +38,10 @@ V._cell_active = false
 V.orig = {}
 
 V.PINS = {
-   fish_recalc = { 'stonehearth_ace/components/fish_trap/fish_trap_component.lua', 437, 464, '6071e0b3:1257' },
+   fish_recalc = { 'stonehearth_ace/components/fish_trap/fish_trap_component.lua', 437, 464, '6071e0b3:1257' }, fish_recalc_23b = { 'stonehearth_ace/components/fish_trap/fish_trap_component.lua', 440, 467, '01c7c82a:1257' },
    fish_getter = { 'stonehearth_ace/monkey_patches/ace_trapping_service.lua', 210, 215, 'bcb2b633:287' },
-   storage_removed = { 'stonehearth_ace/services/server/inventory/restock_director.lua', 507, 527, '7496d388:827' },
-   storage_added = { 'stonehearth_ace/services/server/inventory/restock_director.lua', 438, 505, '14a5e60d:2705' },
+   storage_removed = { 'stonehearth_ace/services/server/inventory/restock_director.lua', 507, 527, '7496d388:827' }, storage_removed_23b = { 'stonehearth_ace/services/server/inventory/restock_director.lua', 524, 544, '6a9bcf10:827' },
+   storage_added = { 'stonehearth_ace/services/server/inventory/restock_director.lua', 438, 505, '14a5e60d:2705' }, storage_added_23b = { 'stonehearth_ace/services/server/inventory/restock_director.lua', 452, 522, '36756329:2705' },
    harvest_start = { 'stonehearth/ai/actions/harvest_renewable_resource_adjacent.lua', 19, 26, '8e42fc4d:590' },
    harvest_text = { 'stonehearth/components/renewable_resource_node/renewable_resource_node_component.lua', 74, 76, 'b1956110:133' },
    target_set = { 'stonehearth/components/target_tables/target_table.lua', 98, 119, 'b08e3078:871' },
@@ -56,7 +56,7 @@ V.PINS = {
 }
 
 local function _pin(fn, name, what)
-   local ok, why = TIG._matches(fn, V.PINS[name])
+   local ok, why = TIG._matches(fn, V.PINS[name]); if not ok and V.PINS[name .. '_23b'] then ok = TIG._matches(fn, V.PINS[name .. '_23b']) end  -- ACE 0.9.6.23b: same text, moved
    assert(ok, what .. ' is not the pinned body: ' .. tostring(why))
    return fn
 end

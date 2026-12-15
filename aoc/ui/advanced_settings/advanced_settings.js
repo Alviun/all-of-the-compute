@@ -221,14 +221,52 @@
       try { radiant.call('aoc:get_fix_status_client').done(take('client')); } catch (e2) {}
    };
 
-   // case-insensitive match on name, description, ID, key, group name and the fix's status
-   M.matches = function (entry, groupName, query) {
-      if (!query) { return true; }
-      var q = String(query).toLowerCase();
+   // The settings search's own rule (V-1515): the query is split into words, and a fix matches when every word is found
+   // in its name, description, ID, key, group name or status. Until the G-1471 review the whole query had to occur as
+   // one piece, so "pathfinding movement" found 0 fixes here and 29 by the search's rule.
+   M.words = function (query) {
+      var w = String(query || '').toLowerCase().split(/\s+/), out = [];
+      for (var i = 0; i < w.length; i++) { if (w[i]) { out.push(w[i]); } }
+      return out;
+   };
+   M.matchCalls = 0;
+   M.matchesWords = function (entry, groupName, words) {
+      if (!words.length) { return true; }
+      M.matchCalls++;
       var st = M.statusOf(entry);
       var hay = [entry.name, entry.desc, entry.id, entry.key, groupName, st ? st.text : ''].join(' ').toLowerCase();
-      return hay.indexOf(q) >= 0;
+      for (var i = 0; i < words.length; i++) { if (hay.indexOf(words[i]) < 0) { return false; } }
+      return true;
    };
+   M.matches = function (entry, groupName, query) { return M.matchesWords(entry, groupName, M.words(query)); };
+
+   // The fixes a query shows, by group, each entry matched with its own group's name: one pass shared by the count
+   // (V-1515's search asks it) and the drawing that follows it in the same turn (the search then fills the part's
+   // field), kept only until the turn ends, so a later status or value change is always matched anew.
+   var _memo = null;
+   M.matchSet = function (query) {
+      var cat = M.catalog;
+      if (_memo && _memo.q === query && _memo.cat === cat) { return _memo; }
+      var gs = (cat && cat.groups) || [], list = (cat && cat.entries) || [];
+      var words = M.words(query), names = {}, groups = {}, n = 0;
+      for (var g = 0; g < gs.length; g++) { names[gs[g].key] = gs[g].name; }
+      for (var i = 0; i < list.length; i++) {
+         var e = list[i];
+         if (names.hasOwnProperty(e.group) && M.matchesWords(e, names[e.group], words)) {
+            (groups[e.group] = groups[e.group] || []).push(e);
+            n++;
+         }
+      }
+      var set = { q: query, cat: cat, groups: groups, n: n };
+      if (typeof setTimeout === 'function') {
+         _memo = set;
+         setTimeout(function () { _memo = null; }, 0);
+      }
+      return set;
+   };
+
+   // the number of fixes the part shows for a query, as renderGroups shows them
+   M.countMatches = function (query) { return M.matchSet(query).n; };
 
    M.entryName = function (key) {
       var list = (M.catalog && M.catalog.entries) || [];
@@ -324,14 +362,11 @@
       dropTips();
       while (_groupsEl.firstChild) { _groupsEl.removeChild(_groupsEl.firstChild); }
       var gs = (M.catalog && M.catalog.groups) || [];
-      var list = (M.catalog && M.catalog.entries) || [];
+      var set = M.matchSet(_state.query);
       var shown = 0;
       for (var g = 0; g < gs.length; g++) {
          var group = gs[g];
-         var rows = [];
-         for (var i = 0; i < list.length; i++) {
-            if (list[i].group === group.key && M.matches(list[i], group.name, _state.query)) { rows.push(list[i]); }
-         }
+         var rows = set.groups[group.key] || [];
          if (!rows.length) { continue; }
          shown += rows.length;
          var open = _state.query ? true : _state.groups[group.key] === true;

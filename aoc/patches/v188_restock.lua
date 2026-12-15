@@ -13,7 +13,7 @@ local function _install()
    assert(type(RD) == 'table', 'RestockDirector saknas')
    assert(rawget(RD, '_sperf_v188') == nil, 'already patched')
    local d = debug.getinfo(RD._is_storage_higher_priority_for_item, 'S')
-   assert(d.short_src:find('restock_director', 1, true) and d.linedefined == 871,
+   assert(d.short_src:find('restock_director', 1, true) and (d.linedefined == 871 or d.linedefined == 891),
       'metoden moved/wrapped: ' .. tostring(d.short_src) .. '@' .. tostring(d.linedefined))
    RD._sperf_v188 = true
    V188._stock_fn = RD._is_storage_higher_priority_for_item

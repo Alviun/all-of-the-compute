@@ -52,7 +52,8 @@
       return w ? (w.wrappedFunction ? null : w) : fn;
    }
    // ACE 0.9.6.22 citizens.js :921-1002, :1004-1013, :870-884, :887-905, :1020-1032; helpers.js :62-108 and :111-159
-   var PINS = { sortFn: 'c46ce435/3611', jobKey: 'eb1396c4/288', insert: '6d82d197/375', reset: 'ae896a5a/408', sortDom: 'ca4dede2/359',
+   // sortFn_23b: ACE 0.9.6.23b's factory, the same text with its gather key reading the gather refs (V-1532 taken in)
+   var PINS = { sortFn: 'c46ce435/3611', sortFn_23b: 'c6011cb9/3613', jobKey: 'eb1396c4/288', insert: '6d82d197/375', reset: 'ae896a5a/408', sortDom: 'ca4dede2/359',
                 t_plain: '6a658100/1715', t_backup: '8d180c20/1884' };
    api.pins = PINS;
    api.signatureOf = signatureOf;
@@ -121,7 +122,7 @@
          'gather-enabled': function(x) {
             // ACE reads the mine refs here (its gather row is a copy of the mine row); V-1532's switch
             // (v1532_gather_sort.js) makes this copy read the gather refs; without it the line is ACE's
-            var refs = (window._aocV1532 && window._aocV1532.on === true) ? 'gather' : 'mine';
+            var refs = (api.ace_gather === true || (window._aocV1532 && window._aocV1532.on === true)) ? 'gather' : 'mine';
             return x['stonehearth:work_order'] && (x['stonehearth:work_order'].work_order_refs[refs] && x['stonehearth:work_order'].work_order_statuses.gather != 'disabled') ? 1 : 0;
          },
          'build-enabled': function(x) {
@@ -206,6 +207,7 @@
       var have = { sortFn: bodyOf(P._getCitizenRowsSortFn), jobKey: bodyOf(P._getJobSortKey), insert: bodyOf(P.insertInSortedOrder),
                    reset: bodyOf(P.resetChildren), sortDom: bodyOf(P._sortCitizensDom) };
       for (var k in have) {
+         if (k === 'sortFn' && signatureOf(have[k]) === PINS.sortFn_23b) { api.ace_gather = true; continue; }
          if (Object.prototype.hasOwnProperty.call(have, k) && signatureOf(have[k]) !== PINS[k]) {
             return skip(k + ' differs: read ' + (have[k] ? signatureOf(have[k]) : 'a foreign layer'));
          }

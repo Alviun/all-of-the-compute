@@ -54,19 +54,52 @@ function V._make(old)
    end
 end
 
+-- ACE 0.9.6.23b: the readers moved (same text), and _do_initialization keeps the town reply only when it can be read;
+-- otherwise it never calls _check_initialized_done and the heatmap stays initializing (Codex port review 2026-12-15:
+-- 0 callbacks). There the 0.9.6.23 body runs instead: the reply is kept as it is and the initialization finishes; the
+-- reader wrappers read a reference that cannot be read yet as no town, and use it once it can be.
+V.PINS_23B = {
+   ore = { 'OreHeatmap', 'fn_get_location_heat_value', { 'stonehearth_ace/services/client/heatmap/data/ore_heatmap.lua' }, 91, 114, 'e74b030e:1124' },
+   appeal = { 'AppealHeatmap', 'fn_get_entity_heat_value', { 'stonehearth_ace/services/client/heatmap/data/appeal_heatmap.lua' }, 79, 105, 'f8488549:1319' },
+}
+V.INIT_23B = {
+   ore = { 'OreHeatmap', '_do_initialization', { 'stonehearth_ace/services/client/heatmap/data/ore_heatmap.lua' }, 68, 76, '8f29a420:666' },
+   appeal = { 'AppealHeatmap', '_do_initialization', { 'stonehearth_ace/services/client/heatmap/data/appeal_heatmap.lua' }, 56, 64, '4c429594:666' },
+}
+_c.init_unreadable = 0
+
+-- ore_heatmap.lua / appeal_heatmap.lua _do_initialization as ACE 0.9.6.23 shipped it
+function V._init(self, player_id, fn_callback)
+   _radiant.call_obj('stonehearth.town', 'get_town_entity_command', player_id)
+      :done(function(response)
+         if response.town ~= nil and not readable(response.town) then _c.init_unreadable = _c.init_unreadable + 1 end
+         self._town = response.town
+         self:_check_initialized_done(fn_callback)
+      end)
+end
+
 function V._install(classes, matches)
+   local which = {}
    for key, pin in pairs(V.PINS) do
       local C = classes[key]
       if type(C) ~= 'table' then error(pin[1] .. ' missing', 0) end
       if rawget(C, '_aoc_v1531') ~= nil then error('already patched', 0) end
       local ok, got = matches(rawget(C, pin[2]), pin)
-      if not ok then error(pin[1] .. '.' .. pin[2] .. ' is not ACE\'s pinned body: ' .. tostring(got), 0) end
+      if not ok then
+         local ok23 = matches(rawget(C, pin[2]), V.PINS_23B[key])
+         local init = V.INIT_23B[key]
+         local oki, goti = matches(rawget(C, init[2]), init)
+         if not (ok23 and oki) then error(pin[1] .. '.' .. pin[2] .. ' is not ACE\'s pinned body: ' .. tostring(got) .. (ok23 and (' (init: ' .. tostring(goti) .. ')') or ''), 0) end
+         which[key] = '23b'
+      end
    end
    for key, pin in pairs(V.PINS) do
       local C = classes[key]
       rawset(C, '_aoc_v1531', true)
       rawset(C, pin[2], V._make(rawget(C, pin[2])))
+      if which[key] == '23b' then rawset(C, '_do_initialization', V._init) end
    end
+   return which
 end
 
 function V.install(ctx)

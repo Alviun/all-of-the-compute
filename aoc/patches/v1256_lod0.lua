@@ -271,6 +271,11 @@ function V.install(ctx)
       log:always('PATCH v1257_fix SKIPPED err=V-1256 did not install')
       return
    end
+   -- Codex G-1483: the player's Advanced Settings switch ("Everything drawn once") acts at once, not only at the next
+   -- load: switched off it gives the game's Attributes and Fog stages back within a few seconds (lib.live_switch reads
+   -- mods.aoc.v1256_fix again every 5 s), so a world missing from the picture comes back without a restart and can be
+   -- saved. Build mode and the 1 s assert read the same flag, so the choice holds.
+   pcall(function() require('lib.live_switch').register('v1256_fix', true, function(on) V.set(on) end) end)
    -- build mode draws the buildings again with the game's LOD slices: the stock stages serve while it lasts; a change
    -- of the renderer settings (HD on or off) is followed at the same events
    pcall(function()

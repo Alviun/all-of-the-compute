@@ -146,12 +146,14 @@
       if (!list || !list.length) { return; }
       // idempotent: undo what an earlier pass drew on rows Ember kept
       list.find('.aocCostStatus').remove();
+      list.prev('.aocCostSummary').remove();
       list.find('tr.aocCostOk .issuesIcon').css('display', '');
       list.find('tr.aocCostOk').removeClass('aocCostOk costMet').addClass('costMissing');
       var entries = view.get('building_cost') || [];
       var rows = list.find('tr');
       var n = Math.min(rows.length, entries.length);
       var idx = null, built = false;
+      var firstBad = null, bad = 0;
       for (var i = 0; i < n; i++) {
          var e = entries[i], row = rows[i];
          if (!e || !e.uri || e.requirementsMet) { continue; }
@@ -160,6 +162,7 @@
          if (!built) { idx = api.index(); built = true; }
          var st = api.status(e, view.usableInventoryTracker, idx);
          if (!st) { continue; }
+         if (!st.ok) { bad++; if (!firstBad) { firstBad = row; } }
          var line = document.createElement('div');
          line.className = 'aocCostStatus';
          line.textContent = st.text;
@@ -181,6 +184,22 @@
             api.counters.delivered = 1;
             jslog('[aoc] V1517 DELIVERED #1 the building cost list said why an item cannot be had or that it will be crafted (' + st.text + ')');
          }
+      }
+      // Codex G-1473: a blocked item can sit below the fold (the lantern's level line was found only after scrolling): one line
+      // over the list counts them and its click brings the first into view
+      if (bad > 0 && firstBad) {
+         var sum = document.createElement('div');
+         sum.className = 'aocCostSummary';
+         sum.textContent = (bad === 1 ? '1 item cannot be had yet' : bad + ' items cannot be had yet') + ' \u2013 show';
+         sum.style.cssText = 'cursor: pointer; font-size: 13px; line-height: 18px; margin: 2px 0 4px 4px; color: #ffb14a; text-decoration: underline;';
+         var target = firstBad;
+         sum.onclick = function () {
+            try { target.scrollIntoView(false); } catch (e1) {}
+            var old = target.style.outline;
+            target.style.outline = '2px solid #ffb14a';
+            setTimeout(function () { target.style.outline = old; }, 1500);
+         };
+         list.before(sum);
       }
    }
    api.annotate = annotate;

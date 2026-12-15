@@ -36,15 +36,37 @@ sampler2D itemTag = sampler_state
   Address = Clamp;
 };
 
+sampler2D itemMax = sampler_state
+{
+  Filter = None;
+  Address = Clamp;
+};
+
 [[VS]]
 #version 410
 
 uniform mat4 projMat;
+uniform sampler2D lampParams;
+uniform vec4 aocLampOpt;
 in vec3 vertPos;
 
+// V-1595: the pass covers only the slot rows up to the last one that holds a light (a slot's reach, lampParams texel
+// slot w, > 0); the rows above keep what they held, and no lookup reads a slot without a light. The engine's quad is
+// one triangle over the unit square (Horde drawFSQuad), so scaling y by rows / 8 still covers every used row whole.
+// aocLampOpt.x > 0.5 (mods.aoc.v1595_fix=false): every row as before.
 void main(void)
 {
-  gl_Position = projMat * vec4(vertPos, 1.0);
+  vec3 p = vertPos;
+  if (aocLampOpt.x < 0.5) {
+    int rows = 0;
+    for (int s = 0; s < 64; s++) {
+      if (texelFetch(lampParams, ivec2(s, 0), 0).w > 0.0) {
+        rows = s / 8 + 1;
+      }
+    }
+    p.y *= float(rows) / 8.0;
+  }
+  gl_Position = projMat * vec4(p, 1.0);
 }
 
 
@@ -93,6 +115,10 @@ uniform mat4 fowViewMat;
 // diagnostics only (engine global, 0 unless a lab cell sets it): x > 0.5 leaves items out, y > 0.5 the fog-of-war
 // blocks, z > 0.5 keeps every block even under a roof, w > 0 replaces OWN_RISE
 uniform vec4 aocLampDiag;
+// V-1595: the item map's coarse maximum (AocItemMax, 8 x 8 item texels per texel, NONE where they hold no item; built
+// in the same frame as itemTop, aoc_item_max.shader) and the switch (x > 0.5: mods.aoc.v1595_fix=false)
+uniform sampler2D itemMax;
+uniform vec4 aocLampOpt;
 
 const int SLOT_W = 256;
 const int SLOT_H = 64;
@@ -255,7 +281,17 @@ void main(void)
     }
     if (items) {
       vec2 w = cellSpan(L.xz, invD, win.xy, vec2(1.0 / win.z));
-      if (w.x < w.y && w.y > r0 && w.x < r1) {
+      // V-1595: a step no longer than 7 item texels lies inside the 2 x 2 coarse texels around the coarse corner nearest
+      // its middle (the middle is at most 4 item texels from that corner, the step's ends 3.5 further, a coarse texel is
+      // 8): when all four hold no item, neither do the cells the walk would visit, so it is skipped
+      bool empty = false;
+      if (aocLampOpt.x < 0.5 && r1 - r0 <= 7.0 * min(itemCell.x, itemCell.y)) {
+        vec2 msz = vec2(textureSize(itemMax, 0));
+        vec2 k = floor((L.xz + 0.5 * (r0 + r1) * d - win.xy) * win.z * msz + 0.5);
+        vec4 g = textureGather(itemMax, k / msz);
+        empty = max(max(g.x, g.y), max(g.z, g.w)) < -5.0e5;
+      }
+      if (!empty && w.x < w.y && w.y > r0 && w.x < r1) {
         float t0 = max(r0, w.x + 1.0e-4);
         float t1 = min(r1, w.y - 1.0e-4);
         walk(1, best, L, d, invD, r0, r1, t0, t1, win.xy, itemCell, rng, isz, 1.0e9, own ? FIXTURE_R : 0.0);

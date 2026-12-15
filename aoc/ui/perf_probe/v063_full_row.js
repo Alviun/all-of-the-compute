@@ -894,6 +894,17 @@
       }
       projectionRecord = null;
    }
+   // true while V-063 owns the Citizens rows and the parent projection carries its mood entry: z24's broker
+   // (citizens_mood_broker.js) reads this to stand by as the reserve instead of reporting an unexpected change
+   M.ownsRows = function () {
+      if (!active) { return false; }
+      try {
+         var cp = ownHash(window.App.StonehearthCitizensView, function (p) { return p.templateName === 'citizens'; });
+         var h = cp.components.citizens['*']['stonehearth:happiness'];
+         if (!h || typeof h !== 'object' || !h.current_mood_buff) { return false; }
+         return !projectionRecord || h === projectionRecord.mine;
+      } catch (e) { return false; }
+   };
    M._internals = { Owner: Owner, rowUpdatedUri: rowUpdatedUri, rowUpdate: rowUpdate, rowDidInsert: rowDidInsert,
       rowWillDestroy: rowWillDestroy, containerArgs: containerArgs, managerUpdatedUri: managerUpdatedUri,
       managerShow: managerShow, managerDestroy: managerDestroy, install: install, uninstall: uninstall, STOCK: STOCK,

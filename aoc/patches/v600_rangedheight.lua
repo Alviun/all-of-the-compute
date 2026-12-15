@@ -115,10 +115,10 @@ local function _basename(short_src)
    return s:match('([^/]+)%.lua$') or s
 end
 
-local function _pin(fn, name, src, lo, hi)
+local function _pin(fn, name, src, lo, hi, lo2, hi2)  -- lo2/hi2: ACE 0.9.6.23b's span of the same text
    assert(type(fn) == 'function', name .. ' missing')
    local d = debug.getinfo(fn, 'S')
-   assert(_basename(d.short_src) == src and d.linedefined == lo and d.lastlinedefined == hi,
+   assert(_basename(d.short_src) == src and ((d.linedefined == lo and d.lastlinedefined == hi) or (d.linedefined == lo2 and d.lastlinedefined == hi2)),
       name .. ' drifted: ' .. tostring(d.short_src) .. ':' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined))
    return fn
 end
@@ -145,7 +145,7 @@ local _old_location_in_range = nil
 -- the pinned shipped body (ace_combat_service.lua:642-655, body hash below) it needs no second run where its arithmetic
 -- is the corrected predicate's: h >= R/2 is its own early false, and on -R/2 <= h < R/2 both compute the same formula
 -- and distance, so the corrected verdict is the shipped one. Anything else (lower domain, NaN h) still calls it.
-V600.V927_LIR_HASH = '53cda1a0:654'
+V600.V927_LIR_HASH = '53cda1a0:654'; V600.V927_LIR_HASH_23B = 'bf55f33e:654'  -- ACE 0.9.6.23b, same text at 652-665
 V600._v927_on = false
 local function _shipped_verdict(svc, a, b, range, verdict)
    if V600._v927_on then
@@ -436,9 +436,9 @@ function V600._wrap(CS, M)
    assert(type(CS) == 'table', 'CombatService missing')
    assert(type(M) == 'table', 'MoveToTargetableLocation missing')
    assert(rawget(CS, '_aoc_v600') == nil and rawget(M, '_aoc_v600') == nil, 'already patched')
-   local old_in_range = _pin(CS.in_range, 'in_range', 'ace_combat_service', 619, 640)
-   local old_lir = _pin(CS.location_in_range, 'location_in_range', 'ace_combat_service', 642, 655)
-   _pin(CS.has_potential_line_of_sight, 'has_potential_line_of_sight', 'ace_combat_service', 613, 616)
+   local old_in_range = _pin(CS.in_range, 'in_range', 'ace_combat_service', 619, 640, 629, 650)
+   local old_lir = _pin(CS.location_in_range, 'location_in_range', 'ace_combat_service', 642, 655, 652, 665)
+   _pin(CS.has_potential_line_of_sight, 'has_potential_line_of_sight', 'ace_combat_service', 613, 616, 623, 626)
    _pin(CS.get_weapon_range, 'get_weapon_range', 'combat_service', 812, 818)
    local old_find = _pin(M._find_location, '_find_location', 'move_to_targetable_location_action', 139, 190)
    _pin(M._get_search_cube, '_get_search_cube', 'move_to_targetable_location_action', 192, 195)
@@ -512,7 +512,7 @@ function V600.install(ctx)
          log:always('PATCH v927_fix SKIPPED (kill switch mods.aoc.v927_fix=false)')
       else
          local h = V600.body_hash(_old_location_in_range)
-         V600._v927_on = (h == V600.V927_LIR_HASH)
+         V600._v927_on = (h == V600.V927_LIR_HASH or h == V600.V927_LIR_HASH_23B)
          log:always('PATCH v927_fix %s', V600._v927_on and 'INSTALLED (the shipped range verdict for the diagnostic counters is derived where its arithmetic is the corrected one; no second run)'
             or ('SKIPPED (location_in_range body differs: read ' .. tostring(h) .. ' pinned ' .. V600.V927_LIR_HASH .. '; every check still runs it)'))
       end

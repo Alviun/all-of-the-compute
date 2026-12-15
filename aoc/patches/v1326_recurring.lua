@@ -43,11 +43,11 @@ local function _receipt(key, msg)
    _c['delivered_' .. key] = 1
    pcall(function() log:always('%s DELIVERED #1 %s', key:upper(), msg) end)
 end
-local function _pin(fn, file, first, last)
+local function _pin(fn, file, first, last, first2, last2)   -- first2/last2: ACE 0.9.6.23b's span of the same text
    local info = type(fn) == 'function' and debug.getinfo(fn, 'S') or nil
    if not info then return false, 'not a function' end
    local src = tostring(info.short_src or ''):lower():gsub('\\', '/')
-   if not src:find(file, 1, true) or info.linedefined ~= first or info.lastlinedefined ~= last then
+   if not src:find(file, 1, true) or not ((info.linedefined == first and info.lastlinedefined == last) or (info.linedefined == first2 and info.lastlinedefined == last2)) then
       return false, src .. ':' .. tostring(info.linedefined) .. '-' .. tostring(info.lastlinedefined)
    end
    return true
@@ -469,7 +469,7 @@ V.PINS = {
    v1330 = { 'stonehearth.services.server.weather.weather_service', '_update_snow_amount', 'weather_service.lua', 164, 174 },
    v1080_node = { 'stonehearth.ai.actions.harvest_resource_node_adjacent', 'run', 'ace_harvest_resource_node_adjacent.lua', 3, 35 },
    v1080_renewable = { 'stonehearth.ai.actions.harvest_renewable_resource_adjacent', 'run', 'ace_harvest_renewable_resource_adjacent.lua', 3, 39 },
-   v1080_crop = { 'stonehearth.ai.actions.harvest_crop_adjacent', '_get_actual_spawn_count', 'ace_harvest_crop_adjacent.lua', 146, 163 },
+   v1080_crop = { 'stonehearth.ai.actions.harvest_crop_adjacent', '_get_actual_spawn_count', 'ace_harvest_crop_adjacent.lua', 146, 163, 154, 171 },
    v1096 = { '/stonehearth/data/buffs/shepherding/shepherding_buff.lua', 'on_trailing_animals_updated', 'shepherding_buff.lua', 14, 45 },
 }
 
@@ -556,7 +556,7 @@ function V.install(ctx)
             local C = _class(P[1])
             assert(type(C) == 'table', 'class missing')
             local f = rawget(C, P[2])
-            local okp, got = _pin(f, P[3], P[4], P[5])
+            local okp, got = _pin(f, P[3], P[4], P[5], P[6], P[7])
             assert(okp, P[2] .. ' is not the pinned body ' .. P[3] .. ':' .. P[4] .. '-' .. P[5] .. ' (read ' .. tostring(got) .. ')')
             plan[#plan + 1] = { id = id, C = C, name = P[2], f = f }
          end)

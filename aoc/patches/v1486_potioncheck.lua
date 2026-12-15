@@ -42,7 +42,11 @@ end
 function V.check(self, entity)
    local eq = entity and entity:get_component('stonehearth:equipment')
    local item = eq and eq:get_item_in_slot('consumable')
-   if not item then return true end
+   if not item then   -- ACE 0.9.6.23b's run uses the readied item itself: an empty slot must not let it through
+      local readied = rawget(self, '_equipped_consumable')
+      if readied then _refuse(self, 'swapped', readied); return false end
+      return true
+   end
    local ready = rawget(self, '_equipped_consumable')
    if ready and ready:is_valid() and ready:get_id() ~= item:get_id() then
       _refuse(self, 'swapped', item)

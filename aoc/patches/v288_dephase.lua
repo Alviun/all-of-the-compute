@@ -60,7 +60,7 @@ local REASON = 'restock director watchdog'
 local PERIOD = '30m'
 local SLOTS = 324
 local PINS = {
-   factory = { 'stonehearth_ace/monkey_patches/ace_inventory.lua', 169, 201, '1015f2c9:2699' },
+   factory = { 'stonehearth_ace/monkey_patches/ace_inventory.lua', 169, 201, '1015f2c9:2699' }, factory_23b = { 'stonehearth_ace/monkey_patches/ace_inventory.lua', 169, 201, '845dab3f:2594' },  -- ACE 0.9.6.23b: watchdog asks get_idle_time(); the set_interval call is the same
    set_interval = { 'stonehearth/services/server/calendar/calendar_service.lua', 284, 286, 'a5334d97:219' },
    set_timer = { 'stonehearth/services/server/calendar/calendar_service.lua', 276, 278, '5eae31bf:219' },
 }
@@ -361,7 +361,7 @@ function V288F.arm(deps)
          assert(rawget(INV, '_aoc_v288') == nil, 'already patched')
          orig, si, st = rawget(INV, '_create_restock_directors'), rawget(CAL, 'set_interval'), rawget(CAL, 'set_timer')
          for name, fn in pairs({ factory = orig, set_interval = si, set_timer = st }) do
-            local okM, why = V288F._matches(fn, PINS[name])
+            local okM, why = V288F._matches(fn, PINS[name]); if not okM and PINS[name .. '_23b'] then okM, why = V288F._matches(fn, PINS[name .. '_23b']) end
             assert(okM, name .. ' not at its pin: ' .. tostring(why))
          end
       end)

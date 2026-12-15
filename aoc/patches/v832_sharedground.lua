@@ -389,7 +389,7 @@ local function _install()
    assert(type(NIS) == 'table' and type(NIS._search) == 'function', 'NearbyItemSearch._search missing')
    assert(rawget(NIS, '_aoc_v832') == nil, 'already patched')
    local V567 = require 'patches.v567_restockholes'
-   assert(type(V567) == 'table' and V567.orig ~= nil, 'R567 not installed (it mints the closures)')
+   assert(type(V567) == 'table' and V567.orig ~= nil, 'R567 not installed (it mints the closures)'); assert(not V567._ace23b, 'ACE 0.9.6.23b hands every search the shared filter; no closure per errand to share')
    assert(V567._on_minted == nil, 'the R567 mint hook is already taken')
    -- under R-334 the class slot is its wrapper and ACE's body is kept in _aoc_v334so_old
    local old = rawget(NIS, '_aoc_v334so_old')

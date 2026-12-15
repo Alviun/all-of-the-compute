@@ -95,6 +95,8 @@ local BootProbe = require('lib.test_modules').load('patches.boot_probe')
 local V282Widget = require 'patches.v282_widget'
 local V343Roof = require 'patches.v343_roof_visibility'
 local XrayFallback = require 'patches.xray_fallback'
+local V1562Portrait = require 'patches.v1562_portraitzone'
+local V1600Hover = require 'patches.v1600_hoverterrain'
 local V181Toast = require 'patches.v181_toast'
 local V070PatternBound = require 'patches.v070_patternbound'
 local TemplateDepGuard = require 'patches.template_dep_guard'
@@ -351,7 +353,9 @@ radiant.events.listen_once(radiant, 'stonehearth_ace:client:required_loaded', fu
    V282Widget.install('client')   -- V-282 hoisted mouse reads; default on (kill switch v282_fix=false), respects the patches_enabled master.
    require('patches.v793_footprint').install('client')   -- V-793 fixture footprints without a render entity are not created at the world root (client-local); kill switch v793_fix=false, census v793_census.
    V343Roof.install('client')   -- V-343 abandoned roof visibility handle; default off.
-   XrayFallback.install('client')   -- Wall-less roofs stay visible in x-ray; default off (Codex review pending).
+   XrayFallback.install('client')   -- V-410 in x-ray a building without walls keeps its roof (xray_fallback, default on); after V-343, wraps it.
+   V1562Portrait.install('client')   -- V-1562 a portrait of an entity without render info is left empty (v1562_fix, default on); ACE's _stage_scene pinned.
+   V1600Hover.install('client')   -- V-1600 the cursor hover skips its unread terrain classification (v1600_fix, default on); the game's _on_frame pinned.
    V181Toast.install('client')   -- V-181 no synthetic gain toast on offset init; default off (ACE body).
    V070PatternBound.install('client')   -- V-070 bounded PatternXZ render scan; default off (ACE body).
    TemplateDepGuard.install('client')   -- Readable missing-mod template errors; default off (ACE lib target).
@@ -421,6 +425,8 @@ radiant.events.listen_once(radiant, 'radiant:required_loaded', function()
       V171Fixture.install('client')
       V343Roof.install('client')     -- Stock client service; ACE not required.
       XrayFallback.install('client') -- Stock client service; ACE not required.
+      V1562Portrait.install('client') -- the game's _stage_scene without ACE.
+      V1600Hover.install('client') -- the game's hover without ACE.
       V403Fix.install('client')      -- Stock lib; ACE not required.
       V365Fix.install('client')      -- Stock lib; ACE not required.
       V521Fix.install('client')      -- Stock lib; ACE not required.

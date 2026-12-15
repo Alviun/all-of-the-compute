@@ -115,6 +115,14 @@
          "host_only": true,
          "ordinal": 5
       },
+      "miners_finish_sweep": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.miners_finish_sweep.name)",
+         "description": "i18n(aoc:settings.miners_finish_sweep.description)",
+         "default": false,
+         "host_only": true,
+         "ordinal": 5
+      },
       "shorter_dragon_sight": {
          "type": "boolean",
          "display_name": "i18n(aoc:settings.shorter_dragon_sight.name)",

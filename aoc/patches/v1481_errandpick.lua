@@ -20,10 +20,10 @@ local _installed = false
 local _c = { calls = 0, mp = 0, live_off = 0 }
 V.counters = _c
 
-local CLASS = 'stonehearth_ace.services.server.inventory.restock_director'
-V.PIN = { 'stonehearth_ace/services/server/inventory/restock_director.lua', 141, 189, '4f2681cd:1850' }   -- ACE 0.9.6.22b
+local CLASS = 'stonehearth_ace.services.server.inventory.restock_director'; V.PIN_23B = { 'stonehearth_ace/services/server/inventory/restock_director.lua', 150, 199, '58e37fd3:1984' }; V._stamp = false
+V.PIN = { 'stonehearth_ace/services/server/inventory/restock_director.lua', 141, 189, '4f2681cd:1850' }   -- ACE 0.9.6.22b-0.9.6.23
 
--- :146-165 as a function: the closure's upvalues are arguments, the running best pair comes back
+-- :146-165 as a function: the closure's upvalues are arguments, the running best pair comes back. ACE 0.9.6.23b (150-199) adds one line first, the last-consider stamp: V._stamp
 local function _consider(self, entity, entity_location, now, errand_id, errand, best_errand_id, best_score)
    local is_leased = errand.executor and errand.executor ~= entity and (not errand.lease_expiry or errand.lease_expiry > now())
    if not is_leased then
@@ -47,7 +47,7 @@ end
 
 -- :141-189 without the closure
 function V._replica(self, entity, maybe_errand_id)
-   local now = radiant.gamestate.now
+   if V._stamp then self._last_consider_time = stonehearth.calendar:get_elapsed_time() end; local now = radiant.gamestate.now
    local lease_ms = stonehearth.constants.inventory.restock_director.ERRAND_CONSIDER_LEASE_DURATION_MS
    local entity_location = radiant.entities.get_world_location(entity)
 
@@ -97,7 +97,7 @@ function V._install(C, pin)
    assert(type(C) == 'table', 'RestockDirector missing')
    assert(rawget(C, '_aoc_v1481_installed') == nil, 'already patched')
    local orig = C.take_errand_to_consider
-   local ok, why = require('patches.thought_icon_guard')._matches(orig, pin)
+   local TIG = require('patches.thought_icon_guard'); local ok, why = TIG._matches(orig, pin); V._stamp = false; if not ok and pin == V.PIN then ok, why = TIG._matches(orig, V.PIN_23B); V._stamp = ok == true end
    assert(ok, 'take_errand_to_consider is not the pinned ACE body: ' .. tostring(why))
    local L = stonehearth.constants.inventory.restock_director.ERRAND_CONSIDER_LEASE_DURATION_MS
    assert(type(L) == 'number', 'ERRAND_CONSIDER_LEASE_DURATION_MS missing')

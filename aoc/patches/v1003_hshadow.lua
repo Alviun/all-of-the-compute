@@ -61,6 +61,9 @@ end
 -- the engine's stage switch, one function for every frame (a closure made per call was new garbage each frame)
 local function _engine_set_stage(id, on) _radiant.renderer.set_pipeline_stage_enabled(id, on) end
 
+-- true while AOC has the game's Light stage switched off (an AOC spec applied); cleared when Light is given back
+local _took_light = false
+
 -- Enables the planned stages first and disables the rest after, all in this one call (one frame boundary).
 function V1003.apply(spec, set_stage)
    set_stage = set_stage or _engine_set_stage
@@ -70,6 +73,34 @@ function V1003.apply(spec, set_stage)
    for _, id in ipairs(V1003.STAGES) do
       if not spec[id] then set_stage(id, false) end
    end
+   _took_light = spec.Light == false
+end
+
+-- Codex G-1481 (R01-R05): switched from AOC's HD pipeline to the game's own forward one (renderer.use_high_quality no
+-- longer true), the forward pipeline's own Light stage stayed off and the world was black until Light was switched on
+-- again; run() returned 'forward' and the asserts stopped without giving it back. When AOC had taken Light and the
+-- engine now draws with the game's forward pipeline (HD off and no renderer.pipeline or resource_path of its own; any
+-- other pipeline is unknown and left alone), Light is switched on once and the AOC light stages off.
+-- `chosen`: the Graphics page says the fallback renderer was chosen in this Apply (aoc:v1003_apply's deferred false);
+-- the saved setting may still read HD while the page previews (persistConfig false), so that word is enough
+function V1003._give_back_light(set_stage, chosen)
+   if not _took_light then return false end
+   -- called on a renderer switch only (run() and the one assert that finds the forward pipeline), never per frame
+   local okm, pc = pcall(function() local x = require('lib.pipeline_cert'); return x end)
+   if not (okm and type(pc) == 'table') then return false end
+   if not chosen and pc.hq() then return false end
+   for _, key in ipairs({ 'renderer.resource_path', 'renderer.pipeline' }) do
+      local okc, v = pcall(function() return radiant.util.get_global_config(key, nil) end)
+      if not okc or v ~= nil then return false end
+   end
+   set_stage = set_stage or _engine_set_stage
+   set_stage('Light', true)
+   for _, id in ipairs(V1003.STAGES) do
+      if id ~= 'Light' then set_stage(id, false) end
+   end
+   _took_light = false
+   _c.light_given_back = (_c.light_given_back or 0) + 1
+   return true
 end
 
 local function _global(key, default)
@@ -236,6 +267,23 @@ V1003.SUN_FADE_BITS = 262144
 -- control bit joins them all as before
 V1003.SPAN_BITS = 67108864
 local _style = { bits = 0 }
+-- V-1595 (Codex G-1451): the lamp passes skip an item step the coarse item map shows empty and draw only the slot rows
+-- that hold a light (aoc_lamp_seg.shader, aoc_lamp_scan_*.shader; the same horizon maps). The control word above has
+-- no bit left, so the switch is its own engine global: aocLampOpt.x = 1 with mods.aoc.v1595_fix=false (live), 0 (the
+-- engine's value after graphics settings clear the globals) with the fix on.
+local _lampopt = { off = false }
+
+function V1003._lamp_slow(over)
+   if over ~= nil then return over == true end
+   if not require('lib.live_switch').on('v1595_fix') then return true end
+   -- not a tail call: get_config names the mod from this frame
+   local v = radiant.util.get_config('v1595_fix', true)
+   return v == false
+end
+
+local function _send_lampopt()
+   pcall(function() _radiant.renderer.set_global_uniform_vec4('aocLampOpt', _lampopt.off and 1 or 0, 0, 0, 0) end)
+end
 
 function V1003._classic(over)
    if over ~= nil then return over == true or over == 1 end
@@ -300,6 +348,11 @@ function V1003.apply_style(over, fetch_over, sun_over, own_over, fade_over)
       _style.bits = bits
       _send_style()
    end
+   local slow = V1003._lamp_slow()
+   if slow ~= _lampopt.off then
+      _lampopt.off = slow
+      _send_lampopt()
+   end
    return bits
 end
 
@@ -343,6 +396,9 @@ function V1003._send()
    if _style.bits ~= 0 then
       _send_style()
    end
+   if _lampopt.off then
+      _send_lampopt()
+   end
 end
 
 local function _resend()
@@ -369,29 +425,42 @@ end
 -- Once a frame while AOC shadows run: when the camera moved, its focus (the scene ray along the view, as the stock
 -- camera's orbit target; in a low view the camera's own place, V1003.focus) gives the window, and the globals are
 -- written when the window changed and every RESEND frames otherwise.
+-- The pose counts as done only once its window is worked out (G-1471): a cast_ray or focus that throws leaves it to the
+-- next frame instead of keeping the window it had before (aocItemWin.x stayed at -128 until the camera moved). Six
+-- numbers exactly as last frame skip the rounded key; any change still goes through the key, so the rounding that
+-- decides a move is the same.
 function V1003._update_window()
    _win.n = _win.n + 1
    local cam = stonehearth.camera
    local p, f = cam:get_position(), cam:get_forward()
-   local key = string.format('%.3f %.3f %.3f %.4f %.4f %.4f', p.x, p.y, p.z, f.x, f.y, f.z)
-   if key == _win.last then
+   local px, py, pz, dx, dy, dz = p.x, p.y, p.z, f.x, f.y, f.z
+   if _win.done and px == _win.px and py == _win.py and pz == _win.pz and dx == _win.dx and dy == _win.dy and dz == _win.dz then
       _resend()
       return
    end
-   _win.last = key
+   local key = string.format('%.3f %.3f %.3f %.4f %.4f %.4f', px, py, pz, dx, dy, dz)
+   if key == _win.last then
+      _win.px, _win.py, _win.pz, _win.dx, _win.dy, _win.dz, _win.done = px, py, pz, dx, dy, dz, true
+      _resend()
+      return
+   end
    local hx, hy, hz
    local r = _radiant.renderer.scene.cast_ray(p, f:scaled(10000.0))
    if r and r:get_result_count() > 0 then
       local hit = r:get_result(0).intersection
       hx, hy, hz = hit.x, hit.y, hit.z
    end
-   local fx, fy, fz, dist, low = V1003.focus(p.x, p.y, p.z, f.x, f.y, f.z, hx, hy, hz)
+   local fx, fy, fz, dist, low = V1003.focus(px, py, pz, dx, dy, dz, hx, hy, hz)
+   local x0, z0, size, ymin
+   if fx then
+      x0, z0, size, ymin = V1003.window(fx, fy, fz, dist, dx, dz, _win.vals and _win.vals[3], low and px or nil, low and pz or nil)
+   end
+   _win.last = key
+   _win.px, _win.py, _win.pz, _win.dx, _win.dy, _win.dz, _win.done = px, py, pz, dx, dy, dz, true
    if not fx then
       _resend()
       return
    end
-   local x0, z0, size, ymin = V1003.window(fx, fy, fz, dist, f.x, f.z, _win.vals and _win.vals[3],
-      low and p.x or nil, low and p.z or nil)
    if low then
       _c.low_windows = (_c.low_windows or 0) + 1
    end
@@ -573,6 +642,9 @@ function V1003._assert_stages(set_stage, deferred)
       deferred = V1003.pipeline_ok()
    end
    if not deferred then
+      -- the renderer was switched away from AOC's HD pipeline outside the Graphics page: give the game's forward
+      -- pipeline its Light back once and stop asserting the HD set (Codex G-1481)
+      if V1003._give_back_light(set_stage) then _cad.spec = nil end
       return false
    end
    set_stage = set_stage or _engine_set_stage
@@ -582,6 +654,7 @@ function V1003._assert_stages(set_stage, deferred)
    for _, id in ipairs(LIGHT_STAGES) do
       if not spec[id] then set_stage(id, false) end
    end
+   _took_light = spec.Light == false
    _cad.items, _cad.lamps, _cad.find = nil, nil, nil
    _c.asserts = _c.asserts + 1
    return true
@@ -603,7 +676,7 @@ end
 -- Starts or stops the per-frame window update (and the redraw cadence) with the item stage.
 function V1003._follow_camera(on)
    if on and not _win.trace then
-      _win.last, _win.set, _win.vals = nil, nil, nil
+      _win.last, _win.set, _win.vals, _win.done = nil, nil, nil, nil
       _win.trace = _radiant.client.trace_render_frame():on_frame_start('aoc v1003 item window', function()
          local ok, err = pcall(V1003._update_window)
          local aok, aerr = pcall(V1003._assert_stages)
@@ -633,6 +706,8 @@ function V1003.run(over)
    if not spec then
       _c.skipped_forward = _c.skipped_forward + 1
       pcall(V1003._follow_camera, false)
+      -- the Graphics page's fallback renderer (or any switch to forward): the game's Light back (Codex G-1481)
+      pcall(V1003._give_back_light, nil, over.deferred == false)
       return 'forward'
    end
    V1003.apply(spec)
@@ -681,6 +756,16 @@ function V1003.run(over)
          end
       end)
    end
+   if spec.AocLamps and _c.v1595_logged ~= _lampopt.off then
+      _c.v1595_logged = _lampopt.off
+      pcall(function()
+         if _lampopt.off then log:always('V1595 the lamp passes walk every item step and draw every slot row (mods.aoc.v1595_fix=false)')
+         elseif not _c.v1595_delivered then
+            _c.v1595_delivered = true
+            log:always('V1595 DELIVERED #1 the lamp passes skip empty item steps and draw only the slot rows that hold a light')
+         end
+      end)
+   end
    pcall(V1003._follow_camera, spec.AocItemHeight == true)
    _c.applied = _c.applied + 1
    if spec.AocLight or spec.AocLightN then
@@ -720,6 +805,12 @@ function V1003.install(ctx)
       end
       if radiant.util.get_config('v1513_fix', true) ~= false then
          pcall(function() require('lib.live_switch').register('v1513_fix', true, function() pcall(V1003.apply_style) end) end)
+      end
+      if radiant.util.get_config('v1595_fix', true) ~= false then
+         pcall(function() require('lib.live_switch').register('v1595_fix', true, function() pcall(V1003.apply_style) end) end)
+         log:always('PATCH v1595_fix INSTALLED (the lamp passes skip empty item steps and draw only the slot rows that hold a light; default on, kill switch mods.aoc.v1595_fix=false)')
+      else
+         log:always('PATCH v1595_fix SKIPPED (kill switch mods.aoc.v1595_fix=false)')
       end
       -- the classic-edges option applies at once when the settings page saves it
       pcall(function()

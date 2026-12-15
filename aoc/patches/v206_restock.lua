@@ -157,21 +157,21 @@ local function _install()
       'MAX_SIGNIFICANT_PATH_LENGTH saknas')
 
    local guards = {
-      { RD._eval_item_for_restocking, 706, 750, '_eval_item_for_restocking' },
-      { RD._are_reachable, 1199, 1225, '_are_reachable' },
-      { RD._rate_storage_for_item, 1072, 1100, '_rate_storage_for_item' },
+      { RD._eval_item_for_restocking, 706, 750, '_eval_item_for_restocking', 723, 767 },  -- second span: ACE 0.9.6.23b, same text
+      { RD._are_reachable, 1199, 1225, '_are_reachable', 1219, 1245 },
+      { RD._rate_storage_for_item, 1072, 1100, '_rate_storage_for_item', 1092, 1120 },
    }
    for _, g in ipairs(guards) do
       local d = debug.getinfo(g[1], 'S')
       assert(d.short_src:find('restock_director', 1, true)
-         and d.linedefined == g[2] and d.lastlinedefined == g[3],
+         and ((d.linedefined == g[2] and d.lastlinedefined == g[3]) or (d.linedefined == g[5] and d.lastlinedefined == g[6])),
          g[4] .. ' moved/wrapped: ' .. tostring(d.short_src)
          .. '@' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined))
    end
 
    local dp = debug.getinfo(RD._is_storage_higher_priority_for_item, 'S')
    local prio_pristine = dp.short_src:find('restock_director', 1, true)
-      and dp.linedefined == 871 and dp.lastlinedefined == 896
+      and ((dp.linedefined == 871 and dp.lastlinedefined == 896) or (dp.linedefined == 891 and dp.lastlinedefined == 916))
    local prio_v188 = rawget(RD, '_sperf_v188') == true
       and dp.short_src:find('v188_restock', 1, true)
    assert(prio_pristine or prio_v188,

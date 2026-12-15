@@ -90,6 +90,10 @@ PC.LOD0_MATERIALS = {
    { 'stonehearth/data/horde/materials/structure.material.json', 'the structure material' },
    { 'stonehearth/data/horde/materials/terrain.material.json', 'the terrain material' },
    { 'stonehearth/data/horde/materials/tree.material.json', 'the tree material' },
+   -- Codex G-1484: the stage's own shader and the stock voxel copy the terrain and tree materials link to; a mod that
+   -- replaced either would leave the stage drawing nothing (the world as sky) while the game's Attributes stage is off
+   { 'stonehearth/data/horde/shaders/voxel/aoc_attributes_lod0.shader', 'the LOD 0 attributes shader' },
+   { 'stonehearth/data/horde/materials/aoc_voxel_stock.material.json', 'the stock voxel copy material' },
 }
 function PC.aoc_lod0()
    local ok, why = PC.aoc_pipeline()

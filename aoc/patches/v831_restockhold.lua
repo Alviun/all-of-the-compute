@@ -310,7 +310,7 @@ local function _owner(fn, span, aoc)
    local d = debug.getinfo(fn, 'S')
    local src = tostring(d.source):gsub('\\', '/'):lower()
    if src:find(RD_FILE, 1, true) then
-      return (d.linedefined == span[1] and d.lastlinedefined == span[2]) and 'ace' or nil
+      return ((d.linedefined == span[1] and d.lastlinedefined == span[2]) or (d.linedefined == span[3] and d.lastlinedefined == span[4])) and 'ace' or nil
    end
    for i = 1, #aoc do
       if src:find('/patches/' .. aoc[i], 1, true) then return aoc[i] end
@@ -323,11 +323,11 @@ local function _install()
    local RD = radiant.mods.require('stonehearth.services.server.inventory.restock_director')
    assert(type(RD) == 'table', 'RestockDirector missing')
    assert(rawget(RD, '_aoc_v831') == nil, 'already patched')
-   V831.give_owner = _owner(RD.give_up_on_errand, { 191, 198 }, { 'astar_census.lua', 'v778_errand_trace.lua' })
+   V831.give_owner = _owner(RD.give_up_on_errand, { 191, 198, 201, 208 }, { 'astar_census.lua', 'v778_errand_trace.lua' })
    assert(V831.give_owner, 'give_up_on_errand has an unknown owner')
-   V831.fail_owner = _owner(RD.mark_errand_failed, { 200, 204 }, {})
+   V831.fail_owner = _owner(RD.mark_errand_failed, { 200, 204, 210, 214 }, {})
    assert(V831.fail_owner, 'mark_errand_failed has an unknown owner')
-   V831.eval_owner = _owner(RD._eval_item_for_restocking, { 706, 750 }, { 'v206_restock.lua', 'k043_census.lua', 'v165_profile.lua', 'v1546_restockfull.lua' })
+   V831.eval_owner = _owner(RD._eval_item_for_restocking, { 706, 750, 723, 767 }, { 'v206_restock.lua', 'k043_census.lua', 'v165_profile.lua', 'v1546_restockfull.lua' })
    assert(V831.eval_owner, '_eval_item_for_restocking has an unknown owner')
    assert(type(Memo.pair_stats) == 'function', 'path memo missing')
    assert(type(radiant.get_realtime) == 'function' and type(radiant.set_realtime_interval) == 'function', 'realtime clock missing')

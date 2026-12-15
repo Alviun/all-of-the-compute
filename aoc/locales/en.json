@@ -1,7 +1,7 @@
 {
    "info": {
       "name": "All Of The Compute (AOC)",
-      "description": "Pre-release performance and stability fixes for Stonehearth, built and tested with ACE 0.9.6.23."
+      "description": "Release candidate: performance and stability fixes for Stonehearth, built and tested with ACE 0.9.6.23."
    },
    "mod_compat": {
       "title": "Mods with known problems",
@@ -132,6 +132,10 @@
       "shepherd_animals_first": {
          "name": "Shepherds tend their animals first",
          "description": "Off by default: the shepherd works as ACE made it, and any craft order he can work on comes before fetching animals for a pasture, shearing and milking, strays and the animal following him home; only feeding comes first. Turn it on and, while a pasture has fewer animals than its minimum or he is leading an animal home, the shepherd puts his animals before crafting (fetching, feeding, shearing and milking, a slaughter you ordered); he finishes the item he is working on first and crafts while he waits for a find. Fetching comes first at most once a day per shepherd (each new animal takes him hours); in between he crafts and fetches only in his spare time. Once every pasture has its minimum he works as ACE made it again: crafting first, strays and shearing in his spare time. When the game's roll says a search for a wild animal would find nothing, he no longer walks out to come back empty-handed: he keeps crafting and tries again an hour later. How often he finds animals stays the same. Strays wait until the pastures are full; an animal that wanders out and back is left alone, one that stays out for two hours is fetched. When he leads an animal home he waits at the pasture for up to half an hour for it to catch up (it stops to eat or sleep on the way), and an animal he has just led home is not chased again for a day. Only the host's setting counts. Applies at once."
+      },
+      "miners_finish_sweep": {
+         "name": "Miners finish their sweep first",
+         "description": "Off by default: miners work as ACE made it, and every stone that falls while a building still needs stone sends the miners to carry it there at once, so they walk back and forth for one stone at a time. Turn it on (with ACE) and a hearthling who is mining keeps mining while its mining zone still has blocks and it mined one in the last five minutes; it carries stone to the building after that, and at the latest half an hour after it started, so a building is never left waiting. Other work, eating, sleeping and fighting are as before. Only the host's setting counts. Applies at once."
       },
       "shorter_dragon_sight": {
          "name": "Shorter dragon sight",

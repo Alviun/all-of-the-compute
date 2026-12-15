@@ -471,6 +471,14 @@
    function activateBroker() {
       if (!rowWrapperShapeOk()) {
          effectiveMode = 'off';
+         // V-063 replaces the row's _update and fills the projection on purpose (v063_full_row.js install); when it owns
+         // the rows this broker is its reserve, not a failed install (Codex G-1477: two false warnings per session)
+         var v063 = window._aocV063, owned = false;
+         try { owned = !!(v063 && typeof v063.ownsRows === 'function' && v063.ownsRows()); } catch (eo) { owned = false; }
+         if (owned) {
+            jslog(TAG + ' STANDBY (V-063 owns the Citizens rows and their mood; this broker is its reserve)');
+            return;
+         }
          jslog(TAG + ' BROKER DISABLED (row-wrapper preflight failed; projection unchanged)');
          // Verify that preflight failure left the projection untouched.
          try {

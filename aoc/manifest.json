@@ -4,9 +4,9 @@
       "steam_file_id": "3783969029",
       "namespace": "aoc",
       "version": 3,
-      "mod_version": "0.99.9",
+      "mod_version": "1.0.0",
       "tested_with_ace": "0.9.6.23",
-      "description": "Pre-release performance and stability fixes for Stonehearth, built and tested with ACE 0.9.6.23. Compatibility with other ACE versions is not guaranteed."
+      "description": "Release candidate: performance and stability fixes for Stonehearth, built and tested with ACE 0.9.6.23. Compatibility with other ACE versions is not guaranteed."
    },
    "author": "Alviun",
    "dependencies": ["stonehearth"],
@@ -1530,6 +1530,11 @@
          "file(ui/perf_probe/v1534_civ_move.js)",
          "file(ui/perf_probe/v893_stall_portrait.js)",
          "file(ui/perf_probe/v727_mpstatus.js)",
+         "file(ui/perf_probe/v1502_mp_members.js)",
+         "file(ui/perf_probe/v1602_notice_dodge.js)",
+         "file(ui/perf_probe/v1603_citizen_title.js)",
+         "file(ui/perf_probe/v1605_clip_hotkeys.js)",
+         "file(ui/perf_probe/v1607_cert_name.js)",
          "file(ui/perf_probe/v1055_shopsell.js)",
          "file(ui/perf_probe/v1455_shopprice.js)",
          "file(ui/perf_probe/v1047_census.js)",

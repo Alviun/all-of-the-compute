@@ -363,7 +363,7 @@ local function _install()
    assert(type(reach) == 'function', '_are_reachable missing')
    local d = debug.getinfo(reach, 'S')
    local src = tostring(d.source):gsub('\\', '/'):lower()
-   local stock = src:find('stonehearth_ace/services/server/inventory/restock_director.lua', 1, true) and d.linedefined == 1199 and d.lastlinedefined == 1225
+   local stock = src:find('stonehearth_ace/services/server/inventory/restock_director.lua', 1, true) and ((d.linedefined == 1199 and d.lastlinedefined == 1225) or (d.linedefined == 1219 and d.lastlinedefined == 1245))
    local v206 = rawget(RD, '_sperf_v206') == true and src:find('v206_restock', 1, true) ~= nil
    assert(stock or v206, '_are_reachable owner unknown: ' .. src .. ':' .. tostring(d.linedefined))
    VA.reach_owner = v206 and 'v206' or 'ace'

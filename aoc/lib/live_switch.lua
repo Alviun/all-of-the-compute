@@ -14,10 +14,13 @@ local _config = {}    -- key -> the config value last seen (true, false or nil)
 local _held = false   -- the bench owns the switches: config reads change nothing
 local _timer = nil
 
+-- ok, value of mods.aoc.<key>. Read with the full key: get_config names its mod from the caller's frame
+-- (radiant/lib/util.lua, __get_current_module_name(3)), and with pcall as the caller that frame is =[C], so every read
+-- was nil and no switch followed the player's settings (Codex G-1487). A failed read is reported as such, so it never
+-- turns a switched-off fix back on.
 local function _read(key)
-   local ok, v = pcall(radiant.util.get_config, key, nil)
-   if ok then return v end
-   return nil
+   local ok, v = pcall(radiant.util.get_global_config, 'mods.aoc.' .. key, nil)
+   return ok, v
 end
 
 local function _apply(key, on)
@@ -32,8 +35,8 @@ end
 local function _refresh()
    if _held then return end
    for key in pairs(_on) do
-      local v = _read(key)
-      if v ~= _config[key] then
+      local ok, v = _read(key)
+      if ok and v ~= _config[key] then
          _config[key] = v
          _apply(key, v ~= false)
       end
@@ -44,7 +47,8 @@ end
 function LiveSwitch.register(key, on, setter)
    _on[key] = on ~= false
    _setters[key] = setter
-   _config[key] = _read(key)
+   local okr, vr = _read(key)
+   if okr then _config[key] = vr else _config[key] = nil end
    if not _timer and radiant.set_realtime_interval then
       local ok, t = pcall(radiant.set_realtime_interval, 'aoc live switches', 5000, _refresh)
       if ok then _timer = t end

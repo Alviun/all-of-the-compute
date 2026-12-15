@@ -51,10 +51,10 @@ local function _basename(short_src)
    return s:match('([^/]+)%.lua$') or s
 end
 
-local function _pin(fn, name, src, lo, hi)
+local function _pin(fn, name, src, lo, hi, lo2, hi2)   -- lo2/hi2: ACE 0.9.6.23b's span of the same text
    assert(type(fn) == 'function', name .. ' missing')
    local d = debug.getinfo(fn, 'S')
-   assert(_basename(d.short_src) == src and d.linedefined == lo and d.lastlinedefined == hi,
+   assert(_basename(d.short_src) == src and ((d.linedefined == lo and d.lastlinedefined == hi) or (d.linedefined == lo2 and d.lastlinedefined == hi2)),
       name .. ' drifted: ' .. tostring(d.short_src) .. ':' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined))
    return fn
 end
@@ -237,7 +237,7 @@ function V591._wrap(A, P, forms)
    local old_run = _pin(A.run, 'run', SRC_A, 25, 61)
    local old_stop = _pin(A.stop, 'stop', SRC_A, 18, 23)
    _pin(A.start, 'start', SRC_A, 12, 16)
-   _pin(P.plant_crop, 'plant_crop', SRC_P, 578, 599)
+   _pin(P.plant_crop, 'plant_crop', SRC_P, 578, 599, 581, 602)
    _pin(P.is_plantable, 'is_plantable', SRC_P, 296, 298)
    _pin(P.get_seed_uri, 'get_seed_uri', SRC_P, 326, 330)
    _pin(P.get_planter_effect, 'get_planter_effect', SRC_P, 369, 371)
@@ -247,8 +247,8 @@ function V591._wrap(A, P, forms)
    _pin(P._destroy_planter_tasks, '_destroy_planter_tasks', SRC_P, 176, 183)
    _pin(P._reset_growth, '_reset_growth', SRC_P, 385, 392)
    _pin(P._reset_tend_quality, '_reset_tend_quality', SRC_P, 394, 407)
-   _pin(P.tend_to_crop, 'tend_to_crop', SRC_P, 613, 641)
-   _pin(P._update_undeploy_command, '_update_undeploy_command', SRC_P, 601, 606)
+   _pin(P.tend_to_crop, 'tend_to_crop', SRC_P, 613, 641, 616, 644)
+   _pin(P._update_undeploy_command, '_update_undeploy_command', SRC_P, 601, 606, 604, 609)
    _pin(radiant.entities.remove_carrying, 'remove_carrying', 'entities', 1140, 1151)
    entity_forms = forms
    entity_forms_get_root = get_root

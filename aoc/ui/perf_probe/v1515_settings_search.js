@@ -102,9 +102,12 @@
       var M = window.AOCAdvancedSettings, block = document.getElementById('aocAdvancedBlock');
       if (!M || !block) { return 0; }
       var n = 0;
-      var list = (M.catalog && M.catalog.entries) || [];
-      if (words.length && typeof M.matches === 'function') {
-         for (var i = 0; i < list.length; i++) { try { if (M.matches(list[i], '', q)) { n++; } } catch (e) {} }
+      if (words.length && typeof M.countMatches === 'function') {
+         // the part's own count: each fix matched with its group's name, as the part shows it
+         try { n = M.countMatches(q); } catch (e) { n = 0; }
+      } else if (words.length && typeof M.matches === 'function') {
+         var list = (M.catalog && M.catalog.entries) || [];
+         for (var i = 0; i < list.length; i++) { try { if (M.matches(list[i], '', q)) { n++; } } catch (e1) {} }
       }
       var field = block.querySelector('input[type="text"]');
       if (field && field.value !== q) {

@@ -24,6 +24,9 @@ local _c = { calls = 0, mp = 0, lost_gone = 0, lost_component = 0, lost_replaced
 V.counters = _c
 V._cell_active = false
 V.PIN = { 'ace_harvest_crop_adjacent.lua', 45, 129, 'c41900ae:1684' }   -- ACE 0.9.6.21b, 0.9.6.22 and 0.9.6.22b
+-- ACE 0.9.6.23b returns false for a crop gone or without its component itself; this copy does the same and also for a crop
+-- replaced on its tile, so the copy stands over that body too
+V.PIN_23B = { 'ace_harvest_crop_adjacent.lua', 45, 137, '703354c0:1796' }
 
 function V._pinned(fn)
    if type(fn) ~= 'function' then return false, 'missing' end
@@ -32,6 +35,8 @@ function V._pinned(fn)
    local h = require('patches.thought_icon_guard').body_hash(fn)
    local p = V.PIN
    if src:sub(-#p[1]) == p[1] and d.linedefined == p[2] and d.lastlinedefined == p[3] and h == p[4] then return true end
+   local q = V.PIN_23B
+   if src:sub(-#q[1]) == q[1] and d.linedefined == q[2] and d.lastlinedefined == q[3] and h == q[4] then return true end
    return false, src .. ':' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined) .. ' ' .. tostring(h)
 end
 

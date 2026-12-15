@@ -291,18 +291,22 @@
          <BindBuffer sampler="itemBot" sourceRT="AocItemBot" bufIndex="32" />
          <BindBuffer sampler="itemParams" sourceRT="AocItemParams" bufIndex="0" />
          <BindBuffer sampler="itemTag" sourceRT="AocItemTop" bufIndex="0" />
+         <BindBuffer sampler="itemMax" sourceRT="AocItemMax" bufIndex="0" />
          <DrawQuad material="materials/aoc_lamps.material.json" context="AOC_LAMP_SEG" />
          <UnbindBuffers />
          <SwitchTarget target="AocLampB" />
          <BindBuffer sampler="lampSeg" sourceRT="AocLampA" bufIndex="0" />
+         <BindBuffer sampler="lampParams" sourceRT="AocLampParams" bufIndex="0" />
          <DrawQuad material="materials/aoc_lamps.material.json" context="AOC_LAMP_SCAN_0" />
          <UnbindBuffers />
          <SwitchTarget target="AocLampA" />
          <BindBuffer sampler="lampSeg" sourceRT="AocLampB" bufIndex="0" />
+         <BindBuffer sampler="lampParams" sourceRT="AocLampParams" bufIndex="0" />
          <DrawQuad material="materials/aoc_lamps.material.json" context="AOC_LAMP_SCAN_1" />
          <UnbindBuffers />
          <SwitchTarget target="AocLampB" />
          <BindBuffer sampler="lampSeg" sourceRT="AocLampA" bufIndex="0" />
+         <BindBuffer sampler="lampParams" sourceRT="AocLampParams" bufIndex="0" />
          <DrawQuad material="materials/aoc_lamps.material.json" context="AOC_LAMP_SCAN_2" />
          <UnbindBuffers />
       </Stage>

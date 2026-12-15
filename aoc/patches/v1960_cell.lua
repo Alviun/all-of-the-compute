@@ -6742,8 +6742,8 @@ function CELL.v1107_state()
    local V = _module('patches.v1107_haultrip')
    if not V or not V.counters then return { present = 0 } end
    local c, s = V.counters, V.state()
-   return { present = 1, on = b(s.on == true), running = s.running, waiting = s.waiting, takes = c.takes, blocked = c.blocked, stalled = c.stalled,
-            woken = c.woken, took_after_wake = c.took_after_wake, started = c.started, stale = c.stale, mp = c.mp, err = c.err }
+   return { present = 1, on = b(s.on == true), running = s.running, waiting = s.waiting, takes = c.takes, near_need = c.near_need or 0,
+            skipped = c.skipped or 0, took_short = c.took_short or 0, took_none = c.took_none or 0, mp = c.mp, err = c.err }
 end
 
 -- ---------------------------------------------------------------- V-1104 restock errand validation window
@@ -18402,6 +18402,15 @@ function CELL.haul_snap(arg)
       local V = require('patches.v1107_haultrip')
       if type(arg) == 'table' and arg.v1107 ~= nil then V._set(tonumber(arg.v1107) == 1) end
       out.v1107_on = (V.state and V.state().on) and 1 or 0
+      out.v1107_near, out.v1107_skipped = V.counters.near_need or 0, V.counters.skipped or 0
+      -- the hungriest citizen now (CR-407: nobody may go hungrier with the rule)
+      local lo
+      for _, c in stonehearth.population:get_population('player_1'):get_citizens():each() do
+         local er = c and c:is_valid() and c:get_component('stonehearth:expendable_resources')
+         local cal = er and er:get_value('calories')
+         if cal and (not lo or cal < lo) then lo = cal end
+      end
+      out.cal_min = lo or -1
       out.game_s = stonehearth.calendar:get_elapsed_time()
       out.ok_n = 1
    end)

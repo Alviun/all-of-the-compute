@@ -111,7 +111,7 @@ V.PINS25 = {
 }
 -- the two stamp writers' accepted bodies: each writes the current game time
 V.WRITERS = {
-   evaporate = { { WCF, 574, 584, '09cc3093:440' }, { AWF, 329, 343, 'be1c5512:566' } },
+   evaporate = { { WCF, 574, 584, '09cc3093:440' }, { AWF, 329, 343, 'be1c5512:566' }, { AWF, 329, 343, 'fa4f7ffb:521' } },   -- third: ACE 0.9.6.23b
    mark = { { WCF, 557, 560, '53c292ce:290' }, { AWF, 324, 327, '1b5d12e2:217' } },
 }
 -- V-1222's wrapper around ACE's pinned evaporate (aoc/patches/v1222_spongerain.lua, V._wrap's closure)

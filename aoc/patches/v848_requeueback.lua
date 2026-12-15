@@ -182,7 +182,7 @@ local function _install()
    assert(type(req) == 'function', '_request_process_failed_items missing')
    local d = debug.getinfo(req, 'S')
    assert(tostring(d.source):find('stonehearth_ace', 1, true) and tostring(d.source):find('restock_director', 1, true)
-      and d.linedefined == 587 and d.lastlinedefined == 614, '_request_process_failed_items is not the ACE body: ' .. tostring(d.short_src) .. ':' .. tostring(d.linedefined))
+      and ((d.linedefined == 587 and d.lastlinedefined == 614) or (d.linedefined == 604 and d.lastlinedefined == 631)), '_request_process_failed_items is not the ACE body: ' .. tostring(d.short_src) .. ':' .. tostring(d.linedefined))
    local SC = radiant.mods.require('stonehearth.components.storage.storage_component')
    assert(type(SC) == 'table', 'StorageComponent missing')
    local rem = rawget(SC, 'remove_item')
@@ -192,7 +192,7 @@ local function _install()
    assert(okr, 'remove_item is not the ACE body: ' .. tostring(whyr))
    local gls, des = rawget(RD, 'get_last_success_time'), rawget(RD, 'destroy')
    local d3 = debug.getinfo(gls, 'S')
-   assert(tostring(d3.source):find('restock_director', 1, true) and d3.linedefined == 315 and d3.lastlinedefined == 317,
+   assert(tostring(d3.source):find('restock_director', 1, true) and ((d3.linedefined == 315 and d3.lastlinedefined == 317) or (d3.linedefined == 325 and d3.lastlinedefined == 327)),
       'get_last_success_time is not the ACE body: ' .. tostring(d3.short_src) .. ':' .. tostring(d3.linedefined))
    -- destroy is only observed before it runs (two field reads), so any owner chain is accepted: V-439 and V-167 wrap
    -- the ACE body (restock_director.lua:113-135) before this installs

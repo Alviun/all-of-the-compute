@@ -1,8 +1,18 @@
 {
+   "data": {
+      "commands": {
+         "destroy_item": {
+            "description": "Remove this placement task. The building's own craft order for it drops this item unless a crafter is already working on it. Orders you placed yourself stay in the queue."
+         }
+      }
+   },
    "ui": {
       "game": {
          "calendar": {
-            "date_format_short": "i18n(stonehearth:ui.game.calendar.month_format)  [str(date.day)]"
+            "date_format_short": "i18n(stonehearth:ui.game.calendar.month_format)  [str(date.day)]"
+         },
+         "show_workshop": {
+            "queue_anyway": "Set Up Order Anyway"
          }
       },
       "shell": {

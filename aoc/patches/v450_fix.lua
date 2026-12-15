@@ -42,7 +42,7 @@ local TARGETS = {
      src = 'place_item_type_tag_on_structure', from = 120, to = 188,
      tasks = function(town, self) return town:get_requested_placement_tasks(self._required_placement_tag) end },
    { mod = 'stonehearth_ace.ai.actions.build_item_type_on_structure',
-     src = 'build_item_type_on_structure', from = 117, to = 181,
+     src = 'build_item_type_on_structure', from = 117, to = 181, from2 = 117, to2 = 179,   -- 2: ACE 0.9.6.23b (V-1526 taken in)
      tasks = function(town, self) return town:get_requested_build_placement_tasks() end },
    { mod = 'stonehearth_ace.ai.actions.build_item_type_tag_on_structure',
      src = 'build_item_type_tag_on_structure', from = 120, to = 186,
@@ -53,8 +53,8 @@ local function _stock_shape(fn, tgt)
    local ok, d = pcall(debug.getinfo, fn, 'S')
    return ok and d and type(d.source) == 'string'
       and d.source:find(tgt.src, 1, true) ~= nil
-      and d.linedefined == tgt.from
-      and d.lastlinedefined == tgt.to
+      and ((d.linedefined == tgt.from and d.lastlinedefined == tgt.to)
+      or (tgt.from2 ~= nil and d.linedefined == tgt.from2 and d.lastlinedefined == tgt.to2))
 end
 
 -- G-652 p2: accept EXACTLY the stock/ACE body, or EXACTLY the named

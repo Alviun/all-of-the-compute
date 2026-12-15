@@ -446,6 +446,14 @@ function CELL.pilot_setup(arg)
    fx.building = px.building   -- _stone_cost reads fx.building
    px.wall = _cmd('add_wall_command', px.building, { x = wall_at.x, y = wall_at.y, z = wall_at.z }, { x = wall_at.x + len, y = wall_at.y, z = wall_at.z }, height, WALL, nil)
    local status = stonehearth.building:build(px.building)
+   -- the long wall can cross a tree or an item of the village: the game then refuses the plan (INVALID_BLUEPRINTS, 3)
+   -- and the building stays NONE (cells_fix_20261214_221952). As the game's own terrain restoration does, a non-empty
+   -- ignore list skips that intersection test; the plan still reports structures that cannot be built.
+   local forced = false
+   if tonumber(status) == stonehearth.constants.building.plan_job_status.INVALID_BLUEPRINTS and arg and arg.force_build then
+      status = stonehearth.building:build(px.building, { true })
+      forced = true
+   end
    local cost = _stone_cost()
    local free = _owned_stone(false)
    local bstatus
@@ -454,7 +462,7 @@ function CELL.pilot_setup(arg)
       carried_stone = carried, face = string.format('%d,%d top=%d..%d soil=%d', face.x - o.x, face.z - o.z, face.top, face.hi, face.deepest - 1),
       face_rock = face.rock, scanned = scanned, clean = clean, zone_depth = face.hi + 1 - bottom, plateau = rock_name or '',
       wall_at = string.format('%d,%d,%d', wall_at.x - o.x, wall_at.y, wall_at.z - o.z), wall_len = len,
-      stone_cost = cost, free_stone = free, placed = px.placed and #px.placed or 0, plan_status = tostring(status), building_status = bstatus }
+      stone_cost = cost, free_stone = free, placed = px.placed and #px.placed or 0, plan_status = tostring(status), building_status = bstatus, forced = forced and 1 or 0 }
 end
 
 local function _lone_runs()
@@ -478,6 +486,16 @@ function CELL.pilot_state(arg)
    out.lone_runs = _lone_runs() - (px.lone_runs0 or 0)
    out.purged = px.purged or 0
    out.armed = px.building ~= nil
+   -- V-486's own counters when it is installed (aoc/patches/v486_minesweep.lua; miners_finish_sweep on in the fix leg)
+   pcall(function()
+      local V = require('patches.v486_minesweep')
+      local c = V and V.counters
+      if c then
+         out.v486_deferred, out.v486_sweeps, out.v486_capped, out.v486_mined = c.deferred, c.sweeps, c.capped, c.mined
+         out.v486_released, out.v486_finished_sweep, out.v486_at_deadline = c.released or 0, c.finished_sweep or 0, c.at_deadline or 0
+      end
+      out.v486_on = (V and V.on and V.on()) and 1 or 0
+   end)
    -- record only: rock blocks still standing in the laid plateau (a mined block leaves; the direct mining evidence,
    -- independent of which action mined it -- minethrash hooks only DigAdjacent)
    if px.plateau then

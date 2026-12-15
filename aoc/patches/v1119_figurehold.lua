@@ -20,8 +20,13 @@
    projection. A figure is in view by V-1112's screen rule (V1112.in_screen: within SCREEN_NEAR blocks of the camera, or
    projecting inside the screen widened by SCREEN_HIDE to leave or SCREEN_SHOW to come back, the rule the fish and the
    wild animals share). Judged at every camera report and once a second. Without a
-   camera report for STALE_S seconds, in a multiplayer session and inside radiant:save every figure has its stock
-   list.
+   camera report for STALE_S seconds and inside radiant:save every figure has its stock list.
+
+   A multiplayer session (V-1473, kill switch mods.aoc.v1473_fix=false): the effect list is the server's and every
+   client animates it, so a figure is held only when no connected player's camera sees it. V-1112 keeps each player's
+   last report; every connected player must have a fresh one with its frustum, otherwise (a player who just joined, a
+   stale report) every figure has its stock list. The near rule is not used in a session. With the switch off a
+   session gets every stock list back and the module stops for it, as before.
 
    Near the camera (Codex G-1449 #1, 2026-12-14; control bit mods.aoc.v1119_near=false): the screen rule shows
    everything within SCREEN_NEAR (48) blocks, also behind the camera. Once the camera's pose has been reported unchanged
@@ -63,6 +68,9 @@ V.HOLD = 'aoc:effects:still_hold'
 V.SKIP_PREFIXES = { 'stonehearth_ace:fish:' }
 V.POLL_MS = 1000
 V.STALE_S = 6
+-- V-1473 (opt-in mods.aoc.v1473_fix=true since RC1, CR-928): in a multiplayer session a figure is held only when no connected
+-- player's camera sees it; without a fresh camera from every connected player everything is shown
+V.MP_UNION = true
 V.PIN = { 'modules/effects/effect_manager.lua', 156, 168 }
 
 local _installed = false
@@ -72,6 +80,7 @@ local _cls = nil            -- the live EffectManager class once wrapped
 local _cand = {}            -- entity id -> { e, id, mgr, el, hold, held }
 local _by_mgr = {}          -- EffectManager -> candidate while held
 local _judged_at = nil
+local _polls = 0
 local _c = { candidates = 0, in_world = 0, held = 0, holds = 0, releases = 0, taken = 0, put_back = 0, judges = 0,
              unknown = 0, stale = 0, saves = 0, faults = 0, delivered = 0, mp = 0, left_in_list = 0, deferred = 0,
              near_held = 0, near_still = 0, interp_off = 0, interp_back = 0, interp_held = 0, interp_delivered = 0 }
@@ -81,6 +90,7 @@ V.defer = true   -- CR-903 (Codex G-1442 #1); v1119_defer=false (diagnosis): a h
 V.near = true    -- Codex G-1449 #1; v1119_near=false (diagnosis): the near rule as V-1112 has it
 V.interp = false  -- V-1545 withdrawn (0.99.9 hotfix): a held figure always keeps its client interpolation
 V.NEAR_HOLD = 20
+V.PRUNE_POLLS = 30   -- dead candidates go at least this often (polls, one a second)
 V.NEAR_WAKE = 14
 V.NEAR_STILL_S = 2
 V.NEAR_RADIUS = 1.5
@@ -102,6 +112,14 @@ V._deps = {
       return item and item:is_valid() and item:get_uri() or nil
    end,
    is_mp = function() return MPGate.is_mp_now() end,
+   -- the connected human players (V-1473)
+   players = function()
+      local out = {}
+      for pid in pairs((stonehearth.player:get_non_npc_players()) or {}) do
+         if stonehearth.presence:is_player_connected(pid) then out[#out + 1] = pid end
+      end
+      return out
+   end,
    radius = function(e) return tonumber(radiant.entities.get_entity_data(e, 'stonehearth:entity_radius', false)) end,
    view = function()
       local V1112 = require 'patches.v1112_algaesway'   -- not a tail call: env.lua resolves the mod from this frame
@@ -318,50 +336,89 @@ function V._params(c, tracks, eff)
    end
 end
 
+-- The hold ends only once its effects are back (G-1471): an add_effect that throws leaves the figure held, with the
+-- effects not yet put back still marked and the hold effect still in the list, so the next try puts back the rest
+-- without doubles (an effect is unmarked only after its entry is made).
 function V._release(c)
    if not c.held then return end
+   local el = c.el
+   local hold = c.hold
+   if el and el:is_valid() then
+      for tracks in pairs(c.mgr._effects) do
+         if tracks._aoc_held then
+            local eff = el:add_effect(tracks._effect_path, tracks._aoc_when)
+            tracks._aoc_held = nil
+            tracks._effect = eff
+            tracks._effect_list = el
+            _c.put_back = _c.put_back + 1
+            local ok = pcall(V._params, c, tracks, eff)
+            if not ok then _c.faults = _c.faults + 1 end
+         end
+      end
+      -- last, so the list is never empty in between (an empty list starts the entity's default effect)
+      if hold then el:remove_effect(hold) end
+   end
    c.held = false
+   c.el, c.hold = nil, nil
    _c.held = _c.held - 1
    _c.releases = _c.releases + 1
    if c.mgr then _by_mgr[c.mgr] = nil end
    if c.interp and not pcall(V._interp_back, c) then _c.faults = _c.faults + 1 end
-   local el = c.el
-   local hold = c.hold
-   c.el, c.hold = nil, nil
-   if not (el and el:is_valid()) then return end
-   for tracks in pairs(c.mgr._effects) do
-      if tracks._aoc_held then
-         tracks._aoc_held = nil
-         local eff = el:add_effect(tracks._effect_path, tracks._aoc_when)
-         tracks._effect = eff
-         tracks._effect_list = el
-         _c.put_back = _c.put_back + 1
-         local ok = pcall(V._params, c, tracks, eff)
-         if not ok then _c.faults = _c.faults + 1 end
-      end
+end
+
+local function _drop(id, c)
+   if c.held then
+      _c.held = _c.held - 1
+      if c.mgr then _by_mgr[c.mgr] = nil end
    end
-   -- last, so the list is never empty in between (an empty list starts the entity's default effect)
-   if hold then el:remove_effect(hold) end
+   if c.interp then _c.interp_held = _c.interp_held - 1 end
+   _cand[id] = nil
+end
+
+-- a figure whose step faulted: its stock list back, then it is left alone; while that release fails it stays held
+-- and is tried again on every pass (c.stuck), never left with its effects out of the list
+local function _unstick(c)
+   pcall(V._release, c)
+   if c.held then
+      c.stuck = true
+   else
+      c.stuck = nil
+      c.skip = true
+   end
 end
 
 local function _each(fn)
    for id, c in pairs(_cand) do
       if not c.e:is_valid() then
-         if c.held then
-            _c.held = _c.held - 1
-            if c.mgr then _by_mgr[c.mgr] = nil end
-         end
-         if c.interp then _c.interp_held = _c.interp_held - 1 end
-         _cand[id] = nil
+         _drop(id, c)
+      elseif c.stuck then
+         _unstick(c)
       elseif not c.skip then
          if not pcall(fn, c) then
-            -- a figure this module does not know: its stock list back if it can be, then left alone
             _c.faults = _c.faults + 1
-            pcall(V._release, c)
-            c.skip = true
+            _unstick(c)
          end
       end
    end
+end
+
+-- dead candidates go at least every PRUNE_POLLS polls, also while no judging runs (a session whose guest has no
+-- fresh camera, a stale camera in single player)
+function V._prune()
+   for id, c in pairs(_cand) do
+      if not c.e:is_valid() then _drop(id, c) end
+   end
+end
+
+-- a figure's position, read once per server tick: camera reports in the same tick share it (V-1473: every report
+-- is judged at once against every camera)
+local function _pos(c, tick)
+   if c.pat ~= tick then
+      local p = V._deps.location(c.e)
+      if not p then return nil end
+      c.px, c.py, c.pz, c.pat = p.x, p.y, p.z, tick
+   end
+   return c.px, c.py, c.pz
 end
 
 local function _release_all()
@@ -415,18 +472,19 @@ function V.judge(cam)
    local still = V.near and V._has_frustum(cam, view) and V._still(cam) or false
    local near, hide, show = view.SCREEN_NEAR or 48, view.SCREEN_HIDE or 1.6, view.SCREEN_SHOW or 1.4
    local near_held = 0
+   local tick = V._deps.now()
    _each(function(c)
       if not _in_world(c) then
          V._release(c)
          return
       end
       in_world = in_world + 1
-      local p = V._deps.location(c.e)
-      if not p then
+      local px, py, pz = _pos(c, tick)
+      if not px then
          V._release(c)
          return
       end
-      local dx, dy, dz = p.x - cam.x, p.y - cam.y, p.z - cam.z
+      local dx, dy, dz = px - cam.x, py - cam.y, pz - cam.z
       local seen = V._in_view(cam, dx, dy, dz, c.held, view)
       if seen and still and _small(c) and V._near_out(cam, dx, dy, dz, c.held, near, hide, show) then
          seen = false
@@ -472,6 +530,8 @@ function V._mp_off()
    V.set(false)
    local n = 0
    for id, c in pairs(_cand) do
+      -- a release that failed is tried again at every poll of the session (G-1471)
+      if c.stuck and c.e:is_valid() then _unstick(c) end
       if c.held or c.skip then n = n + 1 else _cand[id] = nil end
    end
    _c.candidates = n
@@ -489,8 +549,72 @@ local function _camera()
    return cam
 end
 
--- MP first: a multiplayer session gets every stock list back and keeps it
+-- V-1473: every connected player's fresh camera with its frustum, or nil (then nothing may be held)
+function V._union()
+   local view = V._deps.view()
+   local cams = type(view.cameras) == 'function' and view.cameras()
+   if type(cams) ~= 'table' then return nil end
+   local ok, players = pcall(V._deps.players)
+   if not ok or type(players) ~= 'table' or #players == 0 then return nil end
+   local now, out = V._deps.realtime(), {}
+   for _, pid in ipairs(players) do
+      local cam = cams[pid]
+      if not cam or now - cam.at > V.STALE_S or not V._has_frustum(cam, view) then return nil end
+      out[#out + 1] = cam
+   end
+   return out
+end
+
+-- V-1473: a figure is shown when any of the cameras sees it (V-1112's screen rule; no near rule in a session)
+function V.judge_union(cams)
+   _c.judges = _c.judges + 1
+   _c.union_judges = (_c.union_judges or 0) + 1
+   local in_world = 0
+   local view = V._deps.view()
+   local tick = V._deps.now()
+   _each(function(c)
+      if not _in_world(c) then
+         V._release(c)
+         return
+      end
+      in_world = in_world + 1
+      local px, py, pz = _pos(c, tick)
+      if not px then
+         V._release(c)
+         return
+      end
+      local seen = false
+      for _, cam in ipairs(cams) do
+         if V._in_view(cam, px - cam.x, py - cam.y, pz - cam.z, c.held, view) then seen = true; break end
+      end
+      if seen then V._release(c) else V._hold(c) end
+   end)
+   _c.in_world = in_world
+   _c.near_held = 0
+   _c.near_still = 0
+end
+
+local function _poll_union()
+   local cams = V._union()
+   if not cams then
+      if _c.held > 0 then
+         _c.union_stale = (_c.union_stale or 0) + 1
+         _release_all()
+      end
+      return
+   end
+   V.judge_union(cams)
+end
+
+-- MP first: a multiplayer session gets every stock list back and keeps it (V-1473 off), or is judged against every
+-- player's camera (V-1473 on)
 function V.poll()
+   _polls = _polls + 1
+   if _on and _polls % V.PRUNE_POLLS == 0 then V._prune() end
+   if not MPGate.latched() and V.MP_UNION and V._deps.is_mp() then
+      if _on then _poll_union() end
+      return
+   end
    if MPGate.latched() or V._deps.is_mp() then
       if _on then _c.mp = _c.mp + 1 end
       V._mp_off()
@@ -513,6 +637,10 @@ end
 -- the poll
 function V.on_camera()
    if not _on or MPGate.latched() then return end
+   if V.MP_UNION and V._deps.is_mp() then
+      _poll_union()
+      return
+   end
    local cam = _camera()
    if cam and cam.at ~= _judged_at then
       _judged_at = cam.at
@@ -545,6 +673,9 @@ function V.state()
             interp = V.interp and 1 or 0, interp_off = _c.interp_off, interp_back = _c.interp_back,
             interp_held = _c.interp_held, interp_delivered = _c.interp_delivered }
 end
+-- the candidate table (read by tools/cells/v1473union.ps1)
+function V._candidates() return _cand end
+
 function V.peek(id)
    local c = _cand[id]
    if not c then return nil end
@@ -556,7 +687,7 @@ end
 function V.active() return _on end
 
 function V._reset()
-   _on, _installed, _armed, _cls, _cand, _by_mgr, _judged_at = false, false, false, nil, {}, {}, nil
+   _on, _installed, _armed, _cls, _cand, _by_mgr, _judged_at, _polls = false, false, false, nil, {}, {}, nil, 0
    for k in pairs(_c) do _c[k] = 0 end
 end
 
@@ -585,15 +716,24 @@ function V.install(ctx)
    _armed = true
    view.want_camera('v1119', V.wants_camera)
    view.on_report('v1119', function() pcall(V.on_camera) end)
-   pcall(function() MPGate.subscribe('v1119', function() pcall(V._mp_off) end) end)
+   -- opt-in in RC1 (CR-928): its two-player game leg could not join a second client on the test PC (the join is refused
+   -- before authentication with every AOC patch off too), so it is not on by default without that proof
+   V.MP_UNION = radiant.util.get_config('v1473_fix', false) == true
+   -- a session that opens: everything is shown until every connected player has reported a camera (V-1473), or the
+   -- module stops for the session (V-1473 off)
+   pcall(function() MPGate.subscribe('v1119', function()
+      if V.MP_UNION and not MPGate.latched() then pcall(_release_all) else pcall(V._mp_off) end
+   end) end)
    require('lib.post_create').add('v1119', function(ev) pcall(V.on_post_create, ev) end)
    radiant.events.listen(radiant, 'radiant:save', function() pcall(V.on_save) end)
    radiant.events.listen(radiant, 'radiant:game_loaded', function() pcall(V.on_game_loaded) end)
    V._deps.interval('aoc v1119 poll', V.POLL_MS, function() pcall(V.poll) end)
    V.interp = false   -- V-1545 withdrawn (0.99.9 hotfix)
-   pcall(function() V.set(not (MPGate.latched() or V._deps.is_mp()), not LoadPhase.fired()) end)
+   pcall(function() V.set(not (MPGate.latched() or (V._deps.is_mp() and not V.MP_UNION)), not LoadPhase.fired()) end)
    pcall(function() require('lib.perf_counters').register('v1119', _c) end)
    log:always('PATCH v1119_fix INSTALLED (figures outside the view keep their effects out of the list the clients animate; candidates=%d)', _c.candidates)
+   log:always('PATCH v1473_fix %s', V.MP_UNION and 'INSTALLED (in a multiplayer session a figure is held only when no connected player\'s camera sees it)'
+      or 'SKIPPED (default off until it is tested with two players; mods.aoc.v1473_fix=true opts in: a multiplayer session shows every figure, as the game)')
    V.defer = radiant.util.get_config('v1119_defer', true) ~= false
    log:always('PATCH v1119_defer %s', V.defer and 'INSTALLED (a held figure\'s new single-animation effect is not made until it is put back)'
       or 'SKIPPED (diagnosis bit mods.aoc.v1119_defer=false: made and taken out at once)')

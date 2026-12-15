@@ -49,7 +49,7 @@ G._cell_active = false
 
 G.PIN_FIXUP = { 'stonehearth/services/server/hydrology/hydrology_service.lua', 593, 628, '805c5db8:1320' }
 G.PIN_NORMALIZE = { 'stonehearth/components/water/water_component.lua', 544, 553, '5f732dce:407' }
-G.PIN_TALISMAN_ACE = { 'stonehearth_ace/monkey_patches/ace_job_component.lua', 444, 463, '4d749094:1216' }
+G.PIN_TALISMAN_ACE = { 'stonehearth_ace/monkey_patches/ace_job_component.lua', 444, 463, '4d749094:1216' }; G.PIN_TALISMAN_ACE_23B = { 'stonehearth_ace/monkey_patches/ace_job_component.lua', 445, 464, '4ca1e66d:1242' }  -- 0.9.6.23b skips '' but not a remembered '' over the job's own
 G.PIN_TALISMAN_STOCK = { 'stonehearth/components/job/job_component.lua', 580, 597, 'ffb4a38b:1103' }
 G.PIN_JOBINDEX = { 'stonehearth_ace/monkey_patches/ace_player_service.lua', 48, 52, '515935c2:465' }
 G.PIN_LOOT_ACE = { 'stonehearth_ace/monkey_patches/ace_loot_table.lua', 141, 215, '951b01f1:2336' }
@@ -160,7 +160,7 @@ function G.install_talisman(C)
    assert(type(C) == 'table' and rawget(C, '_aoc_v1187') == nil, 'class missing or already patched')
    local orig = C._drop_talisman
    local which = 'ace'
-   local ok, why = _pinned(orig, G.PIN_TALISMAN_ACE)
+   local ok, why = _pinned(orig, G.PIN_TALISMAN_ACE); if not ok then ok = _pinned(orig, G.PIN_TALISMAN_ACE_23B) or false end
    if not ok then
       which = 'stock'
       ok = _pinned(orig, G.PIN_TALISMAN_STOCK)

@@ -22,6 +22,8 @@ local _c = { used = 0, marked = 0, spent_again = 0, swept = 0, mp = 0, delivered
 V608.counters = _c
 V608.ALIAS = 'stonehearth_ace:actions:use_equipped_consumable'
 V608.PIN = { 'use_equipped_consumable_action.lua', 124, 136 }
+V608.PIN_23B = { 'use_equipped_consumable_action.lua', 124, 135 }   -- ACE 0.9.6.23b: run uses the item readied at start
+V608._ace23b = false
 V608._cell_active = false
 
 local function _used(eq) return eq and rawget(eq, '_sv') and eq._sv._aoc_v608_used end
@@ -78,10 +80,43 @@ function V608.sweep()
    return n
 end
 
+-- ACE 0.9.6.23b :124-135 (the item readied at start, while ready, valid and still needed); the changes are marked
+function V608._run_23b(self, ai, entity, ConsumablesLib)
+   local consumable = self._equipped_consumable
+   if self._ready and consumable and consumable:is_valid() and self._recheck_fn and self._recheck_fn() then
+      local equipment_comp = entity:get_component('stonehearth:equipment')
+      -- V-608: already used (before a save, or a stopped run): spent, not used again
+      if equipment_comp and V608.is_marked(equipment_comp, consumable) then
+         local id = consumable:get_id()
+         radiant.entities.destroy_entity(consumable)
+         V608.clear(equipment_comp, id)
+         _c.spent_again = _c.spent_again + 1
+         _receipt('removed when it would be used')
+         return
+      end
+      if ConsumablesLib.use_consumable(consumable, entity, entity) then
+         -- V-608: the use is recorded with the world before the effect plays
+         _c.used = _c.used + 1
+         local id = consumable:get_id()
+         if equipment_comp then
+            local okm, e = pcall(V608.mark, equipment_comp, consumable)
+            if not okm then RF.once('v608.mark', e) end
+         end
+         local data = ConsumablesLib.get_consumable_data(consumable)
+         if data.use_effect then
+            ai:execute('stonehearth:run_effect', { effect = data.use_effect })
+         end
+         radiant.entities.destroy_entity(consumable)
+         if equipment_comp then V608.clear(equipment_comp, id) end
+      end
+   end
+end
+
 local function _pin(fn)
    local d = debug.getinfo(fn, 'S')
    local src = tostring(d.source):gsub('\\', '/')
-   assert(src:find(V608.PIN[1], 1, true) and d.linedefined == V608.PIN[2] and d.lastlinedefined == V608.PIN[3],
+   V608._ace23b = src:find(V608.PIN_23B[1], 1, true) ~= nil and d.linedefined == V608.PIN_23B[2] and d.lastlinedefined == V608.PIN_23B[3]
+   assert(V608._ace23b or (src:find(V608.PIN[1], 1, true) and d.linedefined == V608.PIN[2] and d.lastlinedefined == V608.PIN[3]),
       'run is not ACE\'s body: ' .. src .. ':' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined))
 end
 
@@ -101,6 +136,7 @@ local function _install()
          _c.mp = _c.mp + 1
          return old_run(self, ai, entity, args)
       end
+      if V608._ace23b then return V608._run_23b(self, ai, entity, ConsumablesLib) end
       local equipment_comp = entity:get_component('stonehearth:equipment')
       local consumable = equipment_comp and equipment_comp:get_item_in_slot('consumable')
       if consumable then

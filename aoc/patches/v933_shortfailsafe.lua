@@ -36,7 +36,7 @@ local V450_FILE = 'patches/v450_fix'
 function V933._shape(A, fn)
    local d = debug.getinfo(fn, 'S')
    local src = tostring(d.source):gsub('\\', '/')
-   if src:find(FILE, 1, true) and d.linedefined == 117 and d.lastlinedefined == 181 then return 'ace' end
+   if src:find(FILE, 1, true) and d.linedefined == 117 and (d.lastlinedefined == 181 or d.lastlinedefined == 179) then return 'ace' end   -- 179: ACE 0.9.6.23b
    if rawget(A, '_sperf_v450') == true and src:find(V450_FILE, 1, true) and d.linedefined == 121 and d.lastlinedefined == 150 then
       return 'v450'
    end

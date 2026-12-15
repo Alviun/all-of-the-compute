@@ -49,7 +49,7 @@ V1546._cell_active = false
 
 local RD_PATH = 'stonehearth.services.server.inventory.restock_director'
 local FILE = 'stonehearth_ace/services/server/inventory/restock_director.lua'
-V1546.PIN = { FILE, 706, 750, '74083676:1979' }
+V1546.PIN = { FILE, 706, 750, '74083676:1979' }; V1546.PIN_23B = { FILE, 723, 767, '1a1ea3af:1979' }  -- ACE 0.9.6.23b: same text
 
 -- whether a storage of the list can take one more item
 local function _any_room(list)
@@ -242,7 +242,7 @@ local function _pinned(fn, pin, body_hash)
    assert(type(fn) == 'function', '_eval_item_for_restocking missing')
    local d = debug.getinfo(fn, 'S')
    local src = tostring(d.source or ''):gsub('^[@=]', ''):gsub('\\', '/'):lower()
-   assert(src:sub(-#pin[1]) == pin[1] and d.linedefined == pin[2] and d.lastlinedefined == pin[3],
+   if d.linedefined ~= pin[2] and d.linedefined == V1546.PIN_23B[2] then pin = V1546.PIN_23B end; assert(src:sub(-#pin[1]) == pin[1] and d.linedefined == pin[2] and d.lastlinedefined == pin[3],
       '_eval_item_for_restocking drifted: ' .. src .. ':' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined))
    local h = body_hash(fn)
    assert(h == pin[4], '_eval_item_for_restocking body differs: ' .. tostring(h) .. ' pinned ' .. pin[4])

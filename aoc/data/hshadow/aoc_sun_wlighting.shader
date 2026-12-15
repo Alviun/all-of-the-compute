@@ -575,35 +575,82 @@ float aocSunWLitAny(vec3 pos, vec3 normal, vec3 toSun, vec4 win, vec4 rng, sampl
 // hidden behind a fringe or a hand from the camera's side: the shade ended on a level line across the face and grew
 // from the wrong end (Alviun 2026-12-13). What the camera does not see (off screen, or a part entered and left through
 // faces turned away from it) shades nothing here; the maps' reading still holds everything that is not the figure.
+// BEGIN aoc_sunw_contact (lifted whole into tools/tests/shadow_gpu/test_sun_contact.py)
+// Two steps 0.055 apart can still land on both sides of the window when the ray meets a surface at a grazing angle (a
+// wing's underside seen from below: -0.075 past the margin, then +0.244; the half step, +0.090, is never read), and
+// rows of the receiver stay lit: light dashes across its shade (Codex G-1466, Vyrael's Hornet Queen). The first such
+// jump is kept and, only when the march found nothing, the picture is read again inside it, towards the window's
+// middle, at most SUN_CONTACT_REFINE times, with the same window. A jump of SUN_CONTACT_JUMP or more is two surfaces.
 const int SUN_CONTACT_STEPS = 40;
 const float SUN_CONTACT_LEN = 2.2;
 const float SUN_CONTACT_NEAR = 0.16;
+const int SUN_CONTACT_REFINE = 2;
+const float SUN_CONTACT_JUMP = 0.8;
+// x: how far the point lies behind the picture's surface, y: the depth buffer's own error there (it grows with the
+// distance: the window starts past it), z: 1 while the point is in front of the camera and on screen, else 0
+vec3 aocSunContactRead(vec3 w, mat4 view)
+{
+  vec4 v = view * vec4(w, 1.0);
+  vec4 clip = camProjMat * v;
+  if (clip.w <= 0.0) {
+    return vec3(0.0);
+  }
+  vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
+  if (uv.x <= 0.0 || uv.y <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0) {
+    return vec3(0.0);
+  }
+  float sampleDepth = -v.z;
+  return vec3(sampleDepth - texture(depths, uv).r, 0.03 + 0.002 * sampleDepth, 1.0);
+}
 float aocSunContact(vec3 pos, vec3 normal, vec3 toSun)
 {
   mat4 view = inverse(camViewMatInv);
   vec3 p = pos + normal * 0.06;
   vec3 ray = normalize(toSun);
+  float prevGap = 0.0;
+  float jumpFrom = -1.0;
+  float gapLow = 0.0;
+  float gapHigh = 0.0;
   for (int i = 1; i <= SUN_CONTACT_STEPS; i++) {
-    vec3 w = p + ray * (SUN_CONTACT_LEN * float(i) / float(SUN_CONTACT_STEPS));
-    vec4 v = view * vec4(w, 1.0);
-    vec4 clip = camProjMat * v;
-    if (clip.w <= 0.0) {
+    vec3 r = aocSunContactRead(p + ray * (SUN_CONTACT_LEN * float(i) / float(SUN_CONTACT_STEPS)), view);
+    if (r.z == 0.0) {
       break;
     }
-    vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
-    if (uv.x <= 0.0 || uv.y <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0) {
-      break;
-    }
-    float sampleDepth = -v.z;
-    // (the depth buffer's own error grows with the distance: the window starts past it)
-    float near = 0.03 + 0.002 * sampleDepth;
-    float behind = sampleDepth - texture(depths, uv).r;
-    if (behind > near && behind < near + SUN_CONTACT_NEAR) {
+    if (r.x > r.y && r.x < r.y + SUN_CONTACT_NEAR) {
       return 0.0;
+    }
+    float gap = r.x - r.y;
+    if (jumpFrom < 0.0 && i > 1 && prevGap <= 0.0 && gap >= SUN_CONTACT_NEAR && gap - prevGap < SUN_CONTACT_JUMP) {
+      jumpFrom = float(i - 1);
+      gapLow = prevGap;
+      gapHigh = gap;
+    }
+    prevGap = gap;
+  }
+  if (jumpFrom >= 0.0) {
+    float lowAt = 0.0;
+    float highAt = 1.0;
+    for (int k = 0; k < SUN_CONTACT_REFINE; k++) {
+      float at = mix(lowAt, highAt, clamp((SUN_CONTACT_NEAR * 0.5 - gapLow) / (gapHigh - gapLow), 0.05, 0.95));
+      vec3 r = aocSunContactRead(p + ray * (SUN_CONTACT_LEN * (jumpFrom + at) / float(SUN_CONTACT_STEPS)), view);
+      if (r.z == 0.0) {
+        break;
+      }
+      if (r.x > r.y && r.x < r.y + SUN_CONTACT_NEAR) {
+        return 0.0;
+      }
+      if (r.x - r.y <= 0.0) {
+        lowAt = at;
+        gapLow = r.x - r.y;
+      } else {
+        highAt = at;
+        gapHigh = r.x - r.y;
+      }
     }
   }
   return 1.0;
 }
+// END aoc_sunw_contact
 void main(void)
 {
   vec4 normal = texture(normals, texCoords);

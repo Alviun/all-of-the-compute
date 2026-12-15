@@ -6,15 +6,37 @@ sampler2D lampSeg = sampler_state
   Address = Clamp;
 };
 
+sampler2D lampParams = sampler_state
+{
+  Filter = None;
+  Address = Clamp;
+};
+
 [[VS]]
 #version 410
 
 uniform mat4 projMat;
+uniform sampler2D lampParams;
+uniform vec4 aocLampOpt;
 in vec3 vertPos;
 
+// V-1595: the pass covers only the slot rows up to the last one that holds a light (a slot's reach, lampParams texel
+// slot w, > 0); the rows above keep what they held, and no lookup reads a slot without a light. The engine's quad is
+// one triangle over the unit square (Horde drawFSQuad), so scaling y by rows / 8 still covers every used row whole.
+// aocLampOpt.x > 0.5 (mods.aoc.v1595_fix=false): every row as before.
 void main(void)
 {
-  gl_Position = projMat * vec4(vertPos, 1.0);
+  vec3 p = vertPos;
+  if (aocLampOpt.x < 0.5) {
+    int rows = 0;
+    for (int s = 0; s < 64; s++) {
+      if (texelFetch(lampParams, ivec2(s, 0), 0).w > 0.0) {
+        rows = s / 8 + 1;
+      }
+    }
+    p.y *= float(rows) / 8.0;
+  }
+  gl_Position = projMat * vec4(p, 1.0);
 }
 
 

@@ -52,7 +52,7 @@ V1104._cell_active = false
 
 local CLASS = 'stonehearth.services.server.inventory.restock_director'
 local PINS = {
-   { 'stonehearth_ace/services/server/inventory/restock_director', 950, 970 },
+   { 'stonehearth_ace/services/server/inventory/restock_director', 950, 970 }, { 'stonehearth_ace/services/server/inventory/restock_director', 970, 990 },  -- 0.9.6.23b
    { 'stonehearth/services/server/inventory/restock_director', 614, 634 },
 }
 -- what the stock comparison amounts to: the constant's 20 read as milliseconds

@@ -1,9 +1,9 @@
 # All Of The Compute (AOC)
 
-**Current release build: 0.99.9 Pre-release**
+**Current release build: 1.0.0 Release Candidate 1**
 
 Performance, stability and quality-of-life fixes for Stonehearth and ACE, made by Alviun. Built and tested with
-Stonehearth release-949 and ACE 0.9.6.23. This is a pre-release: keep backups of important saves.
+Stonehearth release-949 and ACE 0.9.6.23. This is a release candidate: keep backups of important saves.
 
 ## What it does
 
@@ -60,7 +60,7 @@ AOC also corrects a few game data files directly (such as sound names in some ef
 animations) and uses its own copy of the loading page. These stay active while AOC is enabled.
 When another mod overrides the same file, mod load order decides which one is used.
 
-## Known pre-release limitations
+## Known limitations
 
 - A loading crash with Windows status `0xC0000374` has also occurred without AOC. Restart Stonehearth and try
   loading again. If it fails at the same point, keep the original save and report which save was affected.

@@ -72,7 +72,7 @@
       text.appendChild(title);
 
       var sub = document.createElement('div');
-      sub.textContent = 'AOC pre-release v' + MOD_VERSION;
+      sub.textContent = 'AOC release candidate v' + MOD_VERSION;
       sub.style.cssText = 'color: #f5dfae; font-size: 11px;' +
          'text-shadow: 0 1px 1px rgba(40, 15, 8, 0.85);';
       text.appendChild(sub);

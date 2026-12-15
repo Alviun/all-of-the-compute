@@ -8,10 +8,17 @@ local V1003 = require 'patches.v1003_hshadow'
 
 local V1003CallHandler = class()
 
-function V1003CallHandler:v1003_apply(session, response, on, shadows, quality, lamps, item_every, lamp_every, classic)
+-- `deferred`: only an explicit false is passed on (the Graphics page's fallback renderer chosen in this Apply, Codex
+-- G-1481); anything else leaves the renderer mode to the engine's own setting
+function V1003CallHandler:v1003_apply(session, response, on, shadows, quality, lamps, item_every, lamp_every, classic, deferred)
+   -- not `(deferred == false) and false or nil`: that is always nil (false or nil), Codex G-1488
+   local chosen = nil
+   if deferred == false then chosen = false end
    local ok, res = pcall(V1003.run, { on = on, shadows = shadows, quality = quality, lamps = lamps,
-                                      item_every = item_every, lamp_every = lamp_every, classic = classic })
-   response:resolve({ ok = ok, mode = ok and res or nil, err = (not ok) and tostring(res) or nil })
+                                      item_every = item_every, lamp_every = lamp_every, classic = classic,
+                                      deferred = chosen })
+   response:resolve({ ok = ok, mode = ok and res or nil, err = (not ok) and tostring(res) or nil,
+                      light_given_back = V1003.counters.light_given_back or 0 })
 end
 
 -- V-1425 (addendum on V-1003): whether AOC shadows can run, for the Graphics page. Read only: ACE present, the

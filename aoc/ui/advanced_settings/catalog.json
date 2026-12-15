@@ -15,17 +15,17 @@
   {
    "key": "craft",
    "name": "Crafting & jobs",
-   "count": 61
+   "count": 62
   },
   {
    "key": "farm",
    "name": "Farming, animals & nature",
-   "count": 71
+   "count": 72
   },
   {
    "key": "build",
    "name": "Building & construction",
-   "count": 105
+   "count": 107
   },
   {
    "key": "combat",
@@ -35,7 +35,7 @@
   {
    "key": "world",
    "name": "Water, weather & world",
-   "count": 74
+   "count": 76
   },
   {
    "key": "quest",
@@ -45,12 +45,12 @@
   {
    "key": "ui",
    "name": "Interface & visuals",
-   "count": 199
+   "count": 209
   },
   {
    "key": "ai",
    "name": "AI & task scheduling",
-   "count": 59
+   "count": 60
   },
   {
    "key": "core",
@@ -5256,7 +5256,23 @@
    "id": "V-1516",
    "group": "build",
    "name": "Clicked-away furniture lets the building finish",
-   "desc": "Cancel an unplaced furniture ghost to remove it from the building plan. The building can then finish without that piece, even if nobody knows how to craft it.",
+   "desc": "Cancel an unplaced furniture ghost to remove it from the building plan. The building can then finish without that piece, even if nobody knows how to craft it. With ACE, the building's own craft order for the piece drops it too, unless a crafter is already working on it.",
+   "default": true
+  },
+  {
+   "key": "v1604_fix",
+   "id": "V-1604",
+   "group": "build",
+   "name": "Loading a save from a game does not hang",
+   "desc": "Loading a save from inside a game could hang for minutes while the old world's buildings were torn down, each one putting its items back on the ground. Once the old world is shutting down they are now left where they are, since that world is going away.",
+   "default": true
+  },
+  {
+   "key": "v1606_fix",
+   "id": "V-1606",
+   "group": "build",
+   "name": "Demolishing does not freeze the game",
+   "desc": "Demolishing a building could freeze the game for minutes when one of its parts held another part: the game searched the whole world column for ground to put that part on. Such a part is now put back where it stood; the items you get back are dropped as before.",
    "default": true
   },
   {
@@ -5377,6 +5393,14 @@
    "group": "world",
    "name": "Water without channels",
    "desc": "When no body of water has a channel to another, the water simulation no longer sorts and searches every body of water each pulse. The water is the same.",
+   "default": true
+  },
+  {
+   "key": "v1601_fix",
+   "id": "V-1601",
+   "group": "world",
+   "name": "Waterfalls ordered without scratch lists",
+   "desc": "Where water runs over waterfalls, every water pulse built two scratch lists to order the waterfalls by distance, also when there were none. They are now ordered directly, in the same order. The water is the same.",
    "default": true
   },
   {
@@ -6630,7 +6654,7 @@
    "id": "V-1256",
    "group": "ui",
    "name": "Everything drawn once",
-   "desc": "With ACE and the HD renderer, draws objects once at full detail. Distant trees and buildings keep their full shape. In one 105-hearthling town a frame took 5.4 ms instead of 7.9 ms. Build mode uses the original rendering.",
+   "desc": "With ACE and the HD renderer, draws objects once at full detail. Distant trees and buildings keep their full shape. In one 105-hearthling town a frame took 5.4 ms instead of 7.9 ms. Build mode uses the original rendering. Turning it off takes effect within a few seconds, without a restart.",
    "default": true
   },
   {
@@ -6663,6 +6687,46 @@
    "group": "ui",
    "name": "Forges and hearths light their surroundings",
    "desc": "With AOC shadows on, a fire that burns inside its own fixture (a blacksmith's forge, a hearth) was shut in by that fixture's own shape and lit nothing around it. Its light now gets out past the fixture; what stands lower than the fire still casts its shadow. Off shuts the fire in again.",
+   "default": true
+  },
+  {
+   "key": "v1602_fix",
+   "id": "V-1602",
+   "group": "ui",
+   "name": "Notices make room for open windows",
+   "desc": "A notice (a new recipe, a visitor) could cover an open window such as the Citizens list's work boxes or the build menu's templates. While a notice covers an open window it now moves just below it, when there is room; it goes back once the window closes.",
+   "default": true
+  },
+  {
+   "key": "v1603_fix",
+   "id": "V-1603",
+   "group": "ui",
+   "name": "Citizens details follow a promotion",
+   "desc": "After a promotion the Citizens list's details kept the old job in their title (\"Apprentice Worker\" for a new farmer) until the list was opened again. They now read the citizen again when the job changes.",
+   "default": true
+  },
+  {
+   "key": "v1607_fix",
+   "id": "V-1607",
+   "group": "ui",
+   "name": "Long names fit the promotion certificate",
+   "desc": "A long name and title on the promotion certificate ran past the parchment's left edge and was cut on the right. A name that does not fit now shrinks until it fits on one line; short names look as before.",
+   "default": true
+  },
+  {
+   "key": "v1605_fix",
+   "id": "V-1605",
+   "group": "ui",
+   "name": "Slice hotkeys show the slice",
+   "desc": "The slice hotkeys ([ and ]) could cut the town away while the slice button and its panel still showed no slice, so the world seemed to vanish. They now turn the slice on through its button, so you see it and can turn it off.",
+   "default": true
+  },
+  {
+   "key": "v1595_fix",
+   "id": "V-1595",
+   "group": "ui",
+   "name": "Lamp shadows skip empty work",
+   "desc": "With AOC shadows on, the lamp shadow maps looked for items along every step around each light, also where the coarse item map shows there is none, and drew all of their rows also when only a few lights are in view. They now skip those steps and draw only the rows that hold a light. The shadows are the same.",
    "default": true
   },
   {
@@ -7330,6 +7394,14 @@
    "default": true
   },
   {
+   "key": "v1565_fix",
+   "id": "V-1565",
+   "group": "farm",
+   "name": "Pasture animals keep thinking when moved",
+   "desc": "Taking a pasture animal's collar off (moving it to another pasture, a pasture that goes away) could stop the animal's AI with an engine error when the removal reached it while it began to think. Its shepherd-following part is kept while it lives; without a collar it does nothing. Multiplayer keeps the game's behaviour.",
+   "default": true
+  },
+  {
    "key": "v1552_fix",
    "id": "V-1552",
    "group": "ai",
@@ -7466,11 +7538,27 @@
    "default": true
   },
   {
+   "key": "v585_fix",
+   "id": "V-585",
+   "group": "world",
+   "name": "New trees reach their size threshold",
+   "desc": "In a new world a tree got the next size up already half a unit before its threshold (an oak at 7.5 was medium, not small). A tree now passes a size threshold only when its value reaches it. Trees in existing saves are not changed. Multiplayer keeps the game's behaviour.",
+   "default": true
+  },
+  {
    "key": "v576_fix",
    "id": "V-576",
    "group": "ai",
    "name": "Conversation reactions play to the end",
    "desc": "Lets the final reaction in a conversation finish before the ending animation begins. A conversation may last a few seconds longer.",
+   "default": true
+  },
+  {
+   "key": "v1557_fix",
+   "id": "V-1557",
+   "group": "ai",
+   "name": "Crafting waits end cleanly",
+   "desc": "A crafting or ingredient order that ended while it waited for its task could hit a thread that no longer existed when the task ended later, a script error. The wait now keeps its own task and thread. Multiplayer keeps the game's behaviour.",
    "default": true
   },
   {
@@ -7546,6 +7634,14 @@
    "default": true
   },
   {
+   "key": "v1523_fix",
+   "id": "V-1523",
+   "group": "craft",
+   "name": "Spilled ingredients land within reach",
+   "desc": "With ACE, when a crafter was demoted or died, the ingredients it carried could be dropped where nobody can reach them, such as the top of a pillar. They now land where the town can fetch them. Multiplayer keeps ACE's behaviour.",
+   "default": true
+  },
+  {
    "key": "v884_fix",
    "id": "V-884",
    "group": "build",
@@ -7575,6 +7671,46 @@
    "group": "ui",
    "name": "Undead walk with their own animations",
    "desc": "Skeletons, zombies, giant zombies and corrupted hearthlings have their own walk and idle animations, but their animation files name them under a key the game never reads, so outside fights, patrols and carrying they ran and stood like hearthlings. With this on they walk and sway with their own animations. Fights, patrols, carrying and sitting look as before.",
+   "default": true
+  },
+  {
+   "key": "v1502_fix",
+   "id": "V-1502",
+   "group": "ui",
+   "name": "Multiplayer menu follows player swaps",
+   "desc": "When one player left and another joined in the same update, the multiplayer menu kept the old player next to the new one, counted the town as full and hid Invite until the next change. It now rebuilds its list when a listed player is gone; players who are offline stay listed.",
+   "default": true
+  },
+  {
+   "key": "v1473_fix",
+   "id": "V-1473",
+   "group": "ui",
+   "name": "Multiplayer: no animation nobody sees",
+   "desc": "Off by default until it has been tested with two players. On: in a multiplayer session, a figure that no connected player's camera sees is not animated, as in single player; until every player has reported a camera (just after a join) everything is animated.",
+   "default": false
+  },
+  {
+   "key": "xray_fallback",
+   "id": "V-410",
+   "group": "ui",
+   "name": "X-ray keeps roof-only buildings",
+   "desc": "Off by default, still being worked on: in x-ray view a building made only of roof pieces (stepped roofs down to the ground, a pavilion) vanishes completely, because x-ray hides every roof. On, a building without any wall keeps its roof in x-ray once the game can tell which building every wall belongs to; until then every roof is hidden as before.",
+   "default": false
+  },
+  {
+   "key": "v1562_fix",
+   "id": "V-1562",
+   "group": "ui",
+   "name": "No error from zone portraits",
+   "desc": "Asking for a portrait of a stockpile or a pasture (some interface mods do) raised an engine error, because such a zone has nothing to draw. Its portrait is now left empty.",
+   "default": true
+  },
+  {
+   "key": "v1600_fix",
+   "id": "V-1600",
+   "group": "ui",
+   "name": "Lighter cursor hover",
+   "desc": "Every frame the cursor hover checked which of the things under the mouse is terrain and then never used the answer. That check is skipped; the hover, highlight and terrain coordinates are the same.",
    "default": true
   },
   {

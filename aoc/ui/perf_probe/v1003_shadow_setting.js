@@ -232,6 +232,18 @@
             var self = this;
             var box = self.$('#aocShadowsCheckbox');
             if (!box || !box.length) { return; }
+            // Codex G-1481: the fallback renderer chosen in this Apply. AOC had switched the game's Light stage off for
+            // its own light; the forward pipeline needs it back, even though the shadow box is now disabled (the world
+            // was black). The client is told the mode explicitly, since the saved setting can still read HD here.
+            var fallback = false;
+            try { fallback = self.$('#opt_disableDeferredRenderer').is(':checked'); } catch (ef) { fallback = false; }
+            if (fallback) {
+               radiant.call('aoc:v1003_apply', false, false, 0, null, null, null, null, false).done(function (res) {
+                  jslog(TAG + ' fallback renderer: the game\'s light given back: ' + JSON.stringify(res));
+               }).fail(function (e) {
+                  jslog(TAG + ' fallback renderer: give-back call failed: ' + JSON.stringify(e));
+               });
+            }
             // V-1425: a window that cannot use AOC shadows keeps the saved choice and writes nothing of AOC's
             if (box.prop('disabled')) { return; }
             var on = box.is(':checked');

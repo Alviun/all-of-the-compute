@@ -121,7 +121,7 @@ local function _install()
    local old = FT._update_water_region
    assert(type(old) == 'function', '_update_water_region missing')
    local d = debug.getinfo(old, 'S')
-   assert(d.short_src:find('fish_trap_component', 1, true) and d.linedefined == 405 and d.lastlinedefined == 426,
+   assert(d.short_src:find('fish_trap_component', 1, true) and ((d.linedefined == 405 and d.lastlinedefined == 426) or (d.linedefined == 408 and d.lastlinedefined == 429)),
       '_update_water_region is not the ACE body: ' .. tostring(d.short_src) .. ':' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined))
    local water_lib = require 'stonehearth_ace.lib.water.water_lib'
    assert(type(water_lib) == 'table', 'water_lib missing')

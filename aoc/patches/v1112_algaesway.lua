@@ -64,6 +64,7 @@ local _still = false    -- still mode: every alga held, whatever the camera
 local _cand = {}        -- entity id -> { e, el, id, x, y, z, held, name, start, skip }
 local _verdict = {}     -- uri -> true/false, effect name -> true/false
 local _cam = nil        -- { x, y, z, fx, fy, fz, at }
+local _cams = {}        -- player id -> that player's last report (V-1473)
 local _wants = {}       -- name -> fn: other modules that read the camera (V-1116) and want its reports to go on
 local _reports = {}     -- name -> fn: called after every camera report (V-1119 judges at once)
 local _judged = nil     -- the camera of the last judging
@@ -430,7 +431,7 @@ end
 -- the client's report (call_handlers/v1112_call_handler.lua); the reply says whether reports are wanted often
 -- lx, ly, lz (the camera's left vector) and tx, ty (the tangents of half its horizontal and vertical field of view)
 -- are optional: with them the report carries the frustum (V-1119 reads it), without them only place and direction.
-function V.on_camera(x, y, z, fx, fy, fz, lx, ly, lz, tx, ty)
+function V.on_camera(x, y, z, fx, fy, fz, lx, ly, lz, tx, ty, player_id)
    if type(x) ~= 'number' or type(y) ~= 'number' or type(z) ~= 'number' then return 0 end
    fx, fy, fz = tonumber(fx) or 0, tonumber(fy) or -1, tonumber(fz) or 0
    local len = math.sqrt(fx * fx + fy * fy + fz * fz)
@@ -438,6 +439,7 @@ function V.on_camera(x, y, z, fx, fy, fz, lx, ly, lz, tx, ty)
    local cam = { x = x, y = y, z = z, fx = fx / len, fy = fy / len, fz = fz / len, at = V._deps.realtime() }
    V._frustum(cam, tonumber(lx), tonumber(ly), tonumber(lz), tonumber(tx), tonumber(ty))
    _cam = cam
+   _cams[type(player_id) == 'string' and player_id or '?'] = cam
    _c.cam_reports = _c.cam_reports + 1
    for _, fn in pairs(_reports) do pcall(fn) end
    if _on and _engaged and not _still then return 1 end
@@ -451,6 +453,8 @@ end
 -- the last camera report (nil before the first), a module that wants the reports to keep coming, and a module that
 -- wants to hear of every report
 function V.camera() return _cam end
+-- the last report of each player (V-1473: a figure is held in a multiplayer session only when no player sees it)
+function V.cameras() return _cams end
 function V.want_camera(name, fn) _wants[name] = fn end
 function V.on_report(name, fn) _reports[name] = fn end
 
@@ -507,6 +511,7 @@ function V._reset()
    _still = false
    _wants = {}
    _reports = {}
+   _cams = {}
    for k in pairs(_c) do _c[k] = 0 end
 end
 

@@ -79,13 +79,13 @@ local function _install()
    local o_set = rawget(FT, 'set_water_entity')
    assert(type(o_set) == 'function', 'set_water_entity missing')
    local d = debug.getinfo(o_set, 'S')
-   assert(d.short_src:find('fish_trap_component', 1, true) and d.linedefined == 370 and d.lastlinedefined == 399,
+   assert(d.short_src:find('fish_trap_component', 1, true) and ((d.linedefined == 370 and d.lastlinedefined == 399) or (d.linedefined == 373 and d.lastlinedefined == 402)),
       'set_water_entity is not the ACE body: ' .. tostring(d.short_src) .. ':' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined))
    local dkey = type(rawget(FT, '__user_destroy')) == 'function' and '__user_destroy' or 'destroy'
    local o_destroy = rawget(FT, dkey)
    assert(type(o_destroy) == 'function', 'destroy missing')
    local dd = debug.getinfo(o_destroy, 'S')
-   assert(dd.short_src:find('fish_trap_component', 1, true) and dd.linedefined == 91 and dd.lastlinedefined == 104,
+   assert(dd.short_src:find('fish_trap_component', 1, true) and ((dd.linedefined == 91 and dd.lastlinedefined == 104) or (dd.linedefined == 94 and dd.lastlinedefined == 107)),
       'destroy is not the ACE body: ' .. tostring(dd.short_src) .. ':' .. tostring(dd.linedefined) .. '-' .. tostring(dd.lastlinedefined))
    FT._aoc_v732 = true
 

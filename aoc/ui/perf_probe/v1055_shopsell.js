@@ -50,6 +50,9 @@
    // stonehearth_ace shop_bulletin_dialog.js :498-521 and :452-469
    var PIN_UPDATE = 'd8fdf53d/909';
    var PIN_DOSELL = 'cacea1d2/552';
+   // ACE 0.9.6.23b reads div.cost itself and updates the sell buttons after a sale, but no longer after reading the
+   // shopkeeper's gold (:69 commented out): the right-click refusal and the gold observer still matter there
+   var PIN_UPDATE_23B = '5d4c1c99/910', PIN_DOSELL_23B = '5477d7e5/601';
    api.pins = { update: PIN_UPDATE, dosell: PIN_DOSELL };
    api.signatureOf = signatureOf;
 
@@ -105,9 +108,9 @@
    function install() {
       var W = App.StonehearthShopBulletinDialog;
       var sigU = signatureOf(W.proto()._updateSellButtons);
-      if (sigU !== PIN_UPDATE) { return skip('_updateSellButtons is not the pinned ACE body (' + sigU + ', pinned ' + PIN_UPDATE + ')', 'drift'); }
+      if (sigU !== PIN_UPDATE && sigU !== PIN_UPDATE_23B) { return skip('_updateSellButtons is not the pinned ACE body (' + sigU + ', pinned ' + PIN_UPDATE + ')', 'drift'); }
       var sigD = signatureOf(W.proto()._doSell);
-      var withSell = (sigD === PIN_DOSELL);
+      var withSell = (sigD === PIN_DOSELL || sigD === PIN_DOSELL_23B);
       var props = { _updateSellButtons: UPDATE, _aocV1055Gold: Ember.observer('model.data.shop.shopkeeper_gold', GOLD) };
       if (withSell) { props._doSell = DOSELL; }
       try {

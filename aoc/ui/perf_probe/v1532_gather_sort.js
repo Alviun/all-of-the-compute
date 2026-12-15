@@ -27,6 +27,7 @@
    function awaitV892(tries) {
       var v = window._aocV892;
       var st = v && v.counters && v.counters.install_state;
+      if (st === 'installed' && v.ace_gather === true) { skip('ACE 0.9.6.23b sorts the gather column by the gather refs itself; V-892\'s copy follows it'); return; }
       if (st === 'installed' && typeof v.replica === 'function') {
          api.on = true;
          counters.install_state = 'installed';

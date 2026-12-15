@@ -12,6 +12,12 @@
      forward and reverse link indexes are both empty at the pulse, the level sort and the per-body link search are
      skipped (with no link they transfer nothing). Every method on that path must still be the pinned one, every body
      must hold its water component with a readable level; anything else runs stock.
+     Addendum CR-921 (Codex G-1467 #1; control bit mods.aoc.v1332_sparse=false): when some links exist (a save where
+     only a few bodies are linked: West Reed, 2 of 18), the pulse runs stock's three steps with _process_links
+     (hydrology_service.lua 335-383) replicated, and a body is skipped when, at its own turn, neither index has its
+     key: stock would build two empty lists, move no water and call fill_links and remove_empty_waterfalls with empty
+     lists (no-ops in the game's and ACE's bodies). The indexes are read per body, not at the pulse start, so a link
+     made during the pulse is seen.
 ]]
 local MPGate = require 'lib.mp_gate'
 local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1331'))
@@ -20,11 +26,13 @@ local V = {}
 local _installed = false
 local _c = { tp_updates = 0, tp_alarms = 0, tp_kept = 0, tp_ended = 0, tp_stale = 0,
              water_pulses = 0, water_skipped = 0, bodies_skipped = 0, water_linked = 0, water_other = 0,
+             sparse_pulses = 0, sparse_bodies_skipped = 0, sparse_bodies_run = 0,
              delivered_v1331 = 0, delivered_v1332 = 0 }
 V.counters = _c
 V._cell_active = false
 V.on = {}
 V.orig = {}
+V.sparse = false
 
 local function _receipt(key, msg)
    if V._cell_active or _c['delivered_' .. key] ~= 0 then return end
@@ -127,6 +135,60 @@ local function _skip1332(self)
    return n
 end
 
+-- V-1332 addendum: hydrology_service.lua 335-383 with one difference, a body without a link key in either index at its
+-- turn is skipped (stock builds two empty lists and moves nothing for it)
+local function _process_links_sparse(self, water_bodies)
+   local channel_manager = self._sv._channel_manager
+   local water_to_add = {}
+
+   for _, entity in ipairs(water_bodies) do
+      local key = channel_manager:_get_link_key(entity)
+      local fwd, rev = channel_manager._sv._links, channel_manager._reverse_links
+      if fwd[key] == nil and rev[key] == nil then
+         _c.sparse_bodies_skipped = _c.sparse_bodies_skipped + 1
+      else
+         _c.sparse_bodies_run = _c.sparse_bodies_run + 1
+         local inbound_links = self:_get_links_to(entity)
+         local outbound_links = self:_get_links_from(entity)
+         local inbound_volume = self:_get_total_link_volume(inbound_links)
+         local outbound_volume = self:_get_total_link_capacity(outbound_links)
+         local water_component = entity:get_component('stonehearth:water')
+         local outbound_utilization = 1.0 -- fraction of the outgoing capacity to utilize
+         local net_volume = inbound_volume - outbound_volume
+
+         if net_volume < 0 then
+            local outbound_residual = water_component:remove_water(-net_volume, true)
+            if outbound_volume > 0 then
+               outbound_utilization = (outbound_volume - outbound_residual) / outbound_volume
+            else
+               outbound_utilization = 0
+            end
+         elseif net_volume > 0 then
+            local add_location = channel_manager:get_add_location(entity, inbound_links)
+            local entity_id = entity:get_id()
+
+            water_to_add[entity_id] = {
+               volume = net_volume,
+               add_location = add_location
+            }
+         end
+
+         if outbound_utilization > 0 then
+            channel_manager:fill_links(outbound_links, outbound_utilization)
+         end
+
+         channel_manager:remove_empty_waterfalls(outbound_links)
+
+         for _, link in pairs(inbound_links) do
+            channel_manager:clear_link_volume(link)
+         end
+      end
+   end
+
+   return water_to_add
+end
+V._process_links_sparse = _process_links_sparse
+
 local function W1332(orig)
    return function(self, ...)
       if MPGate.latched_for('v1332_fix') then return orig(self, ...) end
@@ -139,7 +201,19 @@ local function W1332(orig)
          if n > 0 then _receipt('v1332', 'a hydrology pulse with no channel links skipped the level sort and link search') end
          return
       end
-      if ok and why == 'linked' then _c.water_linked = _c.water_linked + 1 else _c.water_other = _c.water_other + 1 end
+      if ok and why == 'linked' then
+         _c.water_linked = _c.water_linked + 1
+         if V.sparse then
+            -- hydrology_service.lua 329-333 with the sparse link step
+            _c.sparse_pulses = _c.sparse_pulses + 1
+            local water_bodies = self:_get_water_bodies_descending()
+            local water_to_add = _process_links_sparse(self, water_bodies)
+            self:_transfer_water(water_bodies, water_to_add)
+            return
+         end
+      else
+         _c.water_other = _c.water_other + 1
+      end
       return orig(self, ...)
    end
 end
@@ -249,6 +323,12 @@ function V.install(ctx)
             log:always('PATCH %s SKIPPED err=%s', k, tostring(err))
          end
       end
+   end
+   -- V-1332 addendum (CR-921): the sparse link step, a diagnosis bit under v1332_fix
+   V.sparse = V.on.v1332_fix == true and radiant.util.get_config('v1332_sparse', true) ~= false
+   if V.on.v1332_fix then
+      log:always('PATCH v1332_sparse %s', V.sparse and 'INSTALLED (with some links, a body without a link at its turn is skipped)'
+         or 'SKIPPED (control bit mods.aoc.v1332_sparse=false: a linked pulse runs stock)')
    end
    pcall(function() require('lib.perf_counters').register('v1331', _c) end)
 end

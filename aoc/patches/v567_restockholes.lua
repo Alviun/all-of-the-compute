@@ -55,6 +55,7 @@ V567.counters = _c
 V567._cell_active = false
 V567._v779 = false   -- set at install from mods.aoc.v779_fix
 V567._v783s = false  -- set at install from mods.aoc.v783_search_fix (default on since 0.95)
+V567._ace23b = false -- set at install: ACE 0.9.6.23b's _generate_next_errand (the shared filter and a priority callback)
 V567.orig = nil
 V567._on_minted = nil   -- V-832: (closure, director, storage priority, storage filter function)
 V567._resolver = _resolver
@@ -63,9 +64,9 @@ V567._minted = MINTED
 local RD_FILE = 'services/server/inventory/restock_director.lua'
 local NIS_FILE = 'services/server/inventory/nearby_item_search.lua'
 local PINS = {
-   generate_next_errand = { RD_FILE, 753, 867, '5b025a1a:5341' },
-   add_result = { NIS_FILE, 94, 112, '2a1821a8:944' },
-   done_searching = { NIS_FILE, 114, 132, '5a9d2490:821' },
+   generate_next_errand = { RD_FILE, 753, 867, '5b025a1a:5341' }, generate_next_errand_23b = { RD_FILE, 770, 887, '87fa4443:5421' },
+   add_result = { NIS_FILE, 94, 112, '2a1821a8:944' }, add_result_23b = { NIS_FILE, 101, 120, 'e991f7d5:1040' },
+   done_searching = { NIS_FILE, 114, 132, '5a9d2490:821' }, done_searching_23b = { NIS_FILE, 122, 140, '2a39e318:821' },
 }
 V567.PINS = PINS
 
@@ -321,6 +322,178 @@ function V567._fixed(self)
    self._active_nearby_item_search = search
 end
 
+-- ACE 0.9.6.23b restock_director.lua:770-887. ACE hands the search the shared filter and a separate priority callback
+-- (no closure per errand, so nothing is minted for V-417/V-832), releases an unpublished attempt's target itself
+-- (:877-879) and clears a search that finished inside its constructor (:883-886). Changes: the dense survivor list;
+-- V-779 keeps its ownership check and failed-item retry in place of :877-879; V-783 leaves the coverage the callback
+-- settled alone after a search that finished inside the constructor (:884 clears it even when an errand was published).
+-- With either switch off, or MP inside the callback, ACE's own lines run.
+function V567._fixed_23b(self)
+   if not next(self._storages_by_filter) then
+      return  -- We have nowhere to restock things to.
+   end
+   if self._active_nearby_item_search then
+      return  -- We'll recurse later once we're done.
+   end
+   -- Check size.
+   local num_errands = 0
+   local max_errands = self:_get_max_errands()
+   for _ in pairs(self._errands) do
+      num_errands = num_errands + 1
+      if num_errands >= max_errands then
+         return
+      end
+   end
+
+   -- Select a valid item.
+   local target_item, best_storage, filter_fn = self:_get_next_restockable_item()
+   if not target_item then
+      -- After a delay, requeue failed items.
+      if next(self._failed_items) then
+         self:_request_process_failed_items()
+      end
+      return
+   end
+
+   -- Find nearby items that we can opportunistically include.
+   local search_src_entity
+   if get_world_location(target_item) then
+      search_src_entity = target_item
+   else
+      search_src_entity = self._inventory:container_for(target_item)
+   end
+
+   local best_storage_component = best_storage:get('stonehearth:storage')
+   local storage_priority = best_storage_component:get_input_bin_priority()
+   local is_higher_priority_fn = function(item)
+      return self:_is_higher_priority_for_item(item, search_src_entity, storage_priority)
+   end
+
+   local prioritize_high_quality = best_storage_component:get_prioritize_restocking_high_quality()
+   local rating_fn = function(item)
+      local item_quality = get_item_quality(item)
+      if prioritize_high_quality then
+         return item_quality - 1
+      elseif item_quality == stonehearth.constants.item_quality.NORMAL then
+         return 1
+      else
+         return 0
+      end
+   end
+
+   local in_cell = V567._cell_active
+   local errand_id = self._current_errand_id
+   local target_item_id = target_item:get_id()
+   local covered = self._covered_items   -- V-779: the table this attempt's entry lives in
+   self._covered_items[target_item_id] = errand_id  -- Need to do this before the search so we don't choose this as an extra item.
+   local storage_space_lease = best_storage:get_component('stonehearth:storage'):reserve_space(nil, 'restock errand')  -- Get an initial lease for one item.
+   _c.searches = _c.searches + 1
+   local completed = false
+   local search = NearbyItemSearch(self._player_id, search_src_entity, filter_fn, self._is_restockable_predicate, self._covered_items, MAX_EXTRA_ITEMS, function(extra_items)
+         completed = true
+         local use_stock = MPGate.latched()   -- chosen once, before the first side effect
+         local hidden = 0
+         local unpublished = nil   -- V-779: why no errand was published
+         local item_location = get_world_location(search_src_entity)
+         if item_location and get_world_location(best_storage) then  -- The target item may have gotten moved/destroyed while we were searching.
+            -- Replace the initial lease with one that also includes the extra items, if possible.
+            storage_space_lease:destroy()
+            local best_storage_component = best_storage:get_component('stonehearth:storage')
+            if best_storage_component then  -- storage might be destroyed while searching for nearby items
+               if use_stock then
+                  _c.stock_trim = _c.stock_trim + 1
+                  -- trim down the extra items to only those that are still valid and not already covered by another errand
+                  for i, extra_item in ipairs(extra_items) do
+                     if extra_item and extra_item:is_valid() then
+                        if self._covered_items[extra_item:get_id()] then
+                           extra_items[i] = nil
+                        end
+                     else
+                        extra_items[i] = nil
+                     end
+                  end
+               else
+                  _c.dense = _c.dense + 1
+                  local survivors, leading, hole = {}, 0, false
+                  for _, extra_item in ipairs(extra_items) do
+                     if extra_item and extra_item:is_valid() and not self._covered_items[extra_item:get_id()] then
+                        survivors[#survivors + 1] = extra_item
+                        if not hole then
+                           leading = leading + 1
+                        end
+                     else
+                        hole = true
+                     end
+                  end
+                  hidden = #survivors - leading
+                  extra_items = survivors
+               end
+
+               storage_space_lease = best_storage_component:reserve_space(nil, 'restock errand', 1 + radiant.size(extra_items))
+               if storage_space_lease then
+                  -- Create the errand.
+                  self._errands[errand_id] = {
+                     id = errand_id,
+                     filter_fn = filter_fn,
+                     filter_key = self._storage_filters[best_storage:get_id()],
+                     main_item = target_item,
+                     item_location = item_location,
+                     extra_items = extra_items,
+                     storage = best_storage,
+                     storage_space_lease = storage_space_lease,
+                  }
+
+                  for _, extra_item in ipairs(extra_items) do
+                     self._covered_items[extra_item:get_id()] = errand_id
+                  end
+
+                  self._errands[errand_id].score = self:_rate_errand(self._errands[errand_id])
+                  self._current_errand_id = (self._current_errand_id + 1) % 999999  -- avoid the (unlikely) float mantissa limit.
+
+                  radiant.events.trigger_async(self, 'stonehearth:restock:errand_available', errand_id)
+                  _c.published = _c.published + 1
+                  _c.extras = _c.extras + #extra_items
+                  if hidden > 0 then
+                     _revealed(self, errand_id, hidden, #extra_items, in_cell)
+                  end
+               else
+                  unpublished = 'reserve_space nil'
+               end
+            else
+               unpublished = 'storage component gone'
+            end
+         else
+            storage_space_lease:destroy()
+            rd_log:debug('Item/storage %s or destination storage %s not in world, marking %s as failed', search_src_entity, best_storage, target_item)
+            self._failed_items[target_item_id] = target_item
+            unpublished = 'source or storage out of the world'
+         end
+
+         if use_stock or not V567._v779 then
+            if not self._errands[errand_id] then   -- ACE :877-879
+               self._covered_items[target_item_id] = nil
+            end
+         elseif unpublished then
+            _release_orphan(self, covered, target_item, target_item_id, errand_id, unpublished, in_cell)
+         end
+         self._active_nearby_item_search = nil
+         self:_mark_ready_to_generate_new_errands()
+      end, rating_fn, is_higher_priority_fn)
+   if completed then
+      _c.sync_done = _c.sync_done + 1
+      if V567._v783s and not MPGate.latched() then
+         -- the callback settled this attempt's coverage; the slot is already clear
+         if in_cell then _c.cell_unstuck = _c.cell_unstuck + 1 else _c.unstuck = _c.unstuck + 1 end
+         return
+      end
+   end
+   self._active_nearby_item_search = search
+   if not self._active_nearby_item_search._done_cb then   -- ACE :883-886
+      self._covered_items[target_item_id] = nil
+      self._active_nearby_item_search = nil
+   end
+end
+
 function V567._wrap(RD)
    local old = rawget(RD, '_generate_next_errand')
    V567.orig = old
@@ -331,7 +504,7 @@ function V567._wrap(RD)
          return old(self)
       end
       _c.generated = _c.generated + 1
-      return V567._fixed(self)
+      return (V567._ace23b and V567._fixed_23b or V567._fixed)(self)
    end
 end
 
@@ -340,9 +513,12 @@ local function _install()
    local NIS = radiant.mods.require('stonehearth.services.server.inventory.nearby_item_search')
    assert(type(RD) == 'table' and type(NIS) == 'table', 'RestockDirector or NearbyItemSearch missing')
    assert(rawget(RD, '_aoc_v567') == nil, 'already patched')
-   _pin(rawget(RD, '_generate_next_errand'), 'generate_next_errand')
-   _pin(NIS._add_result, 'add_result')
-   _pin(NIS._done_searching, 'done_searching')
+   -- ACE 0.9.6.23b's body runs _fixed_23b over its own search pins; any other body must be the 0.9.6.22b-0.9.6.23 one
+   V567._ace23b = V567.body_hash(rawget(RD, '_generate_next_errand')) == PINS.generate_next_errand_23b[4]
+   local sfx = V567._ace23b and '_23b' or ''
+   _pin(rawget(RD, '_generate_next_errand'), 'generate_next_errand' .. sfx)
+   _pin(NIS._add_result, 'add_result' .. sfx)
+   _pin(NIS._done_searching, 'done_searching' .. sfx)
    local rdc = stonehearth.constants and stonehearth.constants.inventory and stonehearth.constants.inventory.restock_director
    local max_extra = rdc and rdc.MAX_EXTRA_ITEMS
    assert(type(max_extra) == 'number', 'MAX_EXTRA_ITEMS missing')

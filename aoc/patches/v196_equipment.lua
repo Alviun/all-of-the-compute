@@ -54,14 +54,14 @@ local function _install()
    assert(rawget(EC, '_sperf_v196') == nil, 'equipment already patched')
 
    local guards = {
-      { CS.get_appliable_buffs, 'ace_combat_service', 585, 610, 'get_appliable_buffs' },
+      { CS.get_appliable_buffs, 'ace_combat_service', 585, 610, 'get_appliable_buffs', 595, 620 },  -- 595-620: ACE 0.9.6.23b, same text
       { CS.get_inflictable_debuffs, 'combat_service', 394, 418, 'get_inflictable_debuffs' },
       { CS.calculate_total_armor, 'combat_service', 261, 287, 'calculate_total_armor' },
    }
    for _, g in ipairs(guards) do
       local d = debug.getinfo(g[1], 'S')
       assert(d.short_src:find(g[2], 1, true)
-         and d.linedefined == g[3] and d.lastlinedefined == g[4],
+         and ((d.linedefined == g[3] and d.lastlinedefined == g[4]) or (d.linedefined == g[6] and d.lastlinedefined == g[7])),
          g[5] .. ' moved/wrapped: ' .. tostring(d.short_src)
          .. '@' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined))
    end

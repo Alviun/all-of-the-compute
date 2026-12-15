@@ -42,7 +42,7 @@ V1108.MAX_AGE_S = 7200   -- any claim: at most two game hours (a stop that never
 V1108.MAX_SKIP = 64
 V1108.MAX_RESTARTS = 3   -- started runs that may get the carried fixture first again without a change of state
 local FILE = 'stonehearth_ace/ai/actions/build_item_type_on_structure'
-local SPANS = { start = { 239, 242 }, stop = { 222, 237 } }
+local SPANS = { start = { 239, 242, 237, 240 }, stop = { 222, 237, 220, 235 } }   -- 3/4: ACE 0.9.6.23b, same text
 
 local _claim = {}   -- builder id -> { key, at, running, entity, held_at, item_id }
 V1108._claim = _claim
@@ -263,7 +263,7 @@ end
 local function _span_ok(fn, span)
    local d = debug.getinfo(fn, 'S')
    local src = tostring(d.source):gsub('\\', '/')
-   if src:find(FILE, 1, true) and d.linedefined == span[1] and d.lastlinedefined == span[2] then return true end
+   if src:find(FILE, 1, true) and ((d.linedefined == span[1] and d.lastlinedefined == span[2]) or (d.linedefined == span[3] and d.lastlinedefined == span[4])) then return true end
    return false, src .. ':' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined)
 end
 

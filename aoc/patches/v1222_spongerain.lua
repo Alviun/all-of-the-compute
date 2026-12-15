@@ -26,7 +26,7 @@ local SPONGE = 'stonehearth_ace.components.water_tools.water_sponge_component'
 local EVAP_SRC = 'stonehearth_ace/monkey_patches/ace_water_component.lua'
 V.PINS_EVAPORATE = {
    -- ACE 0.9.6.22 (`return 0` in rain); V-1097 pins the wrapper below by its lines (v1097_world.lua PIN_V1222)
-   steam = { EVAP_SRC, 329, 343, 'be1c5512:566' },
+   steam = { EVAP_SRC, 329, 343, 'be1c5512:566' }, steam_23b = { EVAP_SRC, 329, 343, 'fa4f7ffb:521' },  -- 23b: weather:is_rain(), nil-safe; still 0 in rain
 }
 V.PIN_SPONGE = { 'stonehearth_ace/components/water_tools/water_sponge_component.lua', 508, 517, '81374523:616' }
 
