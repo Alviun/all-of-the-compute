@@ -40,6 +40,10 @@
    view: lingering heal beams, several at once, until a save and load. Particle, light and sound effects therefore stay
    in the list as the game keeps them; only animations make the client pose the figure (R-776).
 
+   V-1545 is WITHDRAWN (0.99.9 hotfix, 2026-12-15; V.interp is always false, the code below stays unreached): when a
+   held figure's interpolation was switched on again, the client went back to interpolating between the positions it
+   had kept from before the hold, so a figure that stood still was drawn at its old place until it moved (a hearthling
+   resting by the fire drawn in a field, animals in the air; Temp Ainz). What it did:
    V-1545 (its own kill switch v1545_fix, default on): every figure has mob.interpolate_movement (stonehearth/mixins/
    mob/mob.json), so each client moves it between the server's positions in every frame and recomputes the draw entries
    of every moved model part, seen or not (Ottoman: about 5 % of the client's main thread with nothing in view). While
@@ -75,7 +79,7 @@ V.counters = _c
 V._cell_active = false
 V.defer = true   -- CR-903 (Codex G-1442 #1); v1119_defer=false (diagnosis): a held figure's new effect is made and taken out
 V.near = true    -- Codex G-1449 #1; v1119_near=false (diagnosis): the near rule as V-1112 has it
-V.interp = true  -- V-1545; v1545_fix=false: a held figure keeps its client interpolation
+V.interp = false  -- V-1545 withdrawn (0.99.9 hotfix): a held figure always keeps its client interpolation
 V.NEAR_HOLD = 20
 V.NEAR_WAKE = 14
 V.NEAR_STILL_S = 2
@@ -586,7 +590,7 @@ function V.install(ctx)
    radiant.events.listen(radiant, 'radiant:save', function() pcall(V.on_save) end)
    radiant.events.listen(radiant, 'radiant:game_loaded', function() pcall(V.on_game_loaded) end)
    V._deps.interval('aoc v1119 poll', V.POLL_MS, function() pcall(V.poll) end)
-   V.interp = radiant.util.get_config('v1545_fix', true) ~= false
+   V.interp = false   -- V-1545 withdrawn (0.99.9 hotfix)
    pcall(function() V.set(not (MPGate.latched() or V._deps.is_mp()), not LoadPhase.fired()) end)
    pcall(function() require('lib.perf_counters').register('v1119', _c) end)
    log:always('PATCH v1119_fix INSTALLED (figures outside the view keep their effects out of the list the clients animate; candidates=%d)', _c.candidates)
@@ -596,8 +600,7 @@ function V.install(ctx)
    V.near = radiant.util.get_config('v1119_near', true) ~= false
    log:always('PATCH v1119_near %s', V.near and 'INSTALLED (with the camera still, a figure near it but well outside the view is held too)'
       or 'SKIPPED (diagnosis bit mods.aoc.v1119_near=false: everything within 48 blocks of the camera is shown)')
-   log:always('PATCH v1545_fix %s', V.interp and 'INSTALLED (a figure held out of view is not interpolated between the server\'s positions on the clients)'
-      or 'SKIPPED (kill switch mods.aoc.v1545_fix=false)')
+   log:always('PATCH v1545_fix SKIPPED (withdrawn in the 0.99.9 hotfix: a figure that came back into view was drawn at its old place)')
 end
 
 return V

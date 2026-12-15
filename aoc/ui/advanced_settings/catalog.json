@@ -45,7 +45,7 @@
   {
    "key": "ui",
    "name": "Interface & visuals",
-   "count": 200
+   "count": 199
   },
   {
    "key": "ai",
@@ -2328,14 +2328,6 @@
    "group": "ui",
    "name": "Figures out of view are not animated",
    "desc": "The game animates every hearthling, animal and monster on every frame, whether you can see it or not. Figures well outside the picture are now left unanimated: they keep working, walking and fighting exactly as before, and their animation is back before they come into view. A figure close to the camera is always animated. Singleplayer only.",
-   "default": true
-  },
-  {
-   "key": "v1545_fix",
-   "id": "V-1545",
-   "group": "ui",
-   "name": "Figures out of view are not smoothed",
-   "desc": "The game moves every walking figure smoothly between the server's positions in every frame and redraws its model parts, also where the camera does not look. A figure held out of view by \"Figures out of view are not animated\" is now not smoothed either; it is smoothed again before it comes into view.",
    "default": true
   },
   {
