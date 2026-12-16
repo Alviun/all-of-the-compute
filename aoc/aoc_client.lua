@@ -140,7 +140,7 @@ aoc = {
    _ui_watch = { game_joined = false, ui_ready = false },
 }
 
-log:always('All Of The Compute (AOC) v%s (client) loading -- built and tested with ACE 0.9.6.23', MOD_VERSION)
+log:always('All Of The Compute (AOC) v%s (client) loading -- built and tested with ACE 0.9.6.23b', MOD_VERSION)
 
 -- V-429: the client's own pre-log require window, reported under its
 -- own tag so it is never folded into the server's.

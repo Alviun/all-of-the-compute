@@ -54,6 +54,12 @@
    reported it). A record left 'closed' was shut down in order inside a running process (a return to the menu, a
    load: a process exit never gets to write it), so its pending question passes to the client VM that follows; a new
    process starts from its own previous record. seen.json keeps the id asked about, the answer and "never ask".
+
+   G-1495 (1.0.0 RC2): three answers (crashed, froze, closed). While the player shares diagnostics the record keeps
+   this client VM's diagnostics session with its installation (set_sid) and what the game is doing (set_activity: menu,
+   loading, world, saving, return_menu, set by the page at each change), so the next start names the run before by its
+   own session: an abnormal end with its activity, or an end in order (ended_in_order: 'exit' after the Exit mark,
+   'shutdown' when only the client VM shut down, a load or a return to the menu).
 ]]
 
 local CG = {}
@@ -131,6 +137,16 @@ function CG.how_ended(prev, last)
    return 'window'
 end
 
+-- G-1495 (Alviun via Codex, 1.0.0 RC2): the record also keeps this client VM's diagnostics session id with the
+-- installation it belongs to (only while the player shares, CG.set_sid) and what the game was doing (CG.set_activity),
+-- so the next start can name the run it reports and say whether it was in a menu, loading, in a world, saving or on
+-- its way back to the menu.
+local function _sid_of(prev)
+   local sid, inst = prev.sid, prev.sid_install
+   if type(sid) == 'string' and sid ~= '' and type(inst) == 'string' and inst ~= '' then return sid, inst end
+   return '', ''
+end
+
 function CG.carry_previous(prev)
    if type(prev) ~= 'table' or (prev.state ~= 'running' and prev.state ~= 'page_closed') then return nil end
    local last = tonumber(prev.last_rt) or 0
@@ -138,10 +154,25 @@ function CG.carry_previous(prev)
    local ctx = type(prev.ctx) == 'string' and prev.ctx or ''
    local ctx_age = -1
    if ctx ~= '' and tonumber(prev.ctx_rt) then ctx_age = math.max(0, math.floor(last - tonumber(prev.ctx_rt) + 0.5)) end
+   local sid, inst = _sid_of(prev)
    return { ran_s = math.max(0, math.floor(ran + 0.5)), phase = tostring(prev.phase or 'menu'),
             beats = tonumber(prev.beats) or 0, id = tostring(prev.id or ''), arch = tostring(prev.arch or ''),
             attempt = tostring(prev.attempt or ''), how = CG.how_ended(prev, last), kind = CG.close_kind(prev, last),
-            ctx = ctx, ctx_age_s = ctx_age, lua_c_kb = math.floor(tonumber(prev.lua_c_kb) or -1) }
+            ctx = ctx, ctx_age_s = ctx_age, lua_c_kb = math.floor(tonumber(prev.lua_c_kb) or -1),
+            sid = sid, sid_install = inst, activity = type(prev.activity) == 'string' and prev.activity or '' }
+end
+
+-- G-1495: a run that ended in order. 'exit' when the UI's Exit path marked it (exit_req, kept even if the client's
+-- shut-down event closed the record after it), 'shutdown' when only the client VM shut down (a load or a return to
+-- the menu inside the same process). Only with a diagnostics session to name; nil otherwise.
+function CG.ended_in_order(prev)
+   if type(prev) ~= 'table' or (prev.state ~= 'closed' and prev.state ~= 'exit_requested') then return nil end
+   local sid, inst = _sid_of(prev)
+   if sid == '' then return nil end
+   local last = tonumber(prev.last_rt) or 0
+   local ran = math.max(0, math.floor(last - (tonumber(prev.started_rt) or 0) + 0.5))
+   local exit = prev.state == 'exit_requested' or tonumber(prev.exit_req) == 1
+   return { sid = sid, sid_install = inst, how = exit and 'exit' or 'shutdown', ran_s = ran }
 end
 
 -- The shipped x64 OpenSSL 1.0.2h (x64\LIBEAY32.dll) reads the CPU's SHA-extension flag only outside its AuthenticAMD
@@ -211,6 +242,8 @@ function CG.close(state)
    state = state or 'closed'
    if not _sess or _sess.state == state or _sess.state == 'closed' then return end
    _sess.state = state
+   -- the Exit mark outlives a shut-down event that closes the record after it (G-1495: exit, not shutdown)
+   if state == 'exit_requested' then _sess.exit_req = 1 end
    _sess.last_rt = _now()
    CG.write('session', _sess)
    _stop_beat()
@@ -221,10 +254,35 @@ end
 function CG.reopen()
    if not _sess or (_sess.state ~= 'exit_requested' and _sess.state ~= 'page_closed') then return false end
    _sess.state = 'running'
+   _sess.exit_req = nil
    _sess.last_rt = _now()
    CG.write('session', _sess)
    _start_beat()
    return true
+end
+
+-- G-1495: this client VM's diagnostics session and the installation it belongs to, set by the diagnostics only while
+-- the player shares (lib/diag.lua); '' clears it (sharing switched off). Written only when it changes.
+function CG.set_sid(sid, install)
+   if not _sess then return false end
+   if sid == '' then
+      if _sess.sid == nil then return true end
+      _sess.sid, _sess.sid_install = nil, nil
+      return CG.write('session', _sess)
+   end
+   if type(sid) ~= 'string' or type(install) ~= 'string' or install == '' then return false end
+   if _sess.sid == sid and _sess.sid_install == install then return true end
+   _sess.sid, _sess.sid_install = sid, install
+   return CG.write('session', _sess)
+end
+
+-- G-1495: what the game is doing, set by the page at each change it sees (no polling); kept in the record
+local ACTIVITIES = { menu = true, loading = true, world = true, saving = true, return_menu = true }
+function CG.set_activity(a)
+   if not _sess or type(a) ~= 'string' or not ACTIVITIES[a] then return false end
+   if _sess.activity == a then return true end
+   _sess.activity = a
+   return CG.write('session', _sess)
 end
 
 -- A page marks its own unload while the run is live. The heartbeat goes on, so a run that lives on is not taken for
@@ -261,7 +319,7 @@ end
 
 -- V-1179: the run the crash question is about, or ask_n 0. Numbers and strings only.
 function CG.question()
-   local out = { ask_n = 0, id = '', minutes = 0, phase = '', sid = '' }
+   local out = { ask_n = 0, id = '', minutes = 0, phase = '', sid = '', prev_sid = '', prev_install = '' }
    if not _active or not _ask or not _sess then return out end
    local id = _sess.pending_ask
    if type(id) ~= 'string' or id == '' then return out end
@@ -272,6 +330,9 @@ function CG.question()
    out.minutes = math.max(0, math.floor(tonumber(_sess.pending_min) or 0))
    out.phase = tostring(_sess.pending_phase or 'menu')
    out.sid = tostring(_sess.pending_sid or '')
+   -- G-1495: the diagnostics session of the run the question is about (its own, not the reporting one)
+   out.prev_sid = tostring(_sess.pending_prev_sid or '')
+   out.prev_install = tostring(_sess.pending_prev_install or '')
    return out
 end
 
@@ -381,6 +442,8 @@ function CG.ack(what, choice, id)
          return CG.note(id)
       elseif choice == 'hint' then
          return CG.hint(id)
+      elseif choice == 'activity' then
+         return CG.set_activity(id)
       end
       return false
    end
@@ -399,8 +462,9 @@ function CG.ack(what, choice, id)
    elseif what == 'intel' then
       if choice == 'never' then seen.never_intel = 1 end
    elseif what == 'crash_ask' then
-      -- V-1179: crashed | closed | dismissed (the dialog closed without a choice) | never; one answer per run
-      if choice ~= 'crashed' and choice ~= 'closed' and choice ~= 'dismissed' and choice ~= 'never' then return false end
+      -- V-1179: crashed | froze (G-1495) | closed | dismissed (the dialog closed without a choice) | never; one answer
+      -- per run
+      if choice ~= 'crashed' and choice ~= 'froze' and choice ~= 'closed' and choice ~= 'dismissed' and choice ~= 'never' then return false end
       if not _sess or type(id) ~= 'string' or id == '' or _sess.pending_ask ~= id then return false end
       seen.crash_asked_id = id
       seen.crash_answer = choice
@@ -409,6 +473,8 @@ function CG.ack(what, choice, id)
       _sess.pending_min = nil
       _sess.pending_phase = nil
       _sess.pending_sid = nil
+      _sess.pending_prev_sid = nil
+      _sess.pending_prev_install = nil
       CG.write('session', _sess)
       CG.counters.asked = CG.counters.asked + 1
    else
@@ -430,6 +496,8 @@ function CG.install()
    local prev = CG.read('session')
    local carried = CG.carry_previous(prev)
    CG._carried = carried
+   -- G-1495: the run before, when it ended in order and had a diagnostics session (exit or a client VM's shut-down)
+   CG._ended = CG.ended_in_order(prev)
    if carried then CG.write('last_abnormal', carried) end
    local t = _now()
    _sess = { v = 1, id = string.format('%.3f', t) .. '-' .. tostring(math.random(100000, 999999)), state = 'running',
@@ -440,11 +508,14 @@ function CG.install()
       _sess.pending_ask = carried.id
       _sess.pending_min = math.floor(carried.ran_s / 60)
       _sess.pending_phase = carried.phase
+      if carried.sid ~= '' then _sess.pending_prev_sid, _sess.pending_prev_install = carried.sid, carried.sid_install end
    elseif type(prev) == 'table' and prev.state == 'closed' and type(prev.pending_ask) == 'string' and prev.pending_ask ~= '' then
       _sess.pending_ask = prev.pending_ask
       _sess.pending_min = tonumber(prev.pending_min) or 0
       _sess.pending_phase = tostring(prev.pending_phase or 'menu')
       _sess.pending_sid = type(prev.pending_sid) == 'string' and prev.pending_sid or nil
+      _sess.pending_prev_sid = type(prev.pending_prev_sid) == 'string' and prev.pending_prev_sid or nil
+      _sess.pending_prev_install = type(prev.pending_prev_install) == 'string' and prev.pending_prev_install or nil
    end
    CG.write('session', _sess)
    _start_beat()

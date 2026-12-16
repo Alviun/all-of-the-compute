@@ -287,7 +287,7 @@ aoc = {
    ace_detected = false,
 }
 
-log:always('All Of The Compute (AOC) v%s (server) loading -- built and tested with ACE 0.9.6.23', MOD_VERSION)
+log:always('All Of The Compute (AOC) v%s (server) loading -- built and tested with ACE 0.9.6.23b', MOD_VERSION)
 -- G-1343 #5 census only (mods.aoc.g1343_census, off by default): count the FilteredTrace objects built from here until
 -- V-535 wraps the class at ACE's boundary (patches/v535_filteredtrace.lua takes this counter off before it pins the
 -- original constructor): the traces an earlier install could still reach
@@ -785,6 +785,7 @@ MODULES.V1548Guards = require 'patches.v1548_errguards'  -- V-1548..V-1561 nine 
 MODULES.V1556Guards = require 'patches.v1556_errguards2'  -- V-1556/V-1559/V-1560/V-1563 error review batch 2 (v1556_fix a patient with health and guts below full gets the guts heal, v1559_fix a hole skips structures without data, v1560_fix a saved scaffolding region without its chunk, v1563_fix a GM node without its file and the net worth wait's orphan timer); each default on with its own kill switch
 MODULES.V1569Guards = require 'patches.v1569_errguards4'  -- V-1569/V-1570/V-1571 error review batch 4 (v1569_fix an encounter whose node has no file is created empty, v1570_fix an ownable object whose data lost the component activates, v1571_fix a season palette given as text is read as a palette file or starts empty)
 MODULES.V1577Guards = require 'patches.v1577_errguards5'  -- V-1577/V-1578 ACE errors of the 2026-12-12 overview (v1577_fix a water body evaporates and grows without a current weather as with no rain, v1578_fix a buff whose swapped-out item is gone ends without an error)
+MODULES.V1608QualityBonus = require 'patches.v1608_qualitybonus'  -- V-1608 an item quality outside the bonus table (an old save's quality 5) is read as the nearest quality the table has instead of the error at entities.lua:696 (v1608_fix, default on)
 MODULES.V1322SoundKeys = require 'patches.v1322_soundkeys'  -- V-1322 effects whose sound tracks share one key play every sound from AOC's copies (v1322_fix: three towers' fire, the hearthling's and the rabbit's chop_and_light)
 MODULES.V1417TurkeyYoung = require 'patches.v1417_turkeyyoung'  -- V-1417 a young wild turkey gets the evolve component its data names and grows up (v1417_fix)
 MODULES.V576ConvReaction = require 'patches.v576_convreaction'  -- V-576 the last talk before a conversation's conclusion plays its whole animation (v576_fix)
@@ -1666,6 +1667,7 @@ _extend(INSTALL_ACE, { 'V1548Guards' })   -- V-1548..V-1561 default on: wrappers
 _extend(INSTALL_ACE, { 'V1556Guards' })   -- V-1556..V-1563 default on: ACE's pinned heal_target, the game's add_hole, ScaffoldingRegion.activate, the four node classes' can_start and WaitForNetWorthEncounter continue/_check_net_worth; no other AOC patch holds these slots
 _extend(INSTALL_ACE, { 'V1569Guards' })   -- V-1569..V-1571 default on: the game's pinned Encounter.create and OwnableObject.activate, ACE's SeasonsService._get_season_data; no other AOC patch wraps these three
 _extend(INSTALL_ACE, { 'V1577Guards' })   -- V-1577 and V-1578 default on, after V-1222: ACE's pinned _grow_region and _subtract_wetting_volume (free slots) and AceEquipmentComponent.reset_cached (free slot); the evaporate guard sits inside V-1222's wrapper (v1222_spongerain.lua _inner), whose slot V-1097 checks; ACE-only
+_extend(INSTALL_ACE, { 'V1608QualityBonus' })   -- V-1608 default on: the game's pinned radiant.entities.apply_item_quality_bonus (entities.lua:691-707; ACE leaves the slot, its get_appeal_optimized reads the table itself); no other AOC patch holds it; MPGate first
 _extend(INSTALL_ACE, { 'V1322SoundKeys', 'V1417TurkeyYoung' })   -- V-1322 default on: the live EffectManager._get_effect_path, reached at the first effect manager (V-638's discovery; V-1120 and V-1119 wrap _add_effect, V-638 get_effect_json, none this slot); V-1417 default on: the pinned TrivialDeathComponent.activate, no other AOC patch wraps it; MPGate first in both
 _extend(INSTALL_ACE, { 'V1541Guards' })   -- V-1541 wrapper on the game's pinned JobComponent.reset_to_default_combat_stance; V-1372 copy of ACE's pinned PickupItemTypeFromBackpack.run; no other AOC patch holds these slots
 _extend(INSTALL_ACE, { 'V576ConvReaction' })   -- V-576 default on: the game's pinned DefaultConversationScript.should_play_entire_animation (ACE mixes only get_stages into that class) with the pinned ConversationManager._get_talk_animation_data as premise; no other AOC patch holds either; MPGate first
@@ -1842,6 +1844,7 @@ _extend(INSTALL_VANILLA, { 'V1322SoundKeys' })   -- V-1322 on the base game: the
 _extend(INSTALL_VANILLA, { 'V1541Guards' })   -- V-1541 on the stock body; V-1372 needs ACE and says so
 _extend(INSTALL_VANILLA, { 'V576ConvReaction' })   -- V-576 on the base game: its DEFAULT_STAGES end with the reaction
 _extend(INSTALL_VANILLA, { 'V1493InvKey' })   -- V-1493 the same stock service without ACE
+_extend(INSTALL_VANILLA, { 'V1608QualityBonus' })   -- V-1608 the same stock function without ACE
 _extend(INSTALL_VANILLA, { 'V962UndeadPosture' })   -- V-962 the game's four undead maps without ACE
 _extend(INSTALL_VANILLA, { 'V464StopDetach' })   -- V-464 the same stock HitStun without ACE
 _extend(INSTALL_VANILLA, { 'V649OrcCamps' })   -- V-649 default on without ACE: no class slot; the lost group of three camps added to the cached encounter json

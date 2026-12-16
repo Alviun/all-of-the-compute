@@ -11,6 +11,16 @@
    // (info.mod_version) before the badge is built; a failed fetch
    // shows '?' instead of a stale number.
    var MOD_VERSION = '?';
+   // What players see: X.Y.Z and the release label; a fourth number in mod_version only numbers a later upload of
+   // the same X.Y.Z (1.0.0.2 = 1.0.0 Release Candidate 2) for the diagnostics.
+   var SHOWN = 'AOC v?';
+
+   function shownText(ver, label) {
+      var parts = String(ver).split('.');
+      var display = parts.length > 3 ? parts.slice(0, 3).join('.') : String(ver);
+      if (!label || label === 'Release') { return 'AOC v' + display; }
+      return 'AOC v' + display + ' ' + String(label).toLowerCase();
+   }
 
    function loadVersion(cb) {
       try {
@@ -19,6 +29,7 @@
                try {
                   if (m && m.info && m.info.mod_version) {
                      MOD_VERSION = m.info.mod_version;
+                     SHOWN = shownText(MOD_VERSION, m.info.release_label);
                   }
                } catch (e) {}
                cb();
@@ -72,7 +83,7 @@
       text.appendChild(title);
 
       var sub = document.createElement('div');
-      sub.textContent = 'AOC release candidate v' + MOD_VERSION;
+      sub.textContent = SHOWN;
       sub.style.cssText = 'color: #f5dfae; font-size: 11px;' +
          'text-shadow: 0 1px 1px rgba(40, 15, 8, 0.85);';
       text.appendChild(sub);

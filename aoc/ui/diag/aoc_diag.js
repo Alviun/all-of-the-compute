@@ -302,12 +302,32 @@ $(document).ready(function () {
    var LOAD_KEY = 'aoc_diag_load_at';
    var LOAD_MAX_S = 900;
    var loadS = -1;
+   // G-1495: what the game is doing, noted in the crash guard's record at each change the page sees (its own start, a
+   // load, a save the player asks for, a return to the menu); no polling and no names. The autosave is the server's
+   // and is not seen here.
+   var activityNow = '';
+   function setActivity(a) {
+      if (a === activityNow) { return; }
+      activityNow = a;
+      try { (real0 || radiant.call).call(radiant, 'aoc:crashguard_ack', 'session', 'activity', a); C.activity = (C.activity || 0) + 1; } catch (e) { C.faults++; }
+   }
+   var real0 = null;
    function hookLoad() {
       var real = radiant.call;
       if (typeof real !== 'function' || real._aocDiagLoad) { return; }
+      real0 = real;
       var hook = function () {
-         if (String(arguments[0]).indexOf('radiant:client:load_game') === 0) {
+         var name = String(arguments[0]);
+         if (name.indexOf('radiant:client:load_game') === 0) {
             try { window.sessionStorage.setItem(LOAD_KEY, String(Date.now())); } catch (e) { }
+            setActivity('loading');
+         } else if (name.indexOf('radiant:client:return_to_main_menu') === 0) {
+            setActivity('return_menu');
+         } else if (name.indexOf('radiant:client:save_game') === 0) {
+            setActivity('saving');
+            var d = real.apply(this, arguments);
+            try { if (d && typeof d.always === 'function') { d.always(function () { setActivity(phase === 'world' ? 'world' : 'menu'); }); } } catch (e) { C.faults++; }
+            return d;
          }
          return real.apply(this, arguments);
       };
@@ -422,9 +442,19 @@ $(document).ready(function () {
          var pc = prevCtx(st.prev_ctx);
          if (pc) { r.prev.ctx = pc; r.prev.ctx_age = num(st.prev_ctx_age, 10000000); }
          if (st.prev_lua_c_kb > 0) { r.prev.lua_c = mb(st.prev_lua_c_kb); }
+         // G-1495: that run's own diagnostics session and what the game was doing when it ended
+         if (prevSid(st.prev_sid, sessionId)) { r.prev.sid = st.prev_sid; }
+         if (ACTIVITIES.indexOf(st.prev_activity) >= 0) { r.prev.activity = st.prev_activity; }
+      } else if (st && st.end_n === 1 && prevSid(st.end_sid, sessionId)) {
+         // G-1495: the run before ended in order (Exit, or a load or return to the menu inside the same process): its
+         // session is marked as ended with its minutes, with no extra call or wait at the Exit itself
+         r.prev = { abnormal: 0, sid: st.end_sid, how: st.end_how === 'exit' ? 'exit' : 'shutdown', minutes: num(st.end_minutes, 1000000) };
       }
       return r;
    }
+   // a session id the receiver takes as another run's (its own session refused: the whole report would be)
+   function prevSid(sid, own) { return typeof sid === 'string' && /^[A-Za-z0-9_-]{16,40}$/.test(sid) && sid !== own; }
+   var ACTIVITIES = ['menu', 'loading', 'world', 'saving', 'return_menu'];
 
    // ── delivery ────────────────────────────────────────────────────────
    // The game's page cannot reach past http://radiant/ with XMLHttpRequest, fetch, beacons or forms (refused inside the
@@ -884,16 +914,21 @@ $(document).ready(function () {
    var CRASH_DELAY_MS = 3000, CRASH_WAIT_MS = 300000;
    var crashAsking = false;
    function crashReport(how) {
-      return JSON.stringify({ v: PROTO, kind: 'errors', install: st.install, session: st.ask_sid || sessionId, t: secs(),
-                              aoc: versions.aoc, ace: versions.ace,
-                              prev: { abnormal: 1, phase: st.ask_phase === 'world' ? 'world' : 'menu', minutes: num(st.ask_minutes, 1000000), how: how } });
+      var session = st.ask_sid || sessionId;
+      var prev = { abnormal: 1, phase: st.ask_phase === 'world' ? 'world' : 'menu', minutes: num(st.ask_minutes, 1000000), how: how };
+      // G-1495: the asked-about run's own session beside the reporting one, so the answer lands on the right row
+      if (prevSid(st.ask_prev_sid, session)) { prev.sid = st.ask_prev_sid; }
+      return JSON.stringify({ v: PROTO, kind: 'errors', install: st.install, session: session, t: secs(),
+                              aoc: versions.aoc, ace: versions.ace, prev: prev });
    }
-   // choice: crashed | closed | never | dismissed
+   // G-1495: three answers instead of two; the receiver keeps the old 'crash' (crashed or froze) as history
+   var CRASH_HOW = { crashed: 'crash_only', froze: 'freeze', closed: 'closed' };
+   // choice: crashed | froze | closed | never | dismissed
    function crashAnswer(choice) {
       if (!st || st.ask_n !== 1) { return; }
       var id = st.ask_id;
       C.crash_answered++;
-      var report = (choice === 'crashed' || choice === 'closed') ? crashReport(choice === 'crashed' ? 'crash' : 'closed') : null;
+      var report = CRASH_HOW.hasOwnProperty(choice) ? crashReport(CRASH_HOW[choice]) : null;
       st.ask_n = 0;
       call('aoc:crashguard_ack', ['crash_ask', choice, id], function () { });
       if (report) { send(report, false); }
@@ -903,7 +938,8 @@ $(document).ready(function () {
       var picked = false;
       C.crash_asked++;
       confirm(tr('crash_title'), tr('crash_message', { minutes: Math.max(1, num(st.ask_minutes, 1000000)) }), [
-         { id: 'aocCrashYes', label: tr('crash_btn_yes'), click: function () { picked = true; crashAnswer('crashed'); } },
+         { id: 'aocCrashYes', label: tr('crash_btn_crashed'), click: function () { picked = true; crashAnswer('crashed'); } },
+         { id: 'aocCrashFroze', label: tr('crash_btn_froze'), click: function () { picked = true; crashAnswer('froze'); } },
          { id: 'aocCrashNo', label: tr('crash_btn_no'), click: function () { picked = true; crashAnswer('closed'); } },
          { id: 'aocCrashNever', label: tr('crash_btn_never'), click: function () { picked = true; crashAnswer('never'); } }
       ], function () { if (!picked) { picked = true; crashAnswer('dismissed'); } });
@@ -1157,10 +1193,12 @@ $(document).ready(function () {
       // local measuring only (nothing is sent by these): this page's load time, and the hook for the next load
       takeLoad();
       hookLoad();
+      setActivity(phase === 'world' ? 'world' : 'menu');
       run();
    }, 500);
 
    api._internals = { clean: clean, fnv: fnv, frames: frames, modList: modList, startReport: startReport, arch: arch,
+                      crashReport: crashReport, crashAnswer: crashAnswer, setActivity: setActivity, hookLoad: hookLoad,
                       addEntry: addEntry, groups: function () { return groups; }, flush: flush, unname: unname,
                       setNames: function (list) { names = namesRx(list); }, paused: function () { return pausedUntil; },
                       cutEntities: cutEntities,

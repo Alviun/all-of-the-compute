@@ -1,7 +1,7 @@
 {
    "schema": 1,
    "_comment": "Mods AOC warns about on the title screen (aoc/ui/mod_compat/mod_compat_check.js). name = the mod's namespace, as in user_settings.json mods.<type>.<name>; steam_file_id = Workshop id, used when the namespace is not known; title = the name shown to the player; reason = one or two short sentences, shown as plain text; source = who flagged it: ace (ACE's incompatible mods list), aoc (found by AOC) or cyber (reported by Cyber as not working); only_with = warn only while one of these namespaces is enabled; fixed_by = do not warn while one of these is enabled; while none is, the dialog names them as the fix (repair_mods maps a namespace to its shown title); kind = conflict for a mod that works on its own but must not run together with AOC (never called broken, never turned off by AOC; G-1247 Steady Hearth 1.3.0: both replace stonehearth/ui/root/loading.html, 2026-10-30). Batches 1-2 (2026-10-27): ACE's incompatible mods list (Dani, ACE Discord), sent by Alviun. Batch 3 (2026-11-01): Cyber's collection '[ACE] Mods that require Mod Repairer', sent by Alviun; the seven mods ACE already lists keep ACE's entry. Batch 4 (2026-11-03): three new on Cyber's 'Collection of Broken/Outdated mods', sent by Alviun; ACE Armours keeps ACE's entry. Batch 5 (2026-11-23): two other optimisation mods as conflicts, the two that switch AOC fixes off in the players' diagnostics of 2026-11-22 (HearthOptimizer: v349_fix on 8 of 9 installs; Effective Hearth: v784_fix and seven fixes that build on it on 4 of 4), Alviun's choice.",
-   "repair_mods": { "mod_repairer": "Mod Repairer" },
+   "repair_mods": { "mod_repairer": "Mod Repairer", "cy_kmt": "Kai Monkey's Traits - Cy's Rebalance" },
    "mods": [
       { "steam_file_id": "1479408311", "title": "Piles Plus", "source": "ace", "only_with": ["stonehearth_ace"],
         "reason": "Broken with ACE. It uses the old material tag format and overrides tags ACE needs for filtering and resources, which breaks some resources." },
@@ -69,7 +69,7 @@
         "reason": "Needs BrunoSupremo's Mod Repairer to work with ACE." },
       { "steam_file_id": "1465245809", "title": "Kai Monkey's \"a few more landmarks\"", "source": "cyber", "only_with": ["stonehearth_ace"], "fixed_by": ["mod_repairer"],
         "reason": "Needs BrunoSupremo's Mod Repairer to work with ACE." },
-      { "steam_file_id": "1410871392", "title": "Kai Monkey's Traits", "source": "cyber", "only_with": ["stonehearth_ace"], "fixed_by": ["mod_repairer"],
+      { "steam_file_id": "1410871392", "title": "Kai Monkey's Traits", "source": "cyber", "only_with": ["stonehearth_ace"], "fixed_by": ["mod_repairer", "cy_kmt"],
         "reason": "Needs BrunoSupremo's Mod Repairer to work with ACE." },
       { "steam_file_id": "1363891791", "title": "Lowland Biome", "source": "cyber", "only_with": ["stonehearth_ace"], "fixed_by": ["mod_repairer"],
         "reason": "Needs BrunoSupremo's Mod Repairer to work with ACE." },

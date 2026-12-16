@@ -10,7 +10,7 @@
   {
    "key": "haul",
    "name": "Hauling, storage & restocking",
-   "count": 68
+   "count": 69
   },
   {
    "key": "craft",
@@ -5079,7 +5079,7 @@
    "id": "V-1179",
    "group": "ui",
    "name": "Ask whether the game crashed",
-   "desc": "If you share diagnostics and the last session ended unexpectedly, the title screen asks whether the game crashed or you closed it. Your answer is sent with diagnostics. Choose Don't ask again to stop these questions.",
+   "desc": "If you share diagnostics and the last session ended unexpectedly, the title screen asks whether the game crashed, froze or you closed it. Your answer is sent with diagnostics. Choose Don't ask again to stop these questions.",
    "needs": "crash_guard",
    "default": true
   },
@@ -7615,6 +7615,14 @@
    "group": "haul",
    "name": "Inventory lookup by player name",
    "desc": "Every lookup of a town's inventory by its player name first went through a test meant for entities, which a name never passes. With this on, a name is looked up directly in the same table; an entity still goes the game's way. The answer is always the same.",
+   "default": true
+  },
+  {
+   "key": "v1608_fix",
+   "id": "V-1608",
+   "group": "haul",
+   "name": "Items above masterwork in old saves",
+   "desc": "An item of a quality above masterwork, found in some older saves, stopped the town's inventory from starting when the save loaded (\"no bonus multiplier found ... quality 5\"), and items destroyed later stayed in its lists, which then gave ACE's crafting orders errors. Such an item now counts as masterwork for its value; the item itself is not changed.",
    "default": true
   },
   {

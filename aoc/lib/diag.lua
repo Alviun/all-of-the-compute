@@ -86,7 +86,17 @@ function Diag.state(session_hint)
                  prev_how = '', prev_ctx = '', prev_ctx_age = -1, prev_lua_c_kb = -1,
                  -- V-1179 crash question: 1 when a run is owed its question, with that run's id, minutes and phase
                  -- and the diagnostics session that reported it
-                 ask_n = 0, ask_id = '', ask_minutes = 0, ask_phase = '', ask_sid = '' }
+                 ask_n = 0, ask_id = '', ask_minutes = 0, ask_phase = '', ask_sid = '',
+                 -- G-1495: the run before's own diagnostics session (abnormal end and the question about it) and what
+                 -- the game was doing; end_n 1 when it ended in order instead ('exit' or a client VM's 'shutdown')
+                 prev_sid = '', prev_activity = '', ask_prev_sid = '', end_n = 0, end_sid = '', end_how = '', end_minutes = 0 }
+   local sharing = st.choice == 'yes' and _valid_id(st.install)
+   -- the session this client VM reports under, kept with the installation only while the player shares; no history
+   -- across a change of answer or a new installation (the installation id is new then)
+   if type(CG) == 'table' and type(CG.set_sid) == 'function' then
+      if sharing and _session then pcall(CG.set_sid, _session, st.install) elseif not sharing then pcall(CG.set_sid, '') end
+   end
+   local function ours(sid, install) return sharing and _valid_id(sid) and install == st.install and sid ~= _session end
    local c = type(CG) == 'table' and CG._carried or nil
    if type(c) == 'table' then
       out.prev_abnormal_n = 1
@@ -97,6 +107,15 @@ function Diag.state(session_hint)
       out.prev_ctx = type(c.ctx) == 'string' and c.ctx or ''
       out.prev_ctx_age = tonumber(c.ctx_age_s) or -1
       out.prev_lua_c_kb = tonumber(c.lua_c_kb) or -1
+      if ours(c.sid, c.sid_install) then out.prev_sid = c.sid end
+      out.prev_activity = type(c.activity) == 'string' and c.activity or ''
+   end
+   local e = type(CG) == 'table' and CG._ended or nil
+   if type(e) == 'table' and ours(e.sid, e.sid_install) then
+      out.end_n = 1
+      out.end_sid = e.sid
+      out.end_how = (e.how == 'exit') and 'exit' or 'shutdown'
+      out.end_minutes = math.floor((tonumber(e.ran_s) or 0) / 60)
    end
    if type(CG) == 'table' and type(CG.question) == 'function' then
       -- the first session a page names in this process is the one whose start report carries the pending run
@@ -108,6 +127,7 @@ function Diag.state(session_hint)
          out.ask_minutes = tonumber(q.minutes) or 0
          out.ask_phase = tostring(q.phase or '')
          out.ask_sid = tostring(q.sid or '')
+         if ours(q.prev_sid, q.prev_install) then out.ask_prev_sid = q.prev_sid end
       end
    end
    return out
@@ -126,6 +146,10 @@ function Diag.set_choice(choice, install)
       _write('queue', { v = 1, items = {} })
    end
    local ok = _write('state', st)
+   -- G-1495: the record keeps this VM's session from the moment the player shares, and drops it with any other answer
+   if type(CG) == 'table' and type(CG.set_sid) == 'function' then
+      if ok and choice == 'yes' and _session then pcall(CG.set_sid, _session, st.install) elseif choice ~= 'yes' then pcall(CG.set_sid, '') end
+   end
    log:always('DIAG choice=%s', choice)
    return ok
 end

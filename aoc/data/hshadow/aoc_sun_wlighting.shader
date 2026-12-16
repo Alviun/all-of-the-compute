@@ -454,6 +454,12 @@ const float SUN_FIG_REACH = 1.6;    // blocks along the ground a ray is followed
 const int SUN_FIG_STEPS = 24;
 const float SUN_FIG_PAD = 0.05;     // the ray has passed over a column when it is this far above its top
 const float SUN_FIG_CLEAR = 2.5;    // near texels beyond the last rigged column before the lookup (its filter's reach)
+// A receiver inside a wide rigged model, rigged texels SUN_RIG_WIDE away on all four sides, reads the maps as any
+// receiver does, without the picture's march: a tent's canvas and its bed are one rig (G-1500, Vyrael's tent), the run
+// went on under the canvas and through it, so the maps never shaded the bed, and the march, which sees the canvas edge
+// on from the tent's open end, left the bed striped. The form before shades it evenly, as the game's own shadows do. A
+// hearthling is 0.9 wide.
+const float SUN_RIG_WIDE = 1.2;
 
 // How much of a receiver lies on a rigged model, 0 to 1: the item map's top layer marks skinned draws green, read a
 // little inside the surface, and the receiver lies in that column from its lowest point up (a face looking up: from a
@@ -509,6 +515,26 @@ float aocSunRigged(vec3 pos, vec3 normal, vec4 win, vec4 rng, sampler2D top, sam
   }
   return most;
 }
+// true when rigged texels (no tree's top) lie SUN_RIG_WIDE from pos on all four sides, inside the item window
+bool aocSunRigWide(vec3 pos, vec4 win, sampler2D tag)
+{
+  ivec2 isz = textureSize(tag, 0);
+  for (int k = 0; k < 4; k++) {
+    vec2 o = vec2(SUN_RIG_WIDE, 0.0);
+    if (k == 1) { o = vec2(-SUN_RIG_WIDE, 0.0); }
+    if (k == 2) { o = vec2(0.0, SUN_RIG_WIDE); }
+    if (k == 3) { o = vec2(0.0, -SUN_RIG_WIDE); }
+    vec2 u = (pos.xz + o - win.xy) * win.z;
+    if (u.x <= 0.0 || u.y <= 0.0 || u.x >= 1.0 || u.y >= 1.0) {
+      return false;
+    }
+    vec4 t = texelFetch(tag, clamp(ivec2(u * vec2(isz)), ivec2(0), isz - 1), 0);
+    if (t.g < 0.5 || t.r > 0.5) {
+      return false;
+    }
+  }
+  return true;
+}
 // How far along the ground p's ray towards the sun runs through rigged columns (the figure p lies on, and one standing
 // against it): just past the last sample that is still over a rigged texel and not above its top; 0 when none is.
 float aocSunFigureRun(vec3 p, vec2 dir, float slope, vec4 win, vec4 rng, sampler2D top, sampler2D tag)
@@ -561,6 +587,9 @@ float aocSunWLitAny(vec3 pos, vec3 normal, vec3 toSun, vec4 win, vec4 rng, sampl
   rig = form > 0 ? aocSunRigged(pos, normal, win, rng, top, bot, tag) : 0.0;
   // a receiver partly on a rigged model (its outline in the item map) gets both readings by its share
   rig = rig < 0.01 ? 0.0 : (rig > 0.99 ? 1.0 : rig);
+  if (rig > 0.0 && aocSunRigWide(pos, win, tag)) {
+    rig = 0.0;
+  }
   float plain = rig < 1.0 ? aocSunWLit(pos, normal, toSun, win, nearMap, farMap) : 1.0;
   float fig = rig > 0.0 ? aocSunWLitFigure(pos, normal, toSun, win, rng, nearMap, farMap, top, tag) : 1.0;
   return mix(plain, fig, rig);

@@ -1,7 +1,7 @@
 {
    "info": {
       "name": "All Of The Compute (AOC)",
-      "description": "Release candidate: performance and stability fixes for Stonehearth, built and tested with ACE 0.9.6.23."
+      "description": "Release candidate: performance and stability fixes for Stonehearth, built and tested with ACE 0.9.6.23b."
    },
    "mod_compat": {
       "title": "Mods with known problems",
@@ -56,15 +56,16 @@
       "btn_no": "No thanks",
       "btn_show": "Show a report",
       "crash_title": "Did the game crash?",
-      "crash_message": "Last time, Stonehearth ended without its Exit button, after about [str(minutes)] min. Did it crash or freeze, or did you close it yourself? Your answer is sent with the diagnostics you share and helps tell real crashes from closed windows.",
-      "crash_btn_yes": "It crashed or froze",
+      "crash_message": "Last time, Stonehearth ended without its Exit button, after about [str(minutes)] min. Did it crash, did it freeze (also if you then closed it because it froze), or did you close it yourself? Your answer is sent with the diagnostics you share and helps tell real crashes from closed windows.",
+      "crash_btn_crashed": "It crashed",
+      "crash_btn_froze": "It froze",
       "crash_btn_no": "I closed it",
       "crash_btn_never": "Don't ask again",
       "more_link": "What exactly is sent?",
       "sent_1": "When the game starts, the game, AOC and ACE versions, 32- or 64-bit, your graphics card and driver, the graphics settings, your processor (the number of threads and how fast it runs the game's scripts), the game's language, which mods are enabled, which AOC fixes and AOC settings are active, which fixes have done their work so far and whether the game's path display is on.",
       "sent_2": "In a game, the size of the world, how many hearthlings you have, how many days the town has played, whether it is single- or multiplayer, whether the save is open to other players, whether you host and how many players are connected, and how long the save took to load.",
       "sent_3": "Twice per game, the frames per second, how close the game keeps to the chosen speed, how busy the game's server thread is and how long saving stops it, how much memory the game's scripts use and which AOC fixes have done their work so far.",
-      "sent_4": "Script errors with the file and line inside the mod, and whether the last session ended without a normal exit. If it did: whether you had closed the game's window yourself (Alt+F4 or the window's close button), your answer if AOC asked you whether it crashed, and what the game was doing in its last minute (menu or world, game speed, town size, host or guest and how many players were connected, the scripts' memory, the longest freeze and the last error). An error may say what kind of thing it concerns by its game id (for example a hearthling's), never by its name. Folder names are removed, and town and hearthling names, as well as the name of any character or animal an error mentions, are cut from error texts.",
+      "sent_4": "Script errors with the file and line inside the mod, and how the last session ended: with Exit, by loading or going back to the menu, or without a normal exit. If it ended without one: whether you had closed the game's window yourself (Alt+F4 or the window's close button), your answer if AOC asked you whether it crashed, froze or you closed it, whether the game was in a menu, loading, in a world, saving or going back to the menu, and what the game was doing in its last minute (menu or world, game speed, town size, host or guest and how many players were connected, the scripts' memory, the longest freeze and the last error). An error may say what kind of thing it concerns by its game id (for example a hearthling's), never by its name. Folder names are removed, and town and hearthling names, as well as the name of any character or animal an error mentions, are cut from error texts.",
       "sent_5": "Each report carries a random number made for this installation. Never sent are save, town or hearthling names, Steam or Windows names, or folders and files. Your IP address is not saved.",
       "sent_6": "Only Alviun reads the reports. They are stored with Cloudflare (cloudflare.com/privacypolicy) and keep their random number for 13 months, after that only the figures remain. Turning this off while online deletes everything this installation sent.",
       "ask_foot": "You can turn this on or off any time in Settings, Gameplay, AOC.",
