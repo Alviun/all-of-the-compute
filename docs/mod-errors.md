@@ -18,7 +18,6 @@ The file and line point to the reported version. They can move between releases.
 | [`homf`][homf] | `customizer.lua:130`<br>Finishing customization asks for the ID of an invalid entity. The trace does not show when it became invalid. | 5 | 12 | 11 Dec |
 | [`swamp_goblins`][swamp_goblins] | `spirit_walker.lua:69`<br>Placing the spirit ball fails when the game adds an offset to the caster’s position. The two values are not both valid points. | 5 | 10 | 5 Dec |
 | [`prioritera`][prioritera] | `prio.lua:79`<br>While assigning a worker, the distance check reaches the engine without a valid region and point pair. | 5 | 5 | 9 Dec |
-| [`paladin_vyr`][paladin_vyr] | `ruins_encounter.lua:13`<br>The Last Oath encounter collects entities recursively and requests an ID from an invalid reference. | 4 | 22 | 9 Dec |
 | [`archipelago_biome`][archipelago_biome] | `ocean_renderer.lua:59`<br>While looking for water for a gust, the renderer checks the type of a selection hit that has no entity. | 4 | 18 | 14 Dec |
 | [`stonehearth_beam`][stonehearth_beam] | `beam_roster.js:127`<br>A delayed roster update tries to read traits when there is no selected character. | 4 | 11 | 28 Nov |
 | [`cy_build_expansion`][cy_build_expansion] | `cy_building_vision_client.lua:327`<br>The structure renderer hits a missing value while looking up an old roof entry in `service.roofs`. | 4 | 4 | 8 Dec |
@@ -30,11 +29,10 @@ The file and line point to the reported version. They can move between releases.
 
 ## Checks and changed code
 
-These checks can deliberately stop a request. Neither report establishes a bug in the current release.
+This check can deliberately stop a request. The report does not establish a bug in the current release.
 
 | Mod | What the check saw | Installs | Hits | Last seen |
 |---|---|---:|---:|---|
-| [`citizen_equipment`][citizen_equipment] | `equipment_call_handler.lua:13`<br>An equipment request failed the citizenship check. The copy checked on 14 Dec returns early for a non-citizen instead. **Code changed; not retested.** | 16 | 34 | 7 Dec |
 | [`colony_kernel`][colony_kernel] | `lib/compatibility.lua:67`<br>A load-time check expected ACE’s reconsideration function directly beneath its own. Another wrapper, including one from AOC, could change that order. The report does not identify which one. | 6 | 7 | 21 Nov |
 
 ## Missing content
@@ -63,7 +61,7 @@ Here the mod name identifies the **content being requested**, not necessarily th
 ## How to read the numbers
 
 - **14 December 2026 snapshot.** The 30-day overview returned 300 of 992 error groups, ordered by distinct installations, then by hits. This page selects third-party mod entries seen on at least two installations. It leaves out the base game, ACE, AOC and cases based only on which mods were installed.
-- **One row per selected error group.** Where a template warning and a missing item point to the same lookup, only one is shown. Installations can appear in several rows. Don't add the counts or use them to rank mods: we don't know how often each feature was used.
+- **One row per selected error group.** We remove reports once we verify a fix in the Workshop release. Where a template warning and a missing item point to the same lookup, only one is shown. Installations can appear in several rows. Don't add the counts or use them to rank mods: we don't know how often each feature was used.
 - **Last seen** is the most recent report in the snapshot (UTC), not a test of the latest release. Hits are the stored totals for groups active in the window and can include earlier occurrences.
 - **Privacy.** Only summaries and aggregate counts are shown. No raw logs, player details, installation IDs or individual mod lists are published.
 
@@ -71,7 +69,6 @@ Here the mod name identifies the **content being requested**, not necessarily th
 [archipelago_biome]: https://steamcommunity.com/sharedfiles/filedetails/?id=1370165251
 [box_o_vox_necromancer]: https://steamcommunity.com/sharedfiles/filedetails/?id=1379763084
 [care_cats]: https://steamcommunity.com/sharedfiles/filedetails/?id=2976091472
-[citizen_equipment]: https://steamcommunity.com/sharedfiles/filedetails/?id=3816688239
 [cm]: https://steamcommunity.com/sharedfiles/filedetails/?id=2976091683
 [colony_kernel]: https://steamcommunity.com/sharedfiles/filedetails/?id=3801171519
 [core_dani]: https://steamcommunity.com/sharedfiles/filedetails/?id=1403214892
@@ -85,7 +82,6 @@ Here the mod name identifies the **content being requested**, not necessarily th
 [kitsune]: https://steamcommunity.com/sharedfiles/filedetails/?id=3839189861
 [miner_prof]: https://steamcommunity.com/sharedfiles/filedetails/?id=3795575196
 [nordlingmod]: https://steamcommunity.com/sharedfiles/filedetails/?id=3659877729
-[paladin_vyr]: https://steamcommunity.com/sharedfiles/filedetails/?id=3823082146
 [prioritera]: https://steamcommunity.com/sharedfiles/filedetails/?id=3809282393
 [settlementdecor]: https://steamcommunity.com/sharedfiles/filedetails/?id=1360101870
 [smart_crafter]: https://steamcommunity.com/sharedfiles/filedetails/?id=1366720561
