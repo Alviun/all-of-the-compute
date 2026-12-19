@@ -1,7 +1,7 @@
 {
    "info": {
       "name": "All Of The Compute (AOC)",
-      "description": "面向 Stonehearth 的候选发布版性能与稳定性修复，基于 ACE 0.9.6.23b 构建并测试。"
+      "description": "面向 Stonehearth 的性能与稳定性修复，基于 ACE 0.9.6.23b 构建并测试。"
    },
    "mod_compat": {
       "title": "已知有问题的模组",

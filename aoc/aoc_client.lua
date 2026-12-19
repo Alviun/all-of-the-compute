@@ -401,6 +401,7 @@ V1209Census.install('client')   -- V-1209 census of StockpileRenderer:_update ti
    require('patches.v1308_rpgwidgets').install('client')   -- V-1308 a hidden build widget waits for build mode instead of a rebuild on an RPG switch (stock WidgetRenderer); kill switch v1308_fix=false.
    require('patches.v1223_samesound').install('client')   -- V-1223 a day/night boundary keeps a weather sound playing when its description is the same; kill switch v1223_fix=false.
    require('patches.v1037_zones').install('client')   -- V-1037 the wilderness heatmap values a sample inside its sampling cube without the region intersection (ACE heatmap settings through _import_settings; R-137 untouched); kill switch v1037_fix=false.
+   require('patches.v1626_wallmove').install('client')   -- V-1626 the client's wall move preview hides the same removed fixtures as the server; kill switch v1626_fix=false.
    require('lib.test_modules').load('patches.g1343_census').install('client')   -- G-1343 research census of the fixture owner lookups and the path redraws; off by default (g1343_census=true), changes nothing.
 end)
 radiant.events.listen_once(radiant, 'radiant:required_loaded', function()
@@ -429,6 +430,7 @@ radiant.events.listen_once(radiant, 'radiant:required_loaded', function()
       V1600Hover.install('client') -- the game's hover without ACE.
       V403Fix.install('client')      -- Stock lib; ACE not required.
       V365Fix.install('client')      -- Stock lib; ACE not required.
+      require('patches.v1626_wallmove').install('client')   -- V-1626 stock lib; ACE not required.
       V521Fix.install('client')      -- Stock lib; ACE not required.
       require('patches.v1309_lampparts_client').install('client')   -- V-1309 lamp particles (stock lamps too); ACE not required.
       require('patches.v1312_pathtail').install('client')   -- V-1312 stock path renderer (after V-062); ACE not required.
@@ -446,6 +448,7 @@ radiant.events.listen_once(radiant, 'radiant:required_loaded', function()
       V469Fix.install('client')      -- Stock class; ACE not required.
       V495Fix.install('client')      -- Stock client service; ACE not required.
       require('patches.v520_previewhole').install('client')   -- V-520 client half on the stock template_utils; ACE not required.
+      TemplateDepGuard.install_game('client')   -- V-1628 the template guard on the game's own template_utils/fixture_utils (v1628_fix, default on); after V-520's client half, as on the ACE path.
       V488Fix.install('client')      -- Stock client service; ACE not required.
       V181BFix.install('client')     -- Stock client service; ACE not required.
       require('patches.v445_midnight').install('client') -- Vanilla windy wraps; ACE classes skip normally.

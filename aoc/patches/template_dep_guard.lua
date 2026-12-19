@@ -18,6 +18,9 @@
    (continue past individual faults), clear the component's _data,
    destroy the root entity (children cascade); next_bid is NOT rolled
    back. Then throw the readable localized mod+alias error.
+   V-1628 (v1628_fix, default on; install_game): the same guard on the game's own template_utils and fixture_utils
+   for a game without ACE (ACE overrides both files, so ACE's lines are not there): cutter 151-164, the follow-error at
+   fixture_utils.lua:153, the header at template_utils.lua:405 (field error cb3d1344, five reports from one install).
    Gate template_dep_guard, default ON since 2026-09-12 (G-931 GO after the batch179/179b real Workshop
    template legs); kill switch mods.aoc.template_dep_guard=false.
 ]]
@@ -34,6 +37,21 @@ local _c = { loads = 0, friendly_alias = 0, friendly_probe = 0,
              unconfirmed_recovery = 0, cell_recoveries = 0 }
 V348.counters = _c
 V348._cell_active = false
+
+-- The files a guard is installed on. ace: ACE's own building library (template_dep_guard); game: the game's files in
+-- a game without ACE (V-1628), whose lines differ.
+V348.TARGETS = {
+   ace = { tu = 'stonehearth_ace.lib.building.template_utils', fu = 'stonehearth_ace.lib.building.fixture_utils',
+           cutter = { 157, 170 }, follow = 'fixture_utils.lua:159', header = 'template_utils.lua:408', receipt = 'V348' },
+   game = { tu = 'stonehearth.lib.building.template_utils', fu = 'stonehearth.lib.building.fixture_utils',
+            cutter = { 151, 164 }, follow = 'fixture_utils.lua:153', header = 'template_utils.lua:405', receipt = 'V1628',
+            precheck = true },
+}
+-- V-1628: the game's fixture_utils loads a fixture's JSON with the engine's error report (fixture_utils.lua:16), which
+-- shows the player a native "has no alias named" window before the :153 error; ACE's loads silently. So on the game's
+-- files a guarded load asks first, silently, and a fixture whose JSON does not load ends the load with this mark.
+V348.MISSING_MARK = 'AOC V-1628 missing fixture: '
+V348._target = V348.TARGETS.ace
 
 -- Reentrance-safe context stack; one frame per in-flight modern load.
 local _stack = {}
@@ -134,16 +152,19 @@ function V348._classify(err, frame)
       return direct
    end
    local s = tostring(err or '')
+   if frame and frame.fixture_uri and s:sub(1, #V348.MISSING_MARK) == V348.MISSING_MARK then
+      return V348._friendly_from_uri(frame.fixture_uri)
+   end
    -- Third live-proven shape (2026-08-21 07:2x): the template DATA
    -- itself failed to load -- template_utils.lua:408 indexes .header
    -- on nil. Happens BEFORE entity creation, so cleanup is a no-op,
    -- but the raw popup is just as unreadable.
-   if s:find("template_utils.lua:408", 1, true)
+   if s:find(V348._target.header, 1, true)
          and s:find("attempt to index field 'header'", 1, true) then
       return "This building template could not be loaded (its file or id is missing or broken). "
          .. "Check that the template pack is installed, or remove the template."
    end
-   if s:find("fixture_utils.lua:159", 1, true)
+   if s:find(V348._target.follow, 1, true)
          and s:find("attempt to index local 'json'", 1, true)
          and frame and frame.fixture_uri then
       -- Follow-error shape: confirm the captured URI is a real silent
@@ -221,7 +242,7 @@ function V348._guarded_load(orig, template_id, base_id)
       elseif _c.delivered == 0 then
          _c.delivered = 1
          local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v348'))
-         log:always('V348 DELIVERED #1 a building template referencing a missing mod was cleaned up (%d data unregistered, entity destroyed=%d) and reported readably instead of the shipped raw exception', removed, destroyed)
+         log:always(V348._target.receipt .. ' DELIVERED #1 a building template referencing a missing mod was cleaned up (%d data unregistered, entity destroyed=%d) and reported readably instead of the shipped raw exception', removed, destroyed)
       end
    else
       _c.unconfirmed_recovery = _c.unconfirmed_recovery + 1
@@ -234,8 +255,9 @@ function V348._test_frame()
    return _top()
 end
 
-local function _install()
-   local TU = radiant.mods.require('stonehearth_ace.lib.building.template_utils')
+local function _install(target)
+   target = target or V348.TARGETS.ace
+   local TU = radiant.mods.require(target.tu)
    assert(type(TU) == 'table', 'template_utils saknas')
    assert(rawget(TU, '_sperf_v348') == nil, 'already patched')
    assert(type(TU.load_template_as_temp) == 'function', 'load_template_as_temp saknas')
@@ -252,13 +274,13 @@ local function _install()
       'set_template_id moved/wrapped: ' .. tostring(ds.short_src)
       .. '@' .. tostring(ds.linedefined) .. '-' .. tostring(ds.lastlinedefined))
 
-   local FU = radiant.mods.require('stonehearth_ace.lib.building.fixture_utils')
+   local FU = radiant.mods.require(target.fu)
    assert(type(FU) == 'table', 'fixture_utils saknas')
    local gcu = FU.get_cutter_from_uri
    assert(type(gcu) == 'function', 'get_cutter_from_uri saknas')
    local dg = debug.getinfo(gcu, 'S')
    assert(dg.short_src:find('fixture_utils', 1, true)
-      and dg.linedefined == 157 and dg.lastlinedefined == 170,
+      and dg.linedefined == target.cutter[1] and dg.lastlinedefined == target.cutter[2],
       'get_cutter_from_uri moved/wrapped: ' .. tostring(dg.short_src)
       .. '@' .. tostring(dg.linedefined) .. '-' .. tostring(dg.lastlinedefined))
 
@@ -268,6 +290,7 @@ local function _install()
 
    TU._sperf_v348 = true
    TB._sperf_v348 = true
+   V348._target = target
 
    -- Frame captures: exact stock calls, bookkeeping only when a modern
    -- load frame is in flight (empty stack = other flows, untouched).
@@ -278,7 +301,13 @@ local function _install()
    end
    FU.get_cutter_from_uri = function(uri, rotation)
       local f = _top()
-      if f then f.fixture_uri = uri end
+      if f then
+         f.fixture_uri = uri
+         if target.precheck and not f.legacy and V348._dep.probe_json(uri) == nil then
+            _c.prechecked = (_c.prechecked or 0) + 1
+            error(V348.MISSING_MARK .. tostring(uri), 0)
+         end
+      end
       return gcu(uri, rotation)
    end
    local legacy = TU.load_legacy_template_as_temp
@@ -463,6 +492,26 @@ function V348.install(ctx)
       if not okc then
          log:always('V348CELL FAIL err=%s', tostring(errc))
       end
+   end
+end
+
+-- V-1628: the guard on the game's own files, called from the client's path for a game without ACE (after V-520's
+-- client half, as the ACE path installs it after V-520 too).
+local _game_installed = false
+function V348.install_game(ctx)
+   if _game_installed or ctx ~= 'client' then return end
+   _game_installed = true
+   local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v348'))
+   if radiant.util.get_config('v1628_fix', true) == false then
+      log:always('PATCH v1628_fix SKIPPED (kill switch mods.aoc.v1628_fix=false)')
+      return
+   end
+   local ok, err = pcall(_install, V348.TARGETS.game)
+   log:always('PATCH v1628_fix %s', ok and 'INSTALLED (a building template that names a missing fixture is cleaned up and reported readably, on the game\'s own files)'
+      or ('SKIPPED err=' .. tostring(err)))
+   if ok then
+      V348._v1247 = radiant.util.get_config('v1247_fix', true) ~= false
+      pcall(function() require('lib.perf_counters').register('v348', _c) end)
    end
 end
 

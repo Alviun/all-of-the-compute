@@ -1,7 +1,7 @@
 {
    "info": {
       "name": "All Of The Compute (AOC)",
-      "description": "Stonehearth向けの、リリース候補版のパフォーマンス改善・安定性修正です。ACE 0.9.6.23bで作成・テストされています。"
+      "description": "Stonehearth向けのパフォーマンス改善・安定性修正です。ACE 0.9.6.23bで作成・テストされています。"
    },
    "mod_compat": {
       "title": "問題が知られているMOD",

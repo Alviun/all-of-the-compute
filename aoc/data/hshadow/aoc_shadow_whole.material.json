@@ -2,7 +2,10 @@
 	"shaders" : {
 		"AOC_STRUCT_BOT": {
 			"state" : "states/voxel/aoc_item_map.state",
-			"shader" : "shaders/voxel/aoc_struct_under.shader"
+			"shader" : "shaders/voxel/aoc_struct_under.shader",
+			"inputs" : [
+				{ "name" : "aocTerrainGap", "default" : [0.0, 0.0, 0.0, 0.0] }
+			]
 		},
 		"AOC_STRUCT_LOW": {
 			"state" : "states/voxel/aoc_item_map.state",

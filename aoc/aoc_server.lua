@@ -786,6 +786,11 @@ MODULES.V1556Guards = require 'patches.v1556_errguards2'  -- V-1556/V-1559/V-156
 MODULES.V1569Guards = require 'patches.v1569_errguards4'  -- V-1569/V-1570/V-1571 error review batch 4 (v1569_fix an encounter whose node has no file is created empty, v1570_fix an ownable object whose data lost the component activates, v1571_fix a season palette given as text is read as a palette file or starts empty)
 MODULES.V1577Guards = require 'patches.v1577_errguards5'  -- V-1577/V-1578 ACE errors of the 2026-12-12 overview (v1577_fix a water body evaporates and grows without a current weather as with no rain, v1578_fix a buff whose swapped-out item is gone ends without an error)
 MODULES.V1608QualityBonus = require 'patches.v1608_qualitybonus'  -- V-1608 an item quality outside the bonus table (an old save's quality 5) is read as the nearest quality the table has instead of the error at entities.lua:696 (v1608_fix, default on)
+MODULES.V1575BeeSound = require 'patches.v1575_beesound'  -- V-1575 a pollinated crop sparkles from AOC's copy without the starter sound track, a new pollination plays the sound alone (v1575_fix, default on; ACE only)
+MODULES.V1618EffectTimer = require 'patches.v1618_effecttimer'  -- V-1618 lightning and heal effects the game never ends get the length of their own tracks (v1618_fix, default on)
+MODULES.V1624OldKhan = require 'patches.v1624_oldkhan'  -- V-1624 an Orc War chain from before ACE 0.9.6.23b gets its stage generator at the next stage end (v1624_fix, default on)
+MODULES.V1627DeadAiTg = require 'patches.v1627_deadai_tg'  -- V-1627 a personal task group revoked after its AI shut down is ended, not an error (v1627_fix, default on)
+MODULES.V1626WallMove = require 'patches.v1626_wallmove'  -- V-1626 a wall move skips a fixture the same edit already removed (v1626_fix, default on)
 MODULES.V1322SoundKeys = require 'patches.v1322_soundkeys'  -- V-1322 effects whose sound tracks share one key play every sound from AOC's copies (v1322_fix: three towers' fire, the hearthling's and the rabbit's chop_and_light)
 MODULES.V1417TurkeyYoung = require 'patches.v1417_turkeyyoung'  -- V-1417 a young wild turkey gets the evolve component its data names and grows up (v1417_fix)
 MODULES.V576ConvReaction = require 'patches.v576_convreaction'  -- V-576 the last talk before a conversation's conclusion plays its whole animation (v576_fix)
@@ -1454,6 +1459,7 @@ _extend(INSTALL_ACE, { 'V554Fix' })     -- V-554 default on (kill switch v554_fi
 _extend(INSTALL_ACE, { 'V560Fix' })     -- V-560 default on (kill switch v560_fix=false): pass-through on RaycastLib.get_visible_items_in_radius (pinned)
 _extend(INSTALL_ACE, { 'V548Fix' })     -- V-548 default on (kill switch v548_fix=false): pass-through on TieredChest:create_piece (pinned)
 _extend(INSTALL_ACE, { 'V637Fix' })     -- V-637 default on (kill switch v637_fix=false): pass-through on Buff:_create_effect (pinned)
+_extend(INSTALL_ACE, { 'V1618EffectTimer' })   -- V-1618 default on: a wrapper on the live EffectManager._add_effect (V-642's live class), before V642Anim and V527Delay so their one-shot discovery wrappers stay outermost and come off; V-1119 and V-1120 wrap on top later (V-1120 accepts an AOC wrapper)
 _extend(INSTALL_ACE, { 'V664Fix' })     -- V-664 default on (kill switch v664_fix=false): pass-throughs on CustomizationComponent _add_styles_from_package/_add_style (pinned)
 _extend(INSTALL_ACE, { 'V582Fix' })     -- V-582 default on (kill switch v582_fix=false): pass-through on ScenarioIndex:_sort_scenarios (pinned)
 _extend(INSTALL_ACE, { 'V603Fix' })     -- V-603 default on (kill switch v603_fix=false): ChooseItemInStockpileAction.start_thinking replica (pinned)
@@ -1668,6 +1674,10 @@ _extend(INSTALL_ACE, { 'V1556Guards' })   -- V-1556..V-1563 default on: ACE's pi
 _extend(INSTALL_ACE, { 'V1569Guards' })   -- V-1569..V-1571 default on: the game's pinned Encounter.create and OwnableObject.activate, ACE's SeasonsService._get_season_data; no other AOC patch wraps these three
 _extend(INSTALL_ACE, { 'V1577Guards' })   -- V-1577 and V-1578 default on, after V-1222: ACE's pinned _grow_region and _subtract_wetting_volume (free slots) and AceEquipmentComponent.reset_cached (free slot); the evaporate guard sits inside V-1222's wrapper (v1222_spongerain.lua _inner), whose slot V-1097 checks; ACE-only
 _extend(INSTALL_ACE, { 'V1608QualityBonus' })   -- V-1608 default on: the game's pinned radiant.entities.apply_item_quality_bonus (entities.lua:691-707; ACE leaves the slot, its get_appeal_optimized reads the table itself); no other AOC patch holds it; MPGate first
+_extend(INSTALL_ACE, { 'V1575BeeSound' })   -- V-1575 default on: a pass-through on Buff:_create_effect installed after V-637 (whose wrapper on the slot it accepts as the inner function); only ACE's pollinated-crop buff and effect; MPGate keeps ACE's effect
+_extend(INSTALL_ACE, { 'V1624OldKhan' })   -- V-1624 default on: a wrapper on the game's pinned game_master_lib.destroy_tree (ACE does not touch it, no other AOC patch holds it); answers only the missing orc_war_colors_generator from ACE 0.9.6.23b's clear_quest; MPGate first
+_extend(INSTALL_ACE, { 'V1627DeadAiTg' })   -- V-1627 default on: a wrapper on the game's pinned AIComponent.remove_personal_task_group (ACE does not touch it, no other AOC patch holds it); only a dead AI without reference counts; MPGate first
+_extend(INSTALL_ACE, { 'V1626WallMove' })   -- V-1626 default on: wrappers on the game's pinned WallMap.apply_polygon and PerimeterWallData.get_fixtures (ACE does not replace wall_map/perimeter_wall_data, no other AOC patch holds them); a read-only view during apply_polygon; MPGate first
 _extend(INSTALL_ACE, { 'V1322SoundKeys', 'V1417TurkeyYoung' })   -- V-1322 default on: the live EffectManager._get_effect_path, reached at the first effect manager (V-638's discovery; V-1120 and V-1119 wrap _add_effect, V-638 get_effect_json, none this slot); V-1417 default on: the pinned TrivialDeathComponent.activate, no other AOC patch wraps it; MPGate first in both
 _extend(INSTALL_ACE, { 'V1541Guards' })   -- V-1541 wrapper on the game's pinned JobComponent.reset_to_default_combat_stance; V-1372 copy of ACE's pinned PickupItemTypeFromBackpack.run; no other AOC patch holds these slots
 _extend(INSTALL_ACE, { 'V576ConvReaction' })   -- V-576 default on: the game's pinned DefaultConversationScript.should_play_entire_animation (ACE mixes only get_stages into that class) with the pinned ConversationManager._get_talk_animation_data as premise; no other AOC patch holds either; MPGate first
@@ -1772,6 +1782,9 @@ _extend(INSTALL_VANILLA, { 'V776Fix' })   -- V-776 still default poses (v776_fix
 _extend(INSTALL_VANILLA, { 'V928Fix' })   -- V-928 on stock CombatService (v928_fix)
 _extend(INSTALL_VANILLA, { 'V923Fix' })   -- V-923 on stock ConversationService (v923_fix)
 _extend(INSTALL_VANILLA, { 'V969Fix', 'V971Fix' })   -- V-969 on stock DefendMelee, V-971 on stock InitiateConversation (default off)
+_extend(INSTALL_VANILLA, { 'V1618EffectTimer' })   -- V-1618 the same stock effects without ACE, before V1120Guards
+_extend(INSTALL_VANILLA, { 'V1627DeadAiTg' })   -- V-1627 the game's own AI component, the same without ACE
+_extend(INSTALL_VANILLA, { 'V1626WallMove' })   -- V-1626 the game's own wall classes, the same without ACE
 _extend(INSTALL_VANILLA, { 'V1120Guards' })   -- V-1120..V-1123 stock action bodies and radiant's EffectManager; ACE not required
 _extend(INSTALL_VANILLA, { 'V1127Fix' })   -- V-1127 stock harvest loop (after V1052Fix above); ACE not required
 _extend(INSTALL_VANILLA, { 'V1115Fix' })   -- V-1115 stock town alarm; ACE not required

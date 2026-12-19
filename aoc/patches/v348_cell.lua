@@ -37,7 +37,8 @@ function CELL.load(arg)
    local ok, err = pcall(function()
       local tid = tostring(arg and arg.template_id or '')
       assert(tid ~= '', 'template_id missing')
-      local TU = radiant.mods.require('stonehearth_ace.lib.building.template_utils')
+      -- V-1628: without ACE the game's own template_utils is the seam (ACE overrides the file)
+      local TU = radiant.mods.require(rawget(_G, 'stonehearth_ace') and 'stonehearth_ace.lib.building.template_utils' or 'stonehearth.lib.building.template_utils')
       local B = stonehearth.building
       assert(type(TU) == 'table' and type(TU.load_template_as_temp) == 'function', 'template_utils missing')
       assert(type(B) == 'table' and type(B.get_next_bid) == 'function', 'client building service missing')
@@ -84,7 +85,7 @@ function CELL.load(arg)
          out.err_text = e:sub(1, 240)
          out.err_friendly = e:find('This building template', 1, true) ~= nil
          out.err_raw_alias = e:find('has no alias named', 1, true) ~= nil
-         out.err_raw_follow = e:find('fixture_utils.lua:159', 1, true) ~= nil
+         out.err_raw_follow = e:find('fixture_utils.lua:159', 1, true) ~= nil or e:find('fixture_utils.lua:153', 1, true) ~= nil
          out.registered_n, out.registered_bids = _registered(B, bid0, hi)
          fx.ranges[#fx.ranges + 1] = { lo = bid0, hi = hi }
       end

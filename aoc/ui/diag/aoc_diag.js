@@ -81,7 +81,10 @@ $(document).ready(function () {
    var C = { asked: 0, chosen: '', sent: 0, failed: 0, rejected: 0, queued: 0, resent: 0, groups: 0, entries: 0, faults: 0,
              paused: 0, parts: 0, names: 0, toggled: 0, perfSent: 0, perfFailed: 0, forgets: 0, held: 0, ctx: 0, echoes: 0,
              crash_asked: 0, crash_answered: 0 };
-   var api = window._aocDiag = { counters: C, ask: function () { ask(true); }, state: function () { return st; } };
+   // note: another AOC module's record of a defect it found (V-1625's registration stack), taken in like an error and
+   // only with a Yes in force (addEntry refuses otherwise)
+   var api = window._aocDiag = { counters: C, ask: function () { ask(true); }, state: function () { return st; },
+                                 note: function (side, e) { addEntry(side, e); } };
 
    function jslog(msg) {
       try { console.log(msg); } catch (e) { }

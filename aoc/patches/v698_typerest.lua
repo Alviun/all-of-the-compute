@@ -52,7 +52,7 @@ local TOWN_PINS = {
 }
 -- the composed TaskAction._start_stop_thinking owners this rest may sit on (v698_census.lua OWNERS.sst)
 local SST_OWNERS = {
-   { 'task_action.lua', 54, 122, '65897150:3419' }, { 'v160_wins.lua', 101, 143, 'a207f22d:2019' },
+   { 'task_action.lua', 54, 122, '65897150:3419' }, { 'v160_wins.lua', 101, 143, 'a7b8592b:1993' },
    { 'v172_fix.lua', 296, 314, 'b2f8a4d8:859' }, { 'v533_finitewake.lua', 198, 207, '39deb30e:578' },
 }
 

@@ -1,7 +1,7 @@
 {
    "info": {
       "name": "All Of The Compute (AOC)",
-      "description": "Release candidate: performance and stability fixes for Stonehearth, built and tested with ACE 0.9.6.23b."
+      "description": "Performance and stability fixes for Stonehearth, built and tested with ACE 0.9.6.23b."
    },
    "mod_compat": {
       "title": "Mods with known problems",

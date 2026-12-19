@@ -120,7 +120,7 @@ local function _n1_task_action_closure_hoist()
          end
          self._work_available_listener = radiant.events.listen(self._task, 'work_availability_changed', self, self._start_stop_thinking)
 
-         local think_output = self._execution_frame:start_thinking(self._args, self._ai.CURRENT)
+         local think_output = V160._v1301_start(self)   -- V-1301: the frame gets the state as it is now, or is not asked
       elseif not should_think and self._thinking then  -- should stop_thinking
          self._log:debug('stop_thinking')
          self._thinking = false
@@ -275,7 +275,7 @@ end
 -- =========================================================================
 local MPGate = require 'lib.mp_gate'
 local _v1301_on = false
-local _v1301 = { abstained = 0, delivered = 0 }
+local _v1301 = { abstained = 0, delivered = 0, late = 0 }
 V160.v1301_counters = _v1301
 V160._cell_active = false
 
@@ -293,6 +293,29 @@ function V160._v1301_no_state(self)
       pcall(function() log:always('V1301 DELIVERED #1 a task action start without its parent\'s entity state was left to the parent\'s next think pass') end)
    end
    return true
+end
+
+-- V-1301 addendum (CR-967, Codex G-1531, a 1.0.0.2 player report through V-533's wake): the branch read the parent's
+-- state at its start (line 103), but the calls before the frame is asked run the parent's code (set_utility can make it
+-- think again), and the state can be gone by then: the engine stopped with "start_thinking called with no
+-- entity_state". The frame is asked with the state as it is now; without it, what this call registered is undone
+-- (not thinking, not ready, its listeners gone) and the parent's next pass decides, as when it was missing at the start.
+function V160._v1301_start(self)
+   local state = self._ai.CURRENT
+   if state == nil and _v1301_on and not MPGate.latched_for('v1301_fix') then
+      self._thinking = false
+      self._ready = false
+      for _, k in ipairs({ '_started_listener', '_stopped_listener', '_work_available_listener' }) do
+         local h = rawget(self, k)
+         if h then
+            pcall(function() h:destroy() end)
+            self[k] = nil
+         end
+      end
+      _v1301.late = _v1301.late + 1
+      return nil
+   end
+   return self._execution_frame:start_thinking(self._args, state)
 end
 
 function V160.install(ctx)

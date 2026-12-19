@@ -1,4 +1,5 @@
 [[FX]]
+float4 aocTerrainGap = { 0.0, 0.0, 0.0, 0.0 };
 
 sampler2D fowColor = sampler_state
 {
@@ -65,12 +66,34 @@ out vec4 fragColor;
 
 uniform sampler2D fowColor;   // the fog-of-war map's colour: blue = the terrain's top / 255 (aoc_height_terrain.shader)
 uniform mat4 fowViewMat;
+uniform vec4 aocItemWin;
+uniform vec4 aocItemRange;
+uniform vec4 aocTerrainGap; // per-material flag: terrain 1, buildings 0
 
 in vec3 wpos;
 in float ny;
 
 void main(void)
 {
+   if (aocTerrainGap.x > 0.5) {
+      // In the 1024 near map each block spans 2..16 texels. The sun walk reads
+      // the centre. Use the preceding texel in the SAME block for its floor.
+      // Z less retains the lowest real face of each kind. No new target.
+      vec2 c = floor(wpos.xz + 0.5);
+      vec2 mid = floor((c - aocItemWin.xy) * (1024.0 * aocItemWin.z));
+      vec2 at = floor(gl_FragCoord.xy) - mid;
+      if (at.y != 0.0 || !((ny < -0.5 && at.x == 0.0) ||
+                             (ny >  0.5 && at.x == -1.0))) discard;
+      if (aocItemWin.z < 1.0 / 512.0 || wpos.y <= max(0.0,aocItemRange.x)) discard;
+      // Do not change a solid terrain column or a building on top of it.
+      vec2 uv = (fowViewMat * vec4(c.x, 0.0, c.y, 1.0)).xy;
+      if (any(lessThanEqual(uv,vec2(0.0))) || any(greaterThanEqual(uv,vec2(1.0)))) discard;
+      ivec2 sz = textureSize(fowColor, 0);
+      float gt = floor(texelFetch(fowColor, ivec2(uv * vec2(sz)), 0).b * 255.0 + 0.5);
+      if (wpos.y >= gt - 0.5) discard;
+      fragColor = vec4(0.0);
+      return;
+   }
    vec2 uv = (fowViewMat * vec4(wpos.x, 0.0, wpos.z, 1.0)).xy;
    ivec2 sz = textureSize(fowColor, 0);
    float gt = floor(texelFetch(fowColor, clamp(ivec2(uv * vec2(sz)), ivec2(0), sz - 1), 0).b * 255.0 + 0.5);

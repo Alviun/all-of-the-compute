@@ -16430,6 +16430,10 @@ end
 --                  a state. Then the parent thinks again with a state (the live start_thinking, V-172's deferred start)
 --   'task_done'    after a game loop: whether the action thinks with the state; then it stops thinking (the live
 --                  stop_thinking) and its task's events are dropped
+--   'task_late'    V-1301 addendum (CR-967, Codex G-1531): the same modelled task action with the parent's state there
+--                  at the start and a priority, whose ai loses the state in set_utility (the calls between the branch's
+--                  check and the frame run the parent's code); the live composed _start_stop_thinking once, then its
+--                  task's events are dropped
 -- No file-level local is added (v1960_cell.lua's main chunk is near Lua 5.1's 200-local limit): the carriers that live
 -- between two ops are kept in CELL._b3s_state, the helpers are made per call.
 function CELL.batch3_stab(arg)
@@ -16680,6 +16684,41 @@ function CELL.batch3_stab(arg)
          end)
          V160._cell_active = false
          if not okc then o.err = _b3s_err(errc) end
+         return o
+      elseif op == 'task_late' then
+         local TA = radiant.mods.require('stonehearth.services.server.tasks.task_action')
+         assert(type(TA) == 'table' and type(TA._start_stop_thinking) == 'function', 'TaskAction class missing')
+         local frame = { calls = 0, nil_starts = 0 }
+         function frame:set_think_progress_cb(cb) self.cb = cb end
+         function frame:set_utility_changed_cb(cb) self.ucb = cb end
+         function frame:start_thinking(args, state)
+            self.calls = self.calls + 1
+            if state == nil then
+               self.nil_starts = self.nil_starts + 1
+               error('start_thinking called with no entity_state (the engine check at execution_frame.cpp:878, modelled by the cell)', 0)
+            end
+         end
+         function frame:stop_thinking() end
+         local task = { aoc_b3_cell = true }
+         function task:__action_can_start_thinking() return true end
+         function task:get_id() return -2 end
+         function task:get_name() return 'aoc batch3 stab cell (late)' end
+         local nolog = {}
+         for _, k in ipairs({ 'debug', 'detail', 'spam', 'info', 'warning', 'error' }) do nolog[k] = function() end end
+         local ai = { CURRENT = { aoc_b3_cell_state = true } }
+         function ai:set_utility() self.CURRENT = nil end
+         local action = setmetatable({ _task = task, _execution_frame = frame, _ai = ai, _args = {}, _log = nolog, priority = { 0.5, 1 },
+                                       _activity = 'aoc:batch3_stab_cell', _should_think = true, _thinking = false }, TA)
+         local l0 = _b3s_count(V160.v1301_counters, 'late')
+         V160._cell_active = true
+         local okt, errt = pcall(function() action:_start_stop_thinking() end)
+         V160._cell_active = false
+         o.start_err = okt and '' or _b3s_err(errt)
+         o.frame_calls, o.nil_starts = frame.calls, frame.nil_starts
+         o.thinking_after_start = action._thinking and 1 or 0
+         o.listener_left = action._work_available_listener and 1 or 0
+         o.late = _b3s_count(V160.v1301_counters, 'late') - l0
+         pcall(radiant.events.unpublish, task)
          return o
       elseif op == 'task_done' then
          local t = _b3s.task

@@ -339,6 +339,19 @@ float floatingBot(vec2 b, vec4 win, vec4 rng, out float stand, out vec2 gap)
   if (sb <= AOC_W_NONE * 0.5) {
     return AOC_W_NONE;
   }
+  // A terrain underside is below the terrain top. Only accept it where
+  // aoc_struct_under also recorded a real lower floor in this same block.
+  // Never infer a gap from the height of a neighbouring block.
+  if (sb < groundTopAt(c) - 0.5) {
+    vec2 uv = (c - win.xy) * win.z;
+    ivec2 q = ivec2(uv * vec2(textureSize(structBot, 0)));
+    if (q.x < 1 || win.z < 1.0 / 512.0) return AOC_W_NONE;
+    float fd = texelFetch(structBot, q - ivec2(1,0), 0).r;
+    float floorY = rng.x + fd / rng.y;
+    if (fd <= 0.0 || fd >= 0.99999 || floorY > sb - 0.9) return AOC_W_NONE;
+    stand = floorY;
+    return sb;
+  }
   float m = structAt(structLow, c, win, rng);
   if (m > AOC_W_NONE * 0.5 && abs(m - sb) <= STRUCT_JOIN) {
     return AOC_W_NONE;
@@ -749,6 +762,7 @@ void main(void)
   if (gOwn > AOC_W_NONE * 0.5) {
     topAt = gOwn + 0.06;
     float gnd = groundTopAt(aocWBlock(p) + AOC_W_B0 + 0.5);
+    if (standLow > AOC_W_NONE * 0.5 && standLow < gnd - 0.5) gnd = standLow;
     lowAt = gnd > AOC_W_NONE * 0.5 ? min(gnd + 0.06, topAt) : topAt;
     floor_ = max(floor_, lowAt - 0.04);
   }

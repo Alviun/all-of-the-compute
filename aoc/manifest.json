@@ -4,10 +4,10 @@
       "steam_file_id": "3783969029",
       "namespace": "aoc",
       "version": 3,
-      "mod_version": "1.0.0.2",
-      "release_label": "Release Candidate 2",
+      "mod_version": "1.0.0.3",
+      "release_label": "Release",
       "tested_with_ace": "0.9.6.23b",
-      "description": "Release candidate: performance and stability fixes for Stonehearth, built and tested with ACE 0.9.6.23b. Compatibility with other ACE versions is not guaranteed."
+      "description": "Performance and stability fixes for Stonehearth, built and tested with ACE 0.9.6.23b. Compatibility with other ACE versions is not guaranteed."
    },
    "author": "Alviun",
    "dependencies": ["stonehearth"],
@@ -1325,6 +1325,7 @@
          "file(ui/perf_probe/quiet_log_ui.js)",
          "file(ui/advanced_settings/fix_status_tap.js)",
          "file(ui/perf_probe/js_error_tap.js)",
+         "file(ui/perf_probe/v1625_deferred_property.js)",
          "file(ui/perf_probe/v446_callcount.js)",
          "file(ui/perf_probe/ui_page_gate.js)",
          "file(ui/perf_probe/locale_guard.js)",

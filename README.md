@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3783969029"><img alt="Steam Workshop" src="https://img.shields.io/badge/Steam%20Workshop-subscribe-1b2838?logo=steam"></a>
-  <a href="https://github.com/Alviun/all-of-the-compute/releases"><img alt="Version" src="https://img.shields.io/badge/version-1.0.0%20release%20candidate%202-3987e5"></a>
+  <a href="https://github.com/Alviun/all-of-the-compute/releases"><img alt="Version" src="https://img.shields.io/badge/version-1.0.0-3987e5"></a>
   <img alt="Stonehearth" src="https://img.shields.io/badge/Stonehearth-release--949-6c6045">
   <img alt="ACE" src="https://img.shields.io/badge/ACE-0.9.6.23b-6c6045">
   <a href="LICENSE.txt"><img alt="License: zlib" src="https://img.shields.io/badge/license-zlib-green"></a>

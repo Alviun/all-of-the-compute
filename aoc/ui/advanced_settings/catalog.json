@@ -20,12 +20,12 @@
   {
    "key": "farm",
    "name": "Farming, animals & nature",
-   "count": 72
+   "count": 73
   },
   {
    "key": "build",
    "name": "Building & construction",
-   "count": 107
+   "count": 109
   },
   {
    "key": "combat",
@@ -35,22 +35,22 @@
   {
    "key": "world",
    "name": "Water, weather & world",
-   "count": 76
+   "count": 77
   },
   {
    "key": "quest",
    "name": "Quests, merchants & events",
-   "count": 71
+   "count": 72
   },
   {
    "key": "ui",
    "name": "Interface & visuals",
-   "count": 209
+   "count": 210
   },
   {
    "key": "ai",
    "name": "AI & task scheduling",
-   "count": 60
+   "count": 61
   },
   {
    "key": "core",
@@ -7623,6 +7623,62 @@
    "group": "haul",
    "name": "Items above masterwork in old saves",
    "desc": "An item of a quality above masterwork, found in some older saves, stopped the town's inventory from starting when the save loaded (\"no bonus multiplier found ... quality 5\"), and items destroyed later stayed in its lists, which then gave ACE's crafting orders errors. Such an item now counts as masterwork for its value; the item itself is not changed.",
+   "default": true
+  },
+  {
+   "key": "v1575_fix",
+   "id": "V-1575",
+   "group": "farm",
+   "name": "Pollinated crops let go of their bee sound",
+   "desc": "A pollinated crop keeps its sparkle but no longer holds on to the short bee sound for as long as it grows. In towns with many pollinated crops the game could run out of sound voices, which left the music silent, kept a processor core busy and could crash the game. A new pollination still plays the bee sound.",
+   "default": true
+  },
+  {
+   "key": "v1618_fix",
+   "id": "V-1618",
+   "group": "world",
+   "name": "Lightning and heals end on time",
+   "desc": "A lightning strike and a heal now end when their sparks and sound are done. Before, the game never ended them, so storms left invisible lightning anchors in the world and heals piled up on hearthlings, all kept in every save.",
+   "default": true
+  },
+  {
+   "key": "v1624_fix",
+   "id": "V-1624",
+   "group": "quest",
+   "name": "Orc War in saves from before ACE 0.9.6.23b",
+   "desc": "In a save where the Orc War had already begun before ACE 0.9.6.23b, the end of its next stage stopped with a script error and the war never went on. It now goes on to its next stage as in a war begun on 0.9.6.23b.",
+   "default": true
+  },
+  {
+   "key": "v1625_fix",
+   "id": "V-1625",
+   "group": "ui",
+   "name": "Parts of the interface that stopped loading",
+   "desc": "A rare error (\"Cannot read property 'property' of undefined\") could stop parts of the interface from loading until the game was restarted. The game's own interface library no longer takes the helper that caused it as a step, so the rest loads as it should.",
+   "default": true
+  },
+  {
+   "key": "v1627_fix",
+   "id": "V-1627",
+   "group": "ai",
+   "name": "Removed clerics keep no training behind",
+   "desc": "With ACE, removing a healing cleric of levels 1 to 4 (for example the starting hearthling you did not pick) gave a script error and left part of its training behind. The training is now ended and the rest is removed cleanly.",
+   "default": true
+  },
+  {
+   "key": "v1628_fix",
+   "id": "V-1628",
+   "group": "build",
+   "name": "Building templates with missing items (without ACE)",
+   "desc": "Without ACE, a building template that names an item from a mod that is not installed stopped with a script error when shown. It now gives a readable message naming the missing mod and leaves nothing of the template behind, as it already did with ACE.",
+   "default": true
+  },
+  {
+   "key": "v1626_fix",
+   "id": "V-1626",
+   "group": "build",
+   "name": "Wall moves with a lamp on a lowered wall",
+   "desc": "Moving a room so that a wall lamp ended up on a wall that was being lowered could stop the edit with a script error and leave the building half changed. The move now finishes, and the lamp that no longer fits is removed, as the game already did when the walls came in another order.",
    "default": true
   },
   {
