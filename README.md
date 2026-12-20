@@ -10,7 +10,7 @@
   <a href="https://github.com/Alviun/all-of-the-compute/releases"><img alt="Version" src="https://img.shields.io/badge/version-1.0.0-3987e5"></a>
   <img alt="Stonehearth" src="https://img.shields.io/badge/Stonehearth-release--949-6c6045">
   <img alt="ACE" src="https://img.shields.io/badge/ACE-0.9.6.23b-6c6045">
-  <img alt="ACE bugs reported by AOC and fixed by ACE: 79" src="https://img.shields.io/badge/ACE%20bugs%20we%20reported%20that%20ACE%20fixed-79-2f8f5b">
+  <a href="https://github.com/StonehearthACE-team/stonehearth_ace/commits/unstable-work/"><img alt="AOC reports with changes in ACE: 117" src="https://img.shields.io/badge/AOC%20reports%20with%20changes%20in%20ACE-117-2f8f5b"></a>
   <a href="LICENSE.txt"><img alt="License: zlib" src="https://img.shields.io/badge/license-zlib-green"></a>
 </p>
 
@@ -28,8 +28,8 @@ settings. It works with **ACE** (Stonehearth: Authentic Campaign Experience) and
   removed, so the game draws more frames and long sessions stay fast.
 - **Hundreds of bug fixes** in Stonehearth and ACE code: stuck interface states, lost reservations, broken cleanup,
   script errors caused by broken game data, and many more.
-- **Fixes that went back to ACE.** 79 bugs AOC reported to the ACE team are fixed in a released ACE. Where ACE's own
-  fix is in, AOC's steps aside.
+- **AOC reports in ACE.** Of the 120 issues we've reported, 117 now have matching changes in ACE, including
+  fixes on its development branch that aren't on Steam yet. We've confirmed full or partial fixes for 116 of them.
 - **New things to use:** work priorities, move orders for every hearthling, a rebuilt Graphics tab with AOC's own
   shadows, a recommended town size, a mod conflict check, a loading bar that shows real progress and a map pick that
   shows the land that will load.
