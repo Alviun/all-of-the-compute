@@ -54,7 +54,6 @@ Here the mod name identifies the **content being requested**, not necessarily th
 | [`nordlingmod`][nordlingmod] | `jobs/ruler/ruler_outfit_rc/ruler_helm_rc.json`<br>Creating the ruler’s helmet | 2 | 10 | 19 Dec |
 | [`nordlingmod`][nordlingmod] | `jobs/ruler/ruler_outfit_ac/ruler_helm_ac.json`<br>Creating the ruler’s helmet | 2 | 8 | 19 Dec |
 | [`strategic_silos`][strategic_silos] | `aquamarine_ingot`<br>Adding an item to the inventory trackers | 2 | 6 | 17 Dec |
-| [`rogue`][rogue] | `buffs:blade_mastery_7`, `buffs:blade_mastery_1249`<br>Syncing a rogue’s combat progression (`rogue.lua:150`) | 2 | 6 | 19 Dec |
 | [`archipelago_biome`][archipelago_biome] | `decoration:lei`<br>Loading a building template | 2 | 4 | 1 Dec |
 | [`box_o_vox_necromancer`][box_o_vox_necromancer] | `data:effects:summon_necronomicon`<br>Playing a summoning animation | 2 | 3 | 29 Nov |
 | [`archipelago_biome`][archipelago_biome] | `jobs:fisher`<br>Loading a job | 2 | 2 | 21 Nov |
@@ -87,7 +86,6 @@ Here the mod name identifies the **content being requested**, not necessarily th
 [miner_prof]: https://steamcommunity.com/sharedfiles/filedetails/?id=3795575196
 [nordlingmod]: https://steamcommunity.com/sharedfiles/filedetails/?id=3659877729
 [prioritera]: https://steamcommunity.com/sharedfiles/filedetails/?id=3809282393
-[rogue]: https://steamcommunity.com/sharedfiles/filedetails/?id=3817675108
 [settlementdecor]: https://steamcommunity.com/sharedfiles/filedetails/?id=1360101870
 [smart_crafter]: https://steamcommunity.com/sharedfiles/filedetails/?id=1366720561
 [stonehearth_beam]: https://steamcommunity.com/sharedfiles/filedetails/?id=1617895793
