@@ -10,6 +10,7 @@
   <a href="https://github.com/Alviun/all-of-the-compute/releases"><img alt="Version" src="https://img.shields.io/badge/version-1.0.0-3987e5"></a>
   <img alt="Stonehearth" src="https://img.shields.io/badge/Stonehearth-release--949-6c6045">
   <img alt="ACE" src="https://img.shields.io/badge/ACE-0.9.6.23b-6c6045">
+  <img alt="ACE bugs reported by AOC and fixed in a released ACE: 99 of 120" src="https://img.shields.io/badge/ACE%20bugs%20reported%20%26%20fixed-99%20of%20120-2f8f5b">
   <a href="LICENSE.txt"><img alt="License: zlib" src="https://img.shields.io/badge/license-zlib-green"></a>
 </p>
 
@@ -27,6 +28,9 @@ settings. It works with **ACE** (Stonehearth: Authentic Campaign Experience) and
   removed, so the game draws more frames and long sessions stay fast.
 - **Hundreds of bug fixes** in Stonehearth and ACE code: stuck interface states, lost reservations, broken cleanup,
   script errors caused by broken game data, and many more.
+- **Fixes that went back to ACE.** AOC has reported 120 ACE bugs to the ACE team; 99 are fixed in a released ACE
+  (20 of them in part) and 13 more are fixed in ACE's source for its next release. Where ACE's own fix is in, AOC's
+  steps aside.
 - **New things to use:** work priorities, move orders for every hearthling, a rebuilt Graphics tab with AOC's own
   shadows, a recommended town size, a mod conflict check, a loading bar that shows real progress and a map pick that
   shows the land that will load.
