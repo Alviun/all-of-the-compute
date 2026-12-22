@@ -33,6 +33,8 @@ settings. It works with **ACE** (Stonehearth: Authentic Campaign Experience) and
 - **New things to use:** work priorities, move orders for every hearthling, a rebuilt Graphics tab with AOC's own
   shadows, a recommended town size, a mod conflict check, a loading bar that shows real progress and a map pick that
   shows the land that will load.
+- **Optional savings and views, off by default:** cheaper item shadows, resting for pasture poyos far from the camera
+  (ACE, single-player) and x-ray that keeps low turf huts visible.
 - **Optional rules, off by default:** shepherds tend their animals before crafting, no golems from mining, lighter
   Undergrowth raids and a longer pause between random raids.
 
