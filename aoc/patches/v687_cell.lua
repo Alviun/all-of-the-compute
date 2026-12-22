@@ -12,12 +12,7 @@
      window         the target is removed from the world while its arrow is placed: fix = owned abort, arrow destroyed,
                     no assault
      cleanup        every entity the cell made is destroyed, every hook restored
-   V-1535 (the live SiegeAttackRanged, ACE's _shoot, the stock _create_projectile; same counting hooks):
-     siege          a siege shot at a target never placed: fix = nothing created, no assault, no error
-     siegetimer/    a siege shot through the class's own _add_shoot_timer (the combat service's timer); the target
-     siegetstate    leaves the world right after the timer is set; read after the timer fired
-     siegehit/      a siege shot at a placed target 6 blocks away: impact, battery, assault ended (both legs)
-     siegehstate
+   (V-1535's siege shots were here until ACE 0.9.6.23b fixed the siege shot itself; removed in 1.1.0)
 ]]
 
 local CELL = {}
@@ -308,92 +303,6 @@ function CELL.window()
    out.begun_delta = fx.cnt.begun - b0
    _state(out)
    out.ok_n = 1
-   return out
-end
-
--- V-1535
-local function SA()
-   local m = radiant.mods.require('stonehearth.ai.actions.combat.siege_attack_ranged_action')
-   return m
-end
-local SIEGE_WEAPON = { projectile_speed = 30, projectile_uri = ARROW }
-local function _siege()
-   return setmetatable({ _attack_info = {}, _attacker_offset = Point3(0, 1, 0), _target_offset = Point3(0, 1, 0),
-                         _weapon_data = SIEGE_WEAPON, _shoot_timers = {} }, { __index = SA() })
-end
-local function _siege_state(out)
-   local k = V().counters
-   out.siege_shots, out.siege_skips, out.cell_events = k.siege_shots, k.siege_skips, k.cell_events
-   out.v1535_delivered = k.v1535_delivered
-   out.siege_live_n = rawget(SA(), '_aoc_v1535') == true and 1 or 0
-end
-
-function CELL.siege()
-   local out = { ok_n = 0 }
-   local t = _rabbit(nil)
-   local c0, b0 = fx.cnt.created, fx.cnt.begun
-   local n0 = #fx.arrows
-   local ok, err = pcall(function() return _siege():_shoot(fx.attacker, t, SIEGE_WEAPON) end)
-   local arrow = fx.arrows[n0 + 1]
-   out.shot_ok_n = ok and 1 or 0
-   out.shot_err = ok and '' or tostring(err)
-   out.created_delta, out.begun_delta = fx.cnt.created - c0, fx.cnt.begun - b0
-   out.arrow_valid_n = (arrow and arrow:is_valid()) and 1 or 0
-   _siege_state(out)
-   out.ok_n = 1
-   return out
-end
-
-function CELL.siegetimer()
-   local out = { ok_n = 0 }
-   local ok, err = pcall(function()
-      local t = _rabbit(_ground(fx.base.x + 8, fx.base.z))
-      fx.siege_t0 = { created = fx.cnt.created, begun = fx.cnt.begun, arrows = #fx.arrows, skips = V().counters.siege_skips }
-      local inst = _siege()
-      inst:_add_shoot_timer(fx.attacker, t, 500)
-      radiant.terrain.remove_entity(t)
-      fx.siege_target = t
-      out.timers_n = #inst._shoot_timers
-      out.target_in_world_n = radiant.entities.get_world_grid_location(t) and 1 or 0
-      out.target_valid_n = t:is_valid() and 1 or 0
-      out.ok_n = 1
-   end)
-   if not ok then out.err = tostring(err) end
-   return out
-end
-
-function CELL.siegetstate()
-   local out = { ok_n = 1 }
-   local z = fx.siege_t0 or {}
-   local arrow = fx.arrows[(z.arrows or 0) + 1]
-   out.created_delta = fx.cnt.created - (z.created or 0)
-   out.begun_delta = fx.cnt.begun - (z.begun or 0)
-   out.skips_delta = V().counters.siege_skips - (z.skips or 0)
-   out.arrow_valid_n = (arrow and arrow:is_valid()) and 1 or 0
-   out.target_valid_n = (fx.siege_target and fx.siege_target:is_valid()) and 1 or 0
-   _siege_state(out)
-   return out
-end
-
-function CELL.siegehit()
-   local out = { ok_n = 0 }
-   local t = _rabbit(_ground(fx.base.x + 6, fx.base.z))
-   fx.siege_h0 = { created = fx.cnt.created, begun = fx.cnt.begun, ended = fx.cnt.ended, battery = fx.cnt.battery, arrows = #fx.arrows }
-   local ok, err = pcall(function() return _siege():_shoot(fx.attacker, t, SIEGE_WEAPON) end)
-   out.shot_ok_n = ok and 1 or 0
-   out.shot_err = ok and '' or tostring(err)
-   out.created_delta, out.begun_delta = fx.cnt.created - fx.siege_h0.created, fx.cnt.begun - fx.siege_h0.begun
-   out.ok_n = 1
-   return out
-end
-
-function CELL.siegehstate()
-   local out = { ok_n = 1 }
-   local z = fx.siege_h0 or {}
-   local arrow = fx.arrows[(z.arrows or 0) + 1]
-   out.ended_delta = fx.cnt.ended - (z.ended or 0)
-   out.battery_delta = fx.cnt.battery - (z.battery or 0)
-   out.arrow_valid_n = (arrow and arrow:is_valid()) and 1 or 0
    return out
 end
 

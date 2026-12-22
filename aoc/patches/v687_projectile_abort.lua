@@ -38,13 +38,8 @@
    included) and facing and the vector kept at impact, which is all ACE's function returns after the hit. One hit, one
    assault end and the removal stay as they were; a target that moves on keeps being followed.
 
-   V-1535 (kill switch v1535_fix, default on, independent of v687_fix; row v1535_siege): siege weapons shoot from a
-   timer (stock siege_attack_ranged_action.lua:112-117) through ACE's SiegeAttackRanged:_shoot
-   (ace_siege_attack_ranged_action.lua:6-65), which checks only is_valid(); the stock _create_projectile (:185-198)
-   places the projectile and start() throws `nil + Point3` in _get_vector_to_target for a target that left the world
-   while the timer ran (Ottoman MP cell 2026-12-07, run1.log:9846), leaving the placed projectile and no assault. A
-   valid target whose mob read back no world location (the same proof as above) gets no shot: no projectile, no
-   assault, as ACE's own invalid-target return. MPGate.latched() first -> ACE's _shoot. One bounded `V1535 DELIVERED #1`.
+   V-1535 (siege shots at a target without a world location) was here until ACE 0.9.6.23b fixed it itself (removed in
+   1.1.0, CR-984).
 ]]
 
 local MPGate = require 'lib.mp_gate'
@@ -53,8 +48,7 @@ local V687 = {}
 local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v687'))
 local _installed = false
 local _c = { shots = 0, preshot_skips = 0, create_aborts = 0, flight_aborts = 0, delegated_mp = 0, cell_events = 0, delivered = 0,
-             v1338_after_hit = 0, v1338_delivered = 0, v1408_kept = 0, v1408_delivered = 0,
-             siege_shots = 0, siege_skips = 0, siege_delegated_mp = 0, v1535_delivered = 0 }
+             v1338_after_hit = 0, v1338_delivered = 0, v1408_kept = 0, v1408_delivered = 0 }
 local _v1338 = false   -- read at install (v1338_fix)
 local _v1408 = false   -- read at install (v1408_fix)
 V687.counters = _c
@@ -67,9 +61,7 @@ local PINS = {
    create = { 'attack_ranged_action.lua', 190, 203, '6704d069:935' },
    start = { 'ace_projectile_component.lua', 15, 57, '4129f2e3:1845' },
    vector = { 'ace_projectile_component.lua', 118, 133, '77b51a9b:758' },
-   siege = { 'ace_siege_attack_ranged_action.lua', 6, 65, '0641b2d4:3240' },
 }
-local SA_PATH = 'stonehearth.ai.actions.combat.siege_attack_ranged_action'
 V687.PINS = PINS
 
 local SENTINEL = setmetatable({}, { __tostring = function() return 'v687 owned create abort' end })
@@ -273,52 +265,6 @@ function V687._wrap(AR, PC)
    end
 end
 
--- V-1535: ACE's siege _shoot (pinned) behind the same proof of absence as the ranged preshot.
-function V687._wrap_siege(SA)
-   assert(rawget(SA, '_aoc_v1535') == nil, 'siege already patched')
-   local old_shoot = rawget(SA, '_shoot')
-   V687.orig_siege = old_shoot
-   SA._aoc_v1535 = true
-   SA._shoot = function(self, attacker, target, weapon_data)
-      if MPGate.latched() then
-         _c.siege_delegated_mp = _c.siege_delegated_mp + 1
-         return old_shoot(self, attacker, target, weapon_data)
-      end
-      _c.siege_shots = _c.siege_shots + 1
-      if target and target:is_valid() and _where(target) == 'absent' then
-         _c.siege_skips = _c.siege_skips + 1
-         if V687._cell_active then
-            _c.cell_events = _c.cell_events + 1
-         elseif _c.v1535_delivered == 0 then
-            _c.v1535_delivered = 1
-            pcall(function() log:always('V1535 DELIVERED #1 a siege shot at a target without a world location was not fired (no projectile, no assault)') end)
-         end
-         return
-      end
-      return old_shoot(self, attacker, target, weapon_data)
-   end
-end
-
-local function _install_siege()
-   local SA = radiant.mods.require(SA_PATH)
-   assert(type(SA) == 'table', 'siege attack class missing')
-   _pin(rawget(SA, '_shoot'), 'siege')
-   V687._wrap_siege(SA)
-end
-
-local function _v1535_install()
-   if radiant.util.get_config('v1535_fix', true) == false then
-      log:always('PATCH v1535_siege SKIPPED (kill switch mods.aoc.v1535_fix=false)')
-      return
-   end
-   if rawget(_G, 'stonehearth_ace') == nil then
-      log:always('PATCH v1535_siege SKIPPED (ACE not present)')
-      return
-   end
-   local ok, err = pcall(_install_siege)
-   log:always('PATCH v1535_siege %s', ok and 'INSTALLED (a siege shot at a target without a world location fires nothing; MP delegates to ACE)' or ('SKIPPED err=' .. tostring(err)))
-end
-
 local function _install()
    local AR = radiant.mods.require(AR_PATH)
    local PC = radiant.mods.require(PC_PATH)
@@ -335,10 +281,8 @@ function V687.install(ctx)
    _installed = true
    if radiant.util.get_config('patches_enabled', true) == false then
       log:always('PATCH v687_fix SKIPPED (patches disabled -- baseline mode)')
-      log:always('PATCH v1535_siege SKIPPED (patches disabled -- baseline mode)')
       return
    end
-   _v1535_install()
    if radiant.util.get_config('v687_fix', true) == false then
       log:always('PATCH v687_fix SKIPPED (kill switch mods.aoc.v687_fix=false)')
       return

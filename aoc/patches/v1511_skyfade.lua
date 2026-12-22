@@ -46,10 +46,17 @@ local function _ends(s, suffix)
    return s:sub(-#suffix) == suffix
 end
 
--- Overridable seam for the offline test.
+-- Overridable seam for the offline test. V-1003 is looked up once per VM (D4: a require on every frame went through
+-- env.lua's module lookup); set_sky_cut is still read from it on every call.
+local _hshadow = nil
 V._env = {
    set_cut = function(c)
-      require('patches.v1003_hshadow').set_sky_cut(c)
+      local m = _hshadow
+      if m == nil then
+         m = require('patches.v1003_hshadow')
+         _hshadow = m
+      end
+      m.set_sky_cut(c)
    end,
 }
 

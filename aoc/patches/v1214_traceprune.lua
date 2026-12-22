@@ -51,11 +51,12 @@ V._record = true      -- v1214_fix
 V._motion = true      -- v1215_fix
 V.REGION_COMPONENTS = { 'destination', 'region_collision_shape' }
 
+local _clock_us = nil   -- V-1391: bound at the first read
 V._deps = {
    interval = function(reason, ms, fn) return radiant.set_realtime_interval(reason, ms, fn) end,
    populations = function() return stonehearth.population:get_all_populations() end,
    inventory = function(player_id) return stonehearth.inventory:get_inventory(player_id) end,
-   now_us = function() return require('lib.clock_us').now_us() end,
+   now_us = function() _clock_us = _clock_us or require('lib.clock_us'); return _clock_us.now_us() end,
 }
 
 local _queue, _qi, _qn = {}, 1, 0   -- the queue, the next index and its length at fill (slots are cleared as used)

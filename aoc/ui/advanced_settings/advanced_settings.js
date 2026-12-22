@@ -10,7 +10,11 @@
 // Each fix also shows whether it is active right now (kill switch mods.aoc.fix_status=false): the install rows recorded by
 // lib/fix_status.lua (server and client, through aoc:get_fix_status[_client]) and by fix_status_tap.js (UI fixes). A
 // ticked fix that did not install gets a short reason next to its name and the logged reason in its tooltip; server rows
-// exist only while a game is loaded.
+// exist only while a game is loaded. When the reason points at another mod's file (or the fix needs a fix that does),
+// the row names that mod by its own display name and the note lists the mods with how many fixes each turns off
+// A fix this game does not need (ACE does the work, the mod it serves is not loaded, another chosen setting makes it
+// moot, or no ACE for an ACE fix) says so in grey and is not counted as not active. Control bit
+// mods.aoc.fix_status_names=false keeps the page as before 1.1.0: the general wording, every skipped fix counted.
 (function () {
    'use strict';
 
@@ -30,6 +34,7 @@
    M.cfg = {};         // the mods.aoc subtree read with the values
    M.status = {};      // key -> { s: 'I' (installed) | 'S' (skipped), r: logged reason, side }
    M.statusSeen = { server: false, client: false, ui: false };
+   M.mods = {};        // folder -> display name of every loaded mod ('' when its manifest has none), from the replies
 
    function log(msg) { try { console.log(TAG + ' ' + msg); } catch (e) {} }
 
@@ -135,6 +140,12 @@
             if (row && (row.s === 'I' || row.s === 'S')) { M.status[k] = { s: row.s, r: String(row.r || ''), side: side }; }
          }
       }
+      if (reply.mods && typeof reply.mods === 'object') {
+         for (k in reply.mods) {
+            if (reply.mods.hasOwnProperty(k) && typeof reply.mods[k] === 'string') { M.mods[k] = reply.mods[k]; }
+         }
+      }
+      _modOf = {};
       M.statusSeen[side] = true;
       return true;
    };
@@ -146,6 +157,9 @@
       if (/patches[ _]disabled|patches_enabled/i.test(s)) { return 'all'; }
       if (/kill switch|gate off|disabled via config|config off/i.test(s)) { return 'you'; }
       if (/default off/i.test(s)) { return 'default'; }
+      // a fix this game does not need: ACE does the work itself, the mod it serves is not loaded, the data already has
+      // it, or another setting the player chose makes it moot (AOC's own reasons, read 2026-12-20)
+      if (M.namesOn() && /not needed|\bnot loaded\b|only the game without ace needs|\bitself\b|nothing is lost with ace|^\(?superseded|preflight:debugtools .* absent|already has a|aoc shadows are off|loading music off/i.test(s)) { return 'notneeded'; }
       if (/ace not present|ace absent|needs ace|without ace/i.test(s)) { return 'ace'; }
       if (/multiplayer/i.test(s)) { return 'mp'; }
       if (/^err=|fault|foreign|drift|moved|wrapped|pinned|version_lock|shape|hash|mismatch|not the/i.test(s)) { return 'code'; }
@@ -158,6 +172,17 @@
       var list = m ? m[1].replace(/\s+$/, '') : '';
       return list.length > 60 ? list.substring(0, 57) + '...' : list;
    }
+   // the same list as folders, or [] when the stored reason was cut before its ')' (then the list was longer)
+   function guardList(r) {
+      var m = /by design:\s*(?:unknown content mod in the stack:\s*)?([^)]*)\)/i.exec(String(r || ''));
+      if (!m) { return []; }
+      var parts = m[1].split(','), out = [];
+      for (var i = 0; i < parts.length; i++) {
+         var p = parts[i].replace(/^\s+|\s+$/g, '');
+         if (/^[A-Za-z0-9_.\-]+$/.test(p)) { out.push(p); }
+      }
+      return out;
+   }
 
    var REASON_TEXT = {
       mods: function (r) { var l = guardMods(r); return 'not active: blocked by another mod' + (l ? ' (' + l + ')' : ''); },
@@ -169,7 +194,102 @@
       other: function () { return 'not active in this game'; }
    };
 
-   // null when there is nothing to say; otherwise { kind: 'inactive' | 'pending', text, detail }
+   // ---- the mod behind a fix that is not active -------------------------------------------------------------------
+
+   // folders of the game, ACE and AOC: a path in them names no other mod
+   var OWN = { stonehearth: 1, stonehearth_ace: 1, radiant: 1, aoc: 1, ui: 1, lualib: 1 };
+   var MAX_SHOWN_MODS = 6;
+
+   // A long path in a Lua reason is cut at its start ('...ereal_storage/monkey_patches/...'): the cut name counts when it
+   // ends exactly one loaded folder of at least its length, and names nothing when that folder is the game's or ACE's.
+   function cutName(part) {
+      if (part.length < 4) { return ''; }
+      var low = part.toLowerCase(), hits = [], k;
+      var all = {};
+      for (k in M.mods) { if (M.mods.hasOwnProperty(k)) { all[k] = 1; } }
+      for (k in OWN) { if (OWN.hasOwnProperty(k)) { all[k] = 1; } }
+      for (k in all) {
+         if (all.hasOwnProperty(k) && k.length >= low.length && k.toLowerCase().slice(k.length - low.length) === low) { hits.push(k); }
+      }
+      return hits.length === 1 && !OWN[hits[0]] ? hits[0] : '';
+   }
+
+   // The folder of the mod a skip reason names: "overwritten after install by <mod>:" (V-1264's late mixin), else the
+   // first file path outside the game, ACE and AOC (a pin that met another mod's function logs that function's file).
+   M.modInReason = function (r) {
+      var s = String(r || '');
+      var by = /overwritten after install by ([A-Za-z0-9_.\-]+):/.exec(s);
+      if (by) { return by[1]; }
+      var rx = /(\.\.\.)?([A-Za-z0-9_\-]+)\/[A-Za-z0-9_\-.\/]*\.(?:lua|js|json)/g, m;
+      while ((m = rx.exec(s)) !== null) {
+         if (!m[1]) {
+            if (!OWN[m[2]]) { return m[2]; }
+         } else {
+            var hit = cutName(m[2]);
+            if (hit) { return hit; }
+         }
+      }
+      return '';
+   };
+
+   // { mod, via }: the folder of the mod behind a skipped fix, named by its own reason or, when that names none, by the
+   // reason of a fix it needs that the reason names by key ("(v139_fix not installed)"); via is that fix's key
+   var _modOf = {}, _modOfFor = null;
+   M.modOf = function (key) {
+      if (_modOfFor !== M.status) { _modOf = {}; _modOfFor = M.status; }   // kept only for the rows it was made from
+      if (_modOf.hasOwnProperty(key)) { return _modOf[key]; }
+      var out = { mod: '', via: '' };
+      _modOf[key] = out;                    // a fix that names itself through others ends here
+      var st = M.status[key];
+      if (!st || st.s !== 'S') { return out; }
+      var kind = M.reasonKind(st.r);
+      if (kind === 'mods') {
+         // a modstack guard that met one unknown mod was turned off by that mod; a list of several stays a list
+         var gl = guardList(st.r);
+         if (gl.length === 1) { out = { mod: gl[0], via: '' }; _modOf[key] = out; }
+         return out;
+      }
+      if (kind !== 'code' && kind !== 'other') { return out; }
+      var mod = M.modInReason(st.r);
+      if (mod) {
+         out = { mod: mod, via: '' };
+      } else {
+         var words = st.r.match(/[A-Za-z][A-Za-z0-9_]*/g) || [];
+         for (var i = 0; i < words.length; i++) {
+            var w = words[i];
+            if (w !== key && M.status.hasOwnProperty(w) && M.status[w].s === 'S') {
+               var up = M.modOf(w);
+               if (up.mod) { out = { mod: up.mod, via: w }; break; }
+            }
+         }
+      }
+      _modOf[key] = out;
+      return out;
+   };
+
+   // a mod's name as its manifest gives it, else its folder
+   M.modName = function (folder) {
+      var n = M.mods.hasOwnProperty(folder) ? String(M.mods[folder] || '') : '';
+      var t = /^i18n\((.+)\)$/.exec(n);
+      if (t) {
+         n = '';
+         try { if (typeof i18n !== 'undefined' && i18n.t) { var tr = i18n.t(t[1]); if (tr && tr !== t[1]) { n = String(tr); } } } catch (e) {}
+      }
+      n = n.replace(/^\s+|\s+$/g, '');
+      return n || folder;
+   };
+
+   M.namesOn = function () { return M.cfg.fix_status_names !== false; };
+
+   // true only when a reply named the loaded mods and ACE is not among them
+   M.aceKnownAbsent = function () {
+      for (var k in M.mods) {
+         if (M.mods.hasOwnProperty(k)) { return !M.mods.hasOwnProperty('stonehearth_ace'); }
+      }
+      return false;
+   };
+
+   // null when there is nothing to say; otherwise { kind: 'inactive' (counted) | 'notneeded' (grey) | 'pending', text, detail, mod }
    M.statusOf = function (entry) {
       var st = M.status[entry.key];
       if (!st) { return null; }
@@ -183,25 +303,57 @@
          return saved ? { kind: 'pending', text: 'turns on at the next load', detail: st.r } : null;
       }
       if (!saved) { return null; }
-      return { kind: 'inactive', text: REASON_TEXT[kind](st.r), detail: st.r };
+      // a fix this game does not need is shown apart, in grey, and not counted as not active
+      if (kind === 'notneeded') { return { kind: 'notneeded', text: 'not needed in this game', detail: st.r, mod: '' }; }
+      if (kind === 'ace' && M.namesOn() && M.aceKnownAbsent()) { return { kind: 'notneeded', text: 'not needed: this game runs without ACE', detail: st.r, mod: '' }; }
+      var who = M.namesOn() ? M.modOf(entry.key) : null;
+      if (who && who.mod) {
+         var name = M.modName(who.mod), need = who.via ? M.entryName(who.via) : '';
+         if (kind === 'mods') { return { kind: 'inactive', mod: who.mod, detail: st.r, text: 'not active: blocked by another mod (' + name + ')' }; }
+         // a needed fix outside the catalog has only its key, which says nothing to a player
+         need = need && need !== who.via ? '"' + need + '"' : 'another AOC fix';
+         return { kind: 'inactive', mod: who.mod, detail: st.r,
+                  text: who.via ? 'not active: it needs ' + need + ', which ' + name + ' turns off'
+                                : 'not active: ' + name + ' changes the same game code' };
+      }
+      return { kind: 'inactive', text: REASON_TEXT[kind](st.r), detail: st.r, mod: '' };
    };
 
-   M.countInactive = function () {
-      var n = 0;
+   // the ticked fixes that are not active, and per mod how many of them it turns off (most first)
+   M.inactiveSummary = function () {
+      var n = 0, by = {}, mods = [];
       var list = (M.catalog && M.catalog.entries) || [];
       for (var i = 0; i < list.length; i++) {
          var st = M.statusOf(list[i]);
-         if (st && st.kind === 'inactive') { n++; }
+         if (st && st.kind === 'inactive') {
+            n++;
+            if (st.mod) {
+               if (!by.hasOwnProperty(st.mod)) { by[st.mod] = { mod: st.mod, name: M.modName(st.mod), n: 0 }; mods.push(by[st.mod]); }
+               by[st.mod].n++;
+            }
+         }
       }
-      return n;
+      mods.sort(function (a, b) { return b.n - a.n || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); });
+      return { n: n, mods: mods };
    };
 
-   // the line under the part's description
+   M.countInactive = function () { return M.inactiveSummary().n; };
+
+   // the line under the part's description; takes a count or an inactiveSummary
    M.noteText = function (inactive) {
       if (M.cfg.fix_status === false) { return ''; }
-      var n = typeof inactive === 'number' ? inactive : M.countInactive();
+      var sum = (inactive && typeof inactive === 'object') ? inactive
+         : (typeof inactive === 'number' ? { n: inactive, mods: [] } : M.inactiveSummary());
+      var n = sum.n;
       if (n > 0) {
-         return n + (n === 1 ? ' ticked fix is' : ' ticked fixes are') + ' not active in this game. Hover one to see why.';
+         var t = n + (n === 1 ? ' ticked fix is' : ' ticked fixes are') + ' not active in this game. Hover one to see why.';
+         if (sum.mods.length) {
+            var parts = [];
+            for (var i = 0; i < sum.mods.length && i < MAX_SHOWN_MODS; i++) { parts.push(sum.mods[i].name + ' (' + sum.mods[i].n + ')'); }
+            var more = sum.mods.length - parts.length;
+            t += ' Turned off by other mods: ' + parts.join(', ') + (more > 0 ? ' and ' + more + ' more' : '') + '.';
+         }
+         return t;
       }
       if (!M.statusSeen.server) { return 'Whether each fix is active shows here while a game is loaded.'; }
       return '';
@@ -313,13 +465,14 @@
    var _count = null, _groupsEl = null, _note = null;
 
    function refreshCount() {
-      var off = (_count || _note) ? M.countInactive() : 0;   // V-1446: counted once for the header and the note
+      var sum = (_count || _note) ? M.inactiveSummary() : { n: 0, mods: [] };   // V-1446: once for the header and the note
+      var off = sum.n;
       if (_count) {
          var total = (M.catalog && M.catalog.entries || []).length;
          _count.textContent = M.countOn() + ' of ' + total + ' on' + (off ? ' · ' + off + ' not active' : '');
       }
       if (_note) {
-         var t = M.noteText(off);
+         var t = M.noteText(sum);
          _note.textContent = t;
          _note.style.display = t ? '' : 'none';
       }
@@ -342,7 +495,7 @@
       tooltip(label, entry.name, desc);
       r.appendChild(label);
       if (st) {
-         var tag = el('span', 'margin-left: 8px; font-size: 90%; color: ' + (st.kind === 'inactive' ? '#e8a33d' : '#9fb4c8') + ';',
+         var tag = el('span', 'margin-left: 8px; font-size: 90%; color: ' + (st.kind === 'inactive' ? '#e8a33d' : (st.kind === 'notneeded' ? '#9a9a9a' : '#9fb4c8')) + ';',
             st.text);
          tag.className = 'aocAdvStatus';
          r.appendChild(tag);

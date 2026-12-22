@@ -41,7 +41,7 @@ local V831 = {}
 local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v831'))
 local _installed, _active = false, false
 local _c = { counted = 0, uncounted = 0, holds = 0, failed_errands = 0, blocked_evals = 0, moved_clears = 0,
-             entries = 0, faults = 0, delegated_mp = 0, delivered = 0, holds_near16 = 0, holds_near32 = 0, fast_evals = 0,
+             entries = 0, faults = 0, delegated_mp = 0, delivered = 0, holds_near16 = 0, holds_near32 = 0, fast_evals = 0, area_off = 0,
              lean_evals = 0 }
 V831.counters = _c
 V831._cell_active = false
@@ -53,6 +53,7 @@ V831.RECENT_S = Memo.REAL.cap + 5
 V831.area_hold = nil   -- V-870 (nil unless patches/v870_farhold installed it): (player_id, grid location) -> held far area
 V831.area_any = nil    -- V-1143 (set with area_hold): () -> false when no far area can be held right now
 V831.fast_eval = true  -- V-1143 (v1143_fix), read at install
+V831.area_off = true   -- V-1143's area part off while V-870 holds no area (control bit v1143_area=false: the long way, as before)
 
 local RD_FILE = 'stonehearth_ace/services/server/inventory/restock_director.lua'
 -- item id -> { n = counted failures, pos = grid key, until_t = real s, t = last count, origins = worker grid keys,
@@ -259,15 +260,23 @@ function V831._wrap(RD)
       if not _active or (next(_items) == nil and area == nil) or MPGate.latched() then
          return o_eval(self, item, is_primary, temp_failed, ...)
       end
-      -- V-1143 (v1143_fix): no item is held and no area can be (V-870 knows the time its last hold runs to), so
-      -- there is nothing to look up for this item
-      if V831.fast_eval and next(_items) == nil then
+      -- V-1143 (v1143_fix): V-870's own pair of hooks says no area can be held (it knows the time its last hold runs
+      -- to): with no item held either there is nothing to look up for this item; with items held only the item's own
+      -- entry is looked up, the area part is off for this call (Codex G-1515: two entries kept every item on the long
+      -- branch, 93 807 evaluations in 140 s with no area held in a 40-hearthling town)
+      if V831.fast_eval and area ~= nil and rawequal(area, V831.area_pair) then
          local any = V831.area_any
          if any ~= nil then
             local okh, held = pcall(any)
             if okh and held == false then
-               _c.fast_evals = _c.fast_evals + 1
-               return o_eval(self, item, is_primary, temp_failed, ...)
+               if next(_items) == nil then
+                  _c.fast_evals = _c.fast_evals + 1
+                  return o_eval(self, item, is_primary, temp_failed, ...)
+               end
+               if V831.area_off then
+                  _c.area_off = _c.area_off + 1
+                  area = nil
+               end
             end
          end
       end
@@ -385,6 +394,7 @@ function V831.install(ctx)
    if ok then
       pcall(function() require('lib.perf_counters').register('v831', _c) end)
       V831.fast_eval = radiant.util.get_config('v1143_fix', true) ~= false
+      V831.area_off = radiant.util.get_config('v1143_area', true) ~= false
       log:always('PATCH v1143_fix %s', V831.fast_eval
          and 'INSTALLED (inside v831: a restock item is handed straight to the game\'s own evaluation while no item is held and no far area can be)'
          or 'SKIPPED (kill switch mods.aoc.v1143_fix=false: every evaluated item is looked up)')

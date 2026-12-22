@@ -10,27 +10,27 @@
   {
    "key": "haul",
    "name": "Hauling, storage & restocking",
-   "count": 69
+   "count": 68
   },
   {
    "key": "craft",
    "name": "Crafting & jobs",
-   "count": 62
+   "count": 65
   },
   {
    "key": "farm",
    "name": "Farming, animals & nature",
-   "count": 73
+   "count": 74
   },
   {
    "key": "build",
    "name": "Building & construction",
-   "count": 109
+   "count": 111
   },
   {
    "key": "combat",
    "name": "Combat, health & buffs",
-   "count": 100
+   "count": 95
   },
   {
    "key": "world",
@@ -50,12 +50,12 @@
   {
    "key": "ai",
    "name": "AI & task scheduling",
-   "count": 61
+   "count": 64
   },
   {
    "key": "core",
    "name": "Engine, memory & saves",
-   "count": 103
+   "count": 106
   }
  ],
  "entries": [
@@ -383,14 +383,6 @@
    "default": true
   },
   {
-   "key": "v566_fix",
-   "id": "V-566",
-   "group": "haul",
-   "name": "Container lease rating",
-   "desc": "In single-player with ACE, workers choose storage based on the items they can actually reserve. This avoids trips to containers where every suitable item is taken.",
-   "default": true
-  },
-  {
    "key": "v722_fix",
    "id": "V-722",
    "group": "haul",
@@ -504,14 +496,6 @@
    "needs": "v831_fix"
   },
   {
-   "key": "v775_fix",
-   "id": "V-775",
-   "group": "haul",
-   "name": "Released restock filters",
-   "desc": "Filters of released restock searches are retired in their engine caches.",
-   "default": true
-  },
-  {
    "key": "v822_fix",
    "id": "V-822",
    "group": "haul",
@@ -620,14 +604,6 @@
    "needs": "v852_fix"
   },
   {
-   "key": "v334_own_fix",
-   "id": "V-334",
-   "group": "haul",
-   "name": "Restock filter cache retirement",
-   "desc": "Private restock filter caches are retired by the search that owns them.",
-   "default": true
-  },
-  {
    "key": "v206_fix",
    "id": "V-206",
    "group": "haul",
@@ -677,27 +653,11 @@
    "default": true
   },
   {
-   "key": "v167_share",
-   "id": "V-167",
-   "group": "haul",
-   "name": "Restock watchdog cache",
-   "desc": "The restock watchdog reuses its live inventory cache instead of building a new one.",
-   "default": true
-  },
-  {
    "key": "v239_fix",
    "id": "V-239",
    "group": "haul",
    "name": "Restocked item tracker",
    "desc": "The restocked item tracker skips a lookup whose result was thrown away.",
-   "default": true
-  },
-  {
-   "key": "v832_fix",
-   "id": "V-832",
-   "group": "haul",
-   "name": "Shared restock ground caches",
-   "desc": "Restock ground searches share one engine cache per storage filter instead of a new permanent cache per errand.",
    "default": true
   },
   {
@@ -1188,7 +1148,7 @@
    "id": "V-1519",
    "group": "farm",
    "name": "Trapped animals do not appear on trees",
-   "desc": "A trapping ground could spawn an animal under a low tree crown where it did not fit, and the game then put it on top of the crown; when the trapper killed it, its loot lay up there out of reach. Such spots are skipped and another one is tried. Multiplayer keeps the game's behaviour.",
+   "desc": "A trapping ground could spawn an animal under a low tree crown where it did not fit, and the game then put it on top of the crown; when the trapper killed it, its loot lay up there out of reach. Such spots are skipped and another one is tried.",
    "default": true
   },
   {
@@ -1613,7 +1573,7 @@
    "id": "V-1249",
    "group": "core",
    "name": "Smaller memory clean-up steps during work",
-   "desc": "On 64-bit, AOC uses smaller memory cleanup steps during simulation while script memory is stable. Normal steps resume when memory grows. In one 105-hearthling town, these steps fell from about 15% to 6% of simulation work.",
+   "desc": "On 64-bit, AOC uses smaller memory cleanup steps during simulation while script memory is stable. Normal steps resume when memory grows. In one 105-hearthling town, these steps fell from about 15% to 6% of simulation work; the smaller step since 1.1.0 takes off about another quarter.",
    "default": true
   },
   {
@@ -2295,7 +2255,7 @@
    "id": "V-1506",
    "group": "ui",
    "name": "New-world fish start in the water",
-   "desc": "A new world made its fish before their lake's water, so every fish began marked as out of the water and suffocating until the game had run for a while after the banner was placed. The game's own water check now runs once when the world is made, so the fish start in the water. Singleplayer only.",
+   "desc": "A new world made its fish before their lake's water, so every fish began marked as out of the water and suffocating until the game had run for a while after the banner was placed. The game's own water check now runs once when the world is made, so the fish start in the water.",
    "default": true
   },
   {
@@ -2313,6 +2273,15 @@
    "name": "Pasture animals out of view rest",
    "desc": "In single-player, pasture animals stop idle wandering and animation out of view. They still follow shepherds, eat, graze, sleep, socialize, fight and die. Pets are unaffected.",
    "default": true
+  },
+  {
+   "key": "v1610_fix",
+   "id": "V-1610",
+   "group": "farm",
+   "name": "Poyos far away rest in turns",
+   "desc": "In single-player, pasture poyos far from the camera take turns resting instead of wandering, and are seen breathing while they rest. They wake when you zoom in, select one or a shepherd calls them, and still eat, sleep, fight and follow as before. Off by default: fewer walks change where the poyos stand.",
+   "needs": "v856_fix",
+   "default": false
   },
   {
    "key": "v1118_fix",
@@ -2488,14 +2457,6 @@
    "group": "quest",
    "name": "New citizen keeps its fallback spot after a load",
    "desc": "When a quest or event brings a new citizen, the game searches for a place outside town and keeps a fallback spot only in memory. A save made during that search lost it, so after the load the citizen could be placed nowhere or the search failed. With this on, the fallback spot is saved and found again after a load.",
-   "default": true
-  },
-  {
-   "key": "v1193_fix",
-   "id": "V-1193",
-   "group": "quest",
-   "name": "Lone wanderers keep their spot over a save",
-   "desc": "A lone wanderer who is being placed while you save gets its fallback spot back after the load, instead of none.",
    "default": true
   },
   {
@@ -2903,7 +2864,7 @@
    "id": "V-1071",
    "group": "ai",
    "name": "Reconsider rounds reuse their listener list",
-   "desc": "Whenever items or places changed, the game copied its whole list of listeners before telling them, every tick. The copy is now kept and used again until a listener is added or removed, and a tick in which nothing changed no longer asks the engine to go through its listeners for nothing. The listeners called and their order are unchanged; multiplayer runs the original.",
+   "desc": "Whenever items or places changed, the game copied its whole list of listeners before telling them, every tick. The copy is now kept and used again until a listener is added or removed, and a tick in which nothing changed no longer asks the engine to go through its listeners for nothing. The listeners called and their order are unchanged.",
    "default": true
   },
   {
@@ -2911,7 +2872,7 @@
    "id": "V-1072",
    "group": "ai",
    "name": "Reconsider rounds without a closure per listener",
-   "desc": "When the game tells its listeners about changed items and places, it built a small new function for every listener and every change. One is now made per round and reused, and the listeners called, their order and any errors are unchanged; multiplayer runs the original.",
+   "desc": "When the game tells its listeners about changed items and places, it built a small new function for every listener and every change. One is now made per round and reused, and the listeners called, their order and any errors are unchanged.",
    "default": true
   },
   {
@@ -3031,7 +2992,7 @@
    "id": "V-984",
    "group": "core",
    "name": "Idle timer rounds make no empty list",
-   "desc": "Every game tick each of the game's clocks made an empty list for timers and threw it away again, also when no timer was due. The list is now made only in a tick where a timer is due. Timer order and callbacks are unchanged; multiplayer runs the original.",
+   "desc": "Every game tick each of the game's clocks made an empty list for timers and threw it away again, also when no timer was due. The list is now made only in a tick where a timer is due. Timer order and callbacks are unchanged.",
    "default": true
   },
   {
@@ -3128,6 +3089,14 @@
    "group": "ui",
    "name": "Windows that stop half-closed over a tooltip",
    "desc": "A window that removes its tooltips while closing no longer stops half-closed when one element never had a tooltip. This is what left the embark roster screen behind for some players.",
+   "default": true
+  },
+  {
+   "key": "v1642_fix",
+   "id": "V-1642",
+   "group": "ui",
+   "name": "Shop window built halfway",
+   "desc": "Opening a merchant's shop while an older shop window was still around could stop the new window half-built with an error, when a buy or sell button without a tooltip was switched off. Such a button is now passed over and the window is built completely.",
    "default": true
   },
   {
@@ -3553,7 +3522,7 @@
    "id": "V-511",
    "group": "combat",
    "name": "Buff restore bulletin",
-   "desc": "In single-player with ACE, loading a save no longer repeats a warning such as sunstroke when the game knows it was already posted. A wrong link is cleared without touching another warning. Very old saves without a record use the usual rules.",
+   "desc": "With ACE, loading a save no longer repeats a warning such as sunstroke when the game knows it was already posted. A wrong link is cleared without touching another warning. Very old saves without a record use the usual rules.",
    "default": true
   },
   {
@@ -4046,7 +4015,7 @@
    "id": "V-537",
    "group": "world",
    "name": "Mechanical power use shown",
-   "desc": "In single-player with ACE, fixes the power use shown for mechanical devices in older saves, even if the device hasn't changed since loading. Actual power use is unchanged.",
+   "desc": "With ACE, fixes the power use shown for mechanical devices in older saves, even if the device hasn't changed since loading. Actual power use is unchanged.",
    "default": true
   },
   {
@@ -4238,7 +4207,7 @@
    "id": "V-612",
    "group": "world",
    "name": "Whiteout and meteor close",
-   "desc": "In single-player with ACE, repairs old whiteout and meteor shower messages so closing them doesn't cause an error. ACE already handles new messages correctly.",
+   "desc": "With ACE, repairs old whiteout and meteor shower messages so closing them doesn't cause an error. ACE already handles new messages correctly.",
    "default": true
   },
   {
@@ -4262,7 +4231,7 @@
    "id": "V-647",
    "group": "quest",
    "name": "ACE camp rules",
-   "desc": "In single-player with ACE, skips two incomplete checks for raider and thief camps that only produced errors in the log. This does not change how many camps can appear.",
+   "desc": "With ACE, skips two incomplete checks for raider and thief camps that only produced errors in the log. This does not change how many camps can appear.",
    "default": true
   },
   {
@@ -4318,7 +4287,7 @@
    "id": "V-369",
    "group": "quest",
    "name": "Day of Sprouting bonus",
-   "desc": "In single-player, Day of Sprouting gives one 3× plant growth bonus per player. Multiple sources and repeated loads do not stack it.",
+   "desc": "Day of Sprouting gives one 3× plant growth bonus per player. Multiple sources and repeated loads do not stack it.",
    "default": true
   },
   {
@@ -4442,14 +4411,6 @@
    "default": true
   },
   {
-   "key": "v1351_fix",
-   "id": "V-1351",
-   "group": "combat",
-   "name": "Rescued hearthling gets its gear",
-   "desc": "With ACE, a rescued hearthling is given its job's gear again. When the job's own list of what it gave was missing, this stopped with a script error after the first piece, and the hearthling was left without recovering and without asking for a medic. The missing list is now made first, so the rescue finishes as normal.",
-   "default": true
-  },
-  {
    "key": "v630_legacy_fix",
    "id": "V-630",
    "group": "quest",
@@ -4550,7 +4511,7 @@
    "id": "V-648",
    "group": "quest",
    "name": "Shop item aliases",
-   "desc": "In single-player with ACE, redirects 16 broken shop item names to registered goods, so merchants can offer them again. Only missing names with a valid replacement are changed.",
+   "desc": "With ACE, redirects 16 broken shop item names to registered goods, so merchants can offer them again. Only missing names with a valid replacement are changed.",
    "default": true
   },
   {
@@ -4567,14 +4528,6 @@
    "group": "quest",
    "name": "Candledark trick hits only its town",
    "desc": "The Candledark scarecrow's trick can destroy only the tricked player's crops. Before, it went through every crop in the world, so in multiplayer other towns lost crops too.",
-   "default": true
-  },
-  {
-   "key": "v1203_fix",
-   "id": "V-1203",
-   "group": "farm",
-   "name": "Hand harvests roll their extras",
-   "desc": "A herbalist harvesting a planter by hand gets its extra products, such as silkweed fibre, even when the planter's own storage is full. What does not fit is dropped as before.",
    "default": true
   },
   {
@@ -5228,14 +5181,6 @@
    "default": true
   },
   {
-   "key": "v1487_fix",
-   "id": "V-1487",
-   "group": "combat",
-   "name": "Healers let go of healed fighters",
-   "desc": "With ACE, a healer in combat kept its heal task, its patient and that patient as its target after the patient was fully healed, because the rule that keeps combat patients ahead of peaceful ones also caught \"no patient\". The healer now lets go and looks for the next one; a real peaceful patient still waits.",
-   "default": true
-  },
-  {
    "key": "v1498_fix",
    "id": "V-1498",
    "group": "quest",
@@ -5368,7 +5313,7 @@
    "id": "V-1343",
    "group": "world",
    "name": "Water after digging",
-   "desc": "Digging away the whole top of a pond or lake could leave its water level too high, and the game then stopped with an error. The level now drops with the water.",
+   "desc": "Digging away the whole top of a pond or lake could leave its water level too high, and the game then stopped with an error. The level now drops with the water, also for ponds an older version saved that way.",
    "default": true
   },
   {
@@ -5684,14 +5629,6 @@
    "default": true
   },
   {
-   "key": "v1282_fix",
-   "id": "V-1282",
-   "group": "farm",
-   "name": "Fish trap without water",
-   "desc": "A fish trap placed where its water was gone removed itself, and the game then showed an error. The trap now just goes away.",
-   "default": true
-  },
-  {
    "key": "v1302_fix",
    "id": "V-1302",
    "group": "combat",
@@ -5753,14 +5690,6 @@
    "group": "world",
    "name": "Evaporation checked when due",
    "desc": "The water simulation no longer asks every body of water every 10 game seconds whether it can evaporate when none can yet. Evaporation is the same.",
-   "default": true
-  },
-  {
-   "key": "v1348_fix",
-   "id": "V-1348",
-   "group": "build",
-   "name": "Demolition gives back what was left",
-   "desc": "Demolishing a building that was started gave back its unused material as full stacks, so 48 thatch came back as a bale of 120. You now get back what was left.",
    "default": true
   },
   {
@@ -6372,7 +6301,7 @@
    "id": "V-1124",
    "group": "core",
    "name": "Shorter game start and loading: the item catalog is kept between starts",
-   "desc": "In single-player, AOC reuses the item catalog between starts and loads. It rebuilds the catalog when the game detects a change to any mod. With many mods, rebuilding can take about ten seconds.",
+   "desc": "AOC reuses the item catalog between starts and loads. It rebuilds the catalog when the game detects a change to any mod. With many mods, rebuilding can take about ten seconds.",
    "default": true
   },
   {
@@ -6380,7 +6309,7 @@
    "id": "V-1125",
    "group": "core",
    "name": "Shorter loading: recipes and story events are kept between starts",
-   "desc": "In single-player, reuses recipe and story files between starts and loads as long as the game's checksums show that your mods haven't changed. Entry order stays the same.",
+   "desc": "Reuses recipe and story files between starts and loads as long as the game's checksums show that your mods haven't changed. Entry order stays the same.",
    "default": true
   },
   {
@@ -6388,7 +6317,7 @@
    "id": "V-1130",
    "group": "core",
    "name": "Shorter loading: story event files are not read twice",
-   "desc": "In single-player, checks each saved story event's type using AOC's stored copy rather than reading the file again. This saved about a second in testing.",
+   "desc": "Checks each saved story event's type using AOC's stored copy rather than reading the file again. This saved about a second in testing.",
    "default": true
   },
   {
@@ -6396,7 +6325,7 @@
    "id": "V-1126",
    "group": "core",
    "name": "Shorter game start and loading: material combinations are kept between starts",
-   "desc": "In single-player, reuses combinations of material tags such as wood and furniture between starts and loads. With ACE, this avoids recalculating over half a million combinations.",
+   "desc": "Reuses combinations of material tags such as wood and furniture between starts and loads. With ACE, this avoids recalculating over half a million combinations.",
    "default": true
   },
   {
@@ -6894,7 +6823,7 @@
    "id": "V-702",
    "group": "core",
    "name": "Timers fire without a new function each time",
-   "desc": "Every timer that comes due runs through one of four reusable slots instead of a function made anew for each firing, so every game tick allocates less, and a timer that is not due yet is checked once per tick instead of twice. Timer order, callbacks and error reports are unchanged; multiplayer runs the original.",
+   "desc": "Every timer that comes due runs through one of four reusable slots instead of a function made anew for each firing, so every game tick allocates less, and a timer that is not due yet is checked once per tick instead of twice. Timer order, callbacks and error reports are unchanged.",
    "default": true
   },
   {
@@ -6975,14 +6904,6 @@
    "group": "combat",
    "name": "Arrow after the hit, target gone",
    "desc": "An arrow or other projectile that had already hit made a script error on every update while it faded out when its target left the world. It keeps the target's last position until it is gone, with the same single hit.",
-   "default": true
-  },
-  {
-   "key": "v1535_fix",
-   "id": "V-1535",
-   "group": "combat",
-   "name": "Turret shot at a target that is gone",
-   "desc": "A turret or other siege weapon whose target left the world just before the shot made a script error and left its projectile behind. It now does not fire that shot.",
    "default": true
   },
   {
@@ -7206,7 +7127,7 @@
    "id": "V-1448",
    "group": "haul",
    "name": "Restock errand keeps its item list",
-   "desc": "When a storage alone gave a restock errand all its extra items, the search still went on looking in nearby storages and could add one more item to the errand that had no room booked for it. The search now stops once the errand is full.",
+   "desc": "Without ACE, when a storage alone gave a restock errand all its extra items, the search still went on looking in nearby storages and could add one more item to the errand that had no room booked for it. The search now stops once the errand is full. ACE 0.9.6.23 and later already stop it.",
    "default": true
   },
   {
@@ -7226,35 +7147,11 @@
    "default": true
   },
   {
-   "key": "v1525_fix",
-   "id": "V-1525",
-   "group": "combat",
-   "name": "Cancelling orders on a target with units sent to a place",
-   "desc": "Cancelling the combat orders on a target failed with an error as soon as one of your units had an order to move to, attack-move to or hold a place, and the orders after it were not cancelled. Orders to a place are now passed over.",
-   "default": true
-  },
-  {
-   "key": "v1526_fix",
-   "id": "V-1526",
-   "group": "build",
-   "name": "Placing building items keeps one restart timer",
-   "desc": "A worker that had run through the items requested for buildings waits 2 seconds and starts over. If the requests changed during that wait, a second wait was started over the first, and the first could later fail with an error and restart a job the worker had already left. The waiting timer is now removed first.",
-   "default": true
-  },
-  {
    "key": "v1527_fix",
    "id": "V-1527",
    "group": "farm",
    "name": "Bait traps and animals without trap data",
    "desc": "A bait trap stopped with an error when an animal without trap data walked into it: the wild young animals, ducks and frogs, among others, and modded animals whose trap data has no catch chance. Such an animal is now simply not caught.",
-   "default": true
-  },
-  {
-   "key": "v1528_fix",
-   "id": "V-1528",
-   "group": "quest",
-   "name": "Candledark trick and rotten food",
-   "desc": "Candledark's trick that makes food rot faster stopped with an error when it reached food that is already rotten, and the rest of the trick was not done. Rotten food is now passed over.",
    "default": true
   },
   {
@@ -7338,14 +7235,6 @@
    "default": true
   },
   {
-   "key": "v1538_fix",
-   "id": "V-1538",
-   "group": "combat",
-   "name": "Ranged fighters and a target that is nowhere",
-   "desc": "With ACE, a ranged fighter that tried to back off from a target that was no longer standing in the world (carried, removed or being moved) stopped with an error. It now simply does not back off that time.",
-   "default": true
-  },
-  {
    "key": "v1539_fix",
    "id": "V-1539",
    "group": "combat",
@@ -7389,8 +7278,8 @@
    "key": "v1551_fix",
    "id": "V-1551",
    "group": "farm",
-   "name": "Shepherd letting go of an animal twice",
-   "desc": "When a pasture or the town took an animal off a shepherd while he was leaving it in the pasture, he then tried to let it go a second time and stopped with an error. The second time now changes nothing.",
+   "name": "Shepherd losing count of his animals",
+   "desc": "When a pasture or the town took an animal off a shepherd while he was leaving it in the pasture, he tried to let it go a second time and stopped with an error. The second time now changes nothing. His count of the animals that follow him is also kept right: a wrong count in an older save gave an error for every next animal and could make him walk slowly for good.",
    "default": true
   },
   {
@@ -7398,7 +7287,7 @@
    "id": "V-1565",
    "group": "farm",
    "name": "Pasture animals keep thinking when moved",
-   "desc": "Taking a pasture animal's collar off (moving it to another pasture, a pasture that goes away) could stop the animal's AI with an engine error when the removal reached it while it began to think. Its shepherd-following part is kept while it lives; without a collar it does nothing. Multiplayer keeps the game's behaviour.",
+   "desc": "Taking a pasture animal's collar off (moving it to another pasture, a pasture that goes away) could stop the animal's AI with an engine error when the removal reached it while it began to think. Its shepherd-following part is kept while it lives; without a collar it does nothing.",
    "default": true
   },
   {
@@ -7407,6 +7296,14 @@
    "group": "ai",
    "name": "Conversations without an ending animation",
    "desc": "A hearthling or creature whose conversation animations had no ending for how the talk went stopped the conversation with an error. It now skips that animation, as the game does for an empty one, and the conversation ends normally.",
+   "default": true
+  },
+  {
+   "key": "v1640_fix",
+   "id": "V-1640",
+   "group": "ai",
+   "name": "Conversations with creatures that cannot talk",
+   "desc": "A hearthling talking to a creature or visitor that has no talk animation for part of the conversation (a summoned wolf, the merchant Thoto) stopped the conversation with an error. That creature now skips its talk, as the game does for an empty animation, and the conversation goes on.",
    "default": true
   },
   {
@@ -7434,19 +7331,19 @@
    "default": true
   },
   {
+   "key": "v1643_fix",
+   "id": "V-1643",
+   "group": "build",
+   "name": "Building templates without a header",
+   "desc": "In multiplayer, a guest placing a building template whose file has no header got an empty building and an error. Such a template is now refused before anything is built.",
+   "default": true
+  },
+  {
    "key": "v1561_fix",
    "id": "V-1561",
    "group": "build",
    "name": "Fixtures without placement data",
    "desc": "Some mods' doors, windows and decorations have no placement data in their files. Placing one failed with an error before the cursor appeared. They are now placed from the centre of their shape.",
-   "default": true
-  },
-  {
-   "key": "v1556_fix",
-   "id": "V-1556",
-   "group": "combat",
-   "name": "Healing a patient who is still weak",
-   "desc": "With ACE, a healer who treated a hearthling that had some health left but was still weak from being knocked down stopped with an error after using the medicine. The medicine now restores the patient's strength, as it does for one who is down.",
    "default": true
   },
   {
@@ -7506,22 +7403,6 @@
    "default": true
   },
   {
-   "key": "v1577_fix",
-   "id": "V-1577",
-   "group": "world",
-   "name": "Water without a weather",
-   "desc": "With ACE, a body of water stopped evaporating and growing with an error at every water pass while the game had no current weather (for a moment while the weather changes, or for good when a mod's seasons fail to load). It now behaves as when it is not raining.",
-   "default": true
-  },
-  {
-   "key": "v1578_fix",
-   "id": "V-1578",
-   "group": "combat",
-   "name": "Buff ends after its swapped-out item is gone",
-   "desc": "With ACE, a buff that swaps a hearthling's equipment while it lasts stopped with an error when it ended if the item it had put aside no longer existed, and the hearthling kept the buff's own item for good. The buff now ends cleanly and its own item comes off.",
-   "default": true
-  },
-  {
    "key": "v1322_fix",
    "id": "V-1322",
    "group": "world",
@@ -7542,7 +7423,7 @@
    "id": "V-585",
    "group": "world",
    "name": "New trees reach their size threshold",
-   "desc": "In a new world a tree got the next size up already half a unit before its threshold (an oak at 7.5 was medium, not small). A tree now passes a size threshold only when its value reaches it. Trees in existing saves are not changed. Multiplayer keeps the game's behaviour.",
+   "desc": "In a new world a tree got the next size up already half a unit before its threshold (an oak at 7.5 was medium, not small). A tree now passes a size threshold only when its value reaches it. Trees in existing saves are not changed.",
    "default": true
   },
   {
@@ -7558,15 +7439,7 @@
    "id": "V-1557",
    "group": "ai",
    "name": "Crafting waits end cleanly",
-   "desc": "A crafting or ingredient order that ended while it waited for its task could hit a thread that no longer existed when the task ended later, a script error. The wait now keeps its own task and thread. Multiplayer keeps the game's behaviour.",
-   "default": true
-  },
-  {
-   "key": "v1567_fix",
-   "id": "V-1567",
-   "group": "ui",
-   "name": "Character sheet backpack update",
-   "desc": "With ACE, the character sheet updated its backpack list a moment after it was asked to; when the hearthling shown had no backpack data by then, the page stopped with an error. That update now waits for the data.",
+   "desc": "A crafting or ingredient order that ended while it waited for its task could hit a thread that no longer existed when the task ended later, a script error. The wait now keeps its own task and thread.",
    "default": true
   },
   {
@@ -7626,6 +7499,70 @@
    "default": true
   },
   {
+   "key": "v1611_fix",
+   "id": "V-1611",
+   "group": "ai",
+   "name": "Shorter wander when bored",
+   "desc": "Hearthlings and animals that wander when bored skip two steps that only passed the walk along. They pick the same spots and walk the same paths, with less work for the server in towns with many animals.",
+   "default": true
+  },
+  {
+   "key": "v1612_fix",
+   "id": "V-1612",
+   "group": "haul",
+   "name": "Material lists sent on request",
+   "desc": "The game no longer sends the full list of every stored material to the interface each time it changes, only the counts. The full lists are sent the first time a window asks for them, for example a delivery quest.",
+   "default": true
+  },
+  {
+   "key": "v1619_fix",
+   "id": "V-1619",
+   "group": "core",
+   "name": "Smaller memory clean-up steps on screen",
+   "desc": "The interface side of the game cleans up its script memory in smaller steps, so a single step no longer runs past its time slice and causes a long frame. Frames are smoother, especially with the camera moving. If the memory ever grows too much, the game goes back to its own step size by itself.",
+   "default": true
+  },
+  {
+   "key": "v1622_fix",
+   "id": "V-1622",
+   "group": "core",
+   "name": "One world list at load",
+   "desc": "When a save finishes loading, AOC's modules for fish, wild animals and figures out of view share one list of everything in the world instead of each making its own.",
+   "default": true
+  },
+  {
+   "key": "v1609_fix",
+   "id": "V-1609",
+   "group": "haul",
+   "name": "Restocking skips sorted storages",
+   "desc": "When the game looks for extra items to carry along on a restocking trip, it no longer weighs every item in nearby storages that already hold only items they accept, since none of those may be moved anyway. Haulers pick the same items as before; the server just finds them faster.",
+   "default": true
+  },
+  {
+   "key": "v1621_fix",
+   "id": "V-1621",
+   "group": "craft",
+   "name": "Faster checks of Maintain orders",
+   "desc": "When the game checks whether a Maintain order still needs crafting, it counts the stored items without looking each one up again. The order is decided exactly as before; it is just quicker in towns with many Maintain orders.",
+   "default": true
+  },
+  {
+   "key": "v1623_fix",
+   "id": "V-1623",
+   "group": "ai",
+   "name": "Cultists skip a search that cannot succeed",
+   "desc": "A cultist looking for a rabbit statue at night no longer searches the wide area around it every hour in a world where no such statue has existed since the save was loaded. Once a statue exists, the search runs as before.",
+   "default": true
+  },
+  {
+   "key": "v1616_fix",
+   "id": "V-1616",
+   "group": "farm",
+   "name": "Troughs keep their feed search",
+   "desc": "When a pasture trough empties and asks for the same feed again, it reuses its earlier feed search instead of making a new one, so the server does not rebuild a search over all stored items each time. Shepherds fill the troughs as before.",
+   "default": true
+  },
+  {
    "key": "v1575_fix",
    "id": "V-1575",
    "group": "farm",
@@ -7666,6 +7603,14 @@
    "default": true
   },
   {
+   "key": "v1645_fix",
+   "id": "V-1645",
+   "group": "combat",
+   "name": "Dead creatures take their buffs with them",
+   "desc": "With ACE, a creature that died burning or badly wounded could leave some of its buffs running without it: an aura that kept looking for its owner and gave a script error, or an order for medicine for someone already dead. All its buffs now end with it. A fire or wound on a creature that survives still leaves its burns and scars.",
+   "default": true
+  },
+  {
    "key": "v1628_fix",
    "id": "V-1628",
    "group": "build",
@@ -7679,6 +7624,62 @@
    "group": "build",
    "name": "Wall moves with a lamp on a lowered wall",
    "desc": "Moving a room so that a wall lamp ended up on a wall that was being lowered could stop the edit with a script error and leave the building half changed. The move now finishes, and the lamp that no longer fits is removed, as the game already did when the walls came in another order.",
+   "default": true
+  },
+  {
+   "key": "v1631_fix",
+   "id": "V-1631",
+   "group": "build",
+   "name": "Moving a lamp that was just removed",
+   "desc": "In a shared building, moving a lamp or other fixture that the other player had just removed stopped the edit with a script error. The move now does nothing, as the game already does when both remove the same thing.",
+   "default": true
+  },
+  {
+   "key": "v1632_fix",
+   "id": "V-1632",
+   "group": "craft",
+   "name": "Broken links between crafting orders",
+   "desc": "A crafting order with a broken link to another order stopped its cleanup with an error, so the ingredients it had reserved were never given back. The cleanup now passes over that link and finishes.",
+   "default": true
+  },
+  {
+   "key": "v1633_fix",
+   "id": "V-1633",
+   "group": "quest",
+   "name": "Returning traders after a reconnect",
+   "desc": "When a town was resumed (loading a game or reconnecting in multiplayer) while a returning trader had no timer running, the game stopped with an error and left that player's other events paused. The trader now resumes without a timer.",
+   "default": true
+  },
+  {
+   "key": "v1634_fix",
+   "id": "V-1634",
+   "group": "build",
+   "name": "Placement restart timers",
+   "desc": "When the list of items to place changed while a hearthling was waiting to look at it again, a second wait was started over the first. The first could then fire after the hearthling had stopped and end in an error. A waiting timer is now removed before the search starts again, as ACE already does for building items.",
+   "default": true
+  },
+  {
+   "key": "v1635_fix",
+   "id": "V-1635",
+   "group": "build",
+   "name": "Building completion with a stray resource",
+   "desc": "When a building was finished, a resource or golem in its area without a position stopped the completion with an error, so the scaffolding and ladders stayed. The completion now passes over it and finishes.",
+   "default": true
+  },
+  {
+   "key": "v1636_fix",
+   "id": "V-1636",
+   "group": "haul",
+   "name": "Restocking by a hearthling outside the world",
+   "desc": "A hearthling who had left the world but was still waiting for a restock errand made ACE's errand choice stop with an error. Such a hearthling now gets no errand until it is back, and the errands stay as they were.",
+   "default": true
+  },
+  {
+   "key": "v1637_fix",
+   "id": "V-1637",
+   "group": "craft",
+   "name": "Bed upgrades next to a wall",
+   "desc": "Upgrading a bed that stood turned with its long side against a wall or furniture failed: ACE checked the new bed at its own angle, so the old bed stayed and the new one went back to the hearthling. The new bed is now checked at the old bed's angle; a real obstacle still stops it.",
    "default": true
   },
   {
@@ -7702,7 +7703,7 @@
    "id": "V-1523",
    "group": "craft",
    "name": "Spilled ingredients land within reach",
-   "desc": "With ACE, when a crafter was demoted or died, the ingredients it carried could be dropped where nobody can reach them, such as the top of a pillar. They now land where the town can fetch them. Multiplayer keeps ACE's behaviour.",
+   "desc": "With ACE, when a crafter was demoted or died, the ingredients it carried could be dropped where nobody can reach them, such as the top of a pillar. They now land where the town can fetch them.",
    "default": true
   },
   {
@@ -7757,8 +7758,8 @@
    "key": "xray_fallback",
    "id": "V-410",
    "group": "ui",
-   "name": "X-ray keeps roof-only buildings",
-   "desc": "Off by default, still being worked on: in x-ray view a building made only of roof pieces (stepped roofs down to the ground, a pavilion) vanishes completely, because x-ray hides every roof. On, a building without any wall keeps its roof in x-ray once the game can tell which building every wall belongs to; until then every roof is hidden as before.",
+   "name": "X-ray keeps low and roof-only buildings",
+   "desc": "Off by default. X-ray view hides every roof, so a building whose roof is its shell almost vanishes: the low Northern Alliance turf huts and cottages, stepped roofs down to the ground, a pavilion. On, a building without standing walls (at least 3.5 blocks high along a quarter of its outline) keeps its roof in x-ray; every other building hides it as before.",
    "default": false
   },
   {
@@ -7798,7 +7799,7 @@
    "id": "V-747",
    "group": "combat",
    "name": "Raiders keep attacking doors, towers and traps",
-   "desc": "In single-player, raiders continue targeting doors, towers and traps even after the enemy that first chose those targets dies. This can make raids more dangerous.",
+   "desc": "Raiders continue targeting doors, towers and traps even after the enemy that first chose those targets dies. This can make raids more dangerous.",
    "needs": "v379_fix",
    "default": true
   },
@@ -7811,11 +7812,59 @@
    "default": true
   },
   {
+   "key": "v1644_fix",
+   "id": "V-1644",
+   "group": "combat",
+   "name": "Cancelling a banner that is already gone",
+   "desc": "Cancelling the order of a combat banner that had just disappeared stopped with an error. It now does nothing, as it does for a banner you do not own.",
+   "default": true
+  },
+  {
    "key": "v649_fix",
    "id": "V-649",
    "group": "quest",
    "name": "Orc camps get all their groups (without ACE)",
    "desc": "Without ACE, restores missing orcs in three camps: one footman each in the green and warchief's camps and four in the purple camp. These camps become stronger. ACE uses its own camps.",
+   "default": true
+  },
+  {
+   "key": "v1657_fix",
+   "id": "V-1657",
+   "group": "farm",
+   "name": "Young animals without a pasture grow up",
+   "desc": "A lamb, calf or chick that still wore the tag of a pasture that is gone stopped growing for good: ACE asked the missing pasture and the growth ended in a script error at every try. It now grows up like any other animal, and a shepherd can fetch it again.",
+   "default": true
+  },
+  {
+   "key": "v1659_fix",
+   "id": "V-1659",
+   "group": "world",
+   "name": "One missing piece of water no longer stops all water",
+   "desc": "The game keeps a list of every lake, pond and stream. If one of them had been removed in an unusual way it stayed on the list, also in the save, and from then on no water on the whole map flowed, fell, dried up or was pumped, with an error at every step. The missing one is now taken off the list and the rest of the water runs again, also in older saves.",
+   "default": true
+  },
+  {
+   "key": "v1660_fix",
+   "id": "V-1660",
+   "group": "quest",
+   "name": "A town without its hearth or banner can still be upgraded",
+   "desc": "The step that upgrades the town looks for the camp hearth, the camp banner or the shrine it replaces. If that thing was gone, the upgrade you had chosen never happened and the town could not be upgraded again. The town's own hearth or banner is now used, and if it is gone a new one is set down near the middle of the town and the upgrade goes on.",
+   "default": true
+  },
+  {
+   "key": "v1665_fix",
+   "id": "V-1665",
+   "group": "core",
+   "name": "Automatic saves you want to keep are kept",
+   "desc": "With ACE's \"Maximum Auto Save Files\", the oldest automatic saves were removed even if you had given one a name of your own, and a few minutes in one town removed the last automatic save of another. An automatic save you rename is now never removed by the limit, and neither is the newest one of each other town. You can still delete them yourself.",
+   "default": true
+  },
+  {
+   "key": "v1672_fix",
+   "id": "V-1672",
+   "group": "haul",
+   "name": "Things reserved by someone who is gone can be used again",
+   "desc": "Goods offered in a trade and the wood of a fire pit are reserved until further notice, and that is saved with the town. If the one who held the reservation was gone when you saved, the thing looked free after the load, but everyone who tried to take it stopped at a script error, so nobody could ever carry it away. Now it can be taken like anything else.",
    "default": true
   }
  ]

@@ -49,7 +49,8 @@ local function _ends(src, suffix)
 end
 
 -- Accept exactly the stock span, the ACE span or a known AOC owner (V-176 / V-324
--- wrap instabuild in this tree); anything else is foreign and refuses install.
+-- wrap instabuild in this tree), or a listed mod wrapper this fix may wrap from outside (lib/reseat.lua, outer:
+-- Underground Building's activate; this fix only runs after the call returns); anything else is foreign and refuses.
 local function _accept(fn, label, stock_span, ace_span)
    assert(type(fn) == 'function', label .. ' missing')
    local src, a, b = _src(fn)
@@ -58,6 +59,8 @@ local function _accept(fn, label, stock_span, ace_span)
    for _, o in ipairs(OWNERS) do
       if _ends(src, o) then return 'owner:' .. o end
    end
+   local w = require('lib.reseat').known(fn)
+   if w and w.outer then return 'over:' .. w.mod end
    error(label .. ' foreign/drifted: ' .. src .. ':' .. tostring(a) .. '-' .. tostring(b))
 end
 

@@ -225,9 +225,10 @@ local function _set_engaged(on)
    if not on then _wake_all() end
 end
 
-function V.scan()
+-- list: the entity list to walk (radiant:game_loaded passes the shared one, V-1622); a fresh one otherwise
+function V.scan(list)
    _c.scans = _c.scans + 1
-   for _, e in pairs(V._deps.all()) do
+   for _, e in pairs(list or V._deps.all()) do
       pcall(V._consider, e)
    end
 end
@@ -303,7 +304,7 @@ end
 -- a loaded game brings its entities without post_create
 function V.on_game_loaded()
    if _on and not MPGate.latched() then
-      V.scan()
+      V.scan(LoadPhase.load_entities(V._deps.all))
       _set_engaged(V._should_engage(_count(), _engaged))
    end
 end

@@ -3,12 +3,13 @@ local V206 = {}
 
 local _installed = false
 local _c = {
-   contexts = 0, nested = 0, faults = 0,
+   contexts = 0, made = 0, nested = 0, faults = 0,
    prio_calls = 0, prio_reads = 0,
    reach_calls = 0, reach_reads = 0,
    rate_calls = 0, rate_reads = 0,
 }
 V206.counters = _c
+V206.lazy = true   -- the top-level context made on demand (control bit v206_lazy=false: one per evaluation, as before)
 
 V206._dep = {
    are_connected = _radiant.sim.topology.are_connected,
@@ -20,10 +21,20 @@ local MAX_DISTANCE_FOR_RATING_SQ = nil   -- Bound during installation from the c
 
 local _stacks = setmetatable({}, { __mode = 'k' })
 
+-- the top-level evaluation's context is made only when something reads it (Codex G-1515: one table per evaluated
+-- restock item otherwise); the private marker stands in for it, its item in s.outer; nested frames as before
+local TOKEN = {}
 local function _top(self)
    local s = _stacks[self]
    if s then
-      return s[#s]
+      local n = #s
+      local f = s[n]
+      if rawequal(f, TOKEN) then
+         f = { item = s.outer, is_ctx = true }
+         s[n] = f
+         _c.made = _c.made + 1
+      end
+      return f
    end
    return nil
 end
@@ -66,6 +77,48 @@ local function _prio_impl(self, item, new_storage_comp, st)
    end
    return new_prio > st.cur_prio
 end
+
+-- Ethereal Storage's body (es_restock_director.lua:42-67, lib/reseat.lua BODIES) over the same call-local state: a
+-- universal storage counts as a lower crate and the stockpile case is the mod's (absent); universal storage is asked
+-- at call time, as the mod does
+local function _prio_impl_es(self, item, new_storage_comp, st)
+   if not st.has_container_state then
+      st.has_container_state = true
+      if st.is_ctx then
+         _c.prio_reads = _c.prio_reads + 1
+      end
+      local current_storage = self._inventory:container_for(item)
+      st.container = current_storage
+      st.container_comp = current_storage and current_storage:get_component('stonehearth:storage')
+      if current_storage then
+         st.passed = st.container_comp:get_passed_items()[item:get_id()]
+         st.cur_type = st.container_comp:get_type()
+      end
+   end
+   if not st.container or not st.passed then
+      return true
+   end
+
+   if st.cur_type == 'input_crate' then
+      if new_storage_comp:get_type() ~= 'input_crate' then
+         return false
+      end
+   else
+      if new_storage_comp:get_type() == 'input_crate' then
+         return true
+      elseif new_storage_comp:get_type() == 'crate' and not stonehearth_ace.universal_storage:is_universal_storage_uri(new_storage_comp._entity:get_uri()) and
+            (st.cur_type == 'output_crate' or stonehearth_ace.universal_storage:is_universal_storage_uri(st.container_comp._entity:get_uri())) then
+         return true
+      end
+   end
+
+   local new_prio = new_storage_comp:get_input_bin_priority()
+   if st.cur_prio == nil then
+      st.cur_prio = st.container_comp:get_input_bin_priority()
+   end
+   return new_prio > st.cur_prio
+end
+V206._es = false   -- the slot's base is Ethereal Storage's copy (at install, or after the mod patched over this fix)
 
 local function _reach_impl(self, item, storage_or_executor, st)
    local is_valid = item.is_valid
@@ -174,13 +227,15 @@ local function _install()
       and ((dp.linedefined == 871 and dp.lastlinedefined == 896) or (dp.linedefined == 891 and dp.lastlinedefined == 916))
    local prio_v188 = rawget(RD, '_sperf_v188') == true
       and dp.short_src:find('v188_restock', 1, true)
-   assert(prio_pristine or prio_v188,
+   local V188 = require 'patches.v188_restock'
+   local prio_es = (not prio_pristine) and (not prio_v188) and V188.es_copy(RD._is_storage_higher_priority_for_item)
+   assert(prio_pristine or prio_v188 or prio_es,
       '_is_storage_higher_priority_for_item är varken pristine eller V-188: '
       .. tostring(dp.short_src) .. '@' .. tostring(dp.linedefined))
    V206._subsumed_v188 = prio_v188 and true or false
+   V206._es = (prio_v188 and V188._kind == 'es') or (prio_es and true) or false
 
    if prio_v188 then
-      local V188 = require 'patches.v188_restock'
       assert(type(V188._stock_fn) == 'function', 'V188._stock_fn saknas')
       V206._oracle_prio = V188._stock_fn
    else
@@ -200,11 +255,17 @@ local function _install()
       if depth > 0 then
          _c.nested = _c.nested + 1
       end
-      s[depth + 1] = { item = item, is_ctx = true }
+      if depth == 0 and V206.lazy then
+         s.outer = item
+         s[1] = TOKEN
+      else
+         s[depth + 1] = { item = item, is_ctx = true }
+      end
       _c.contexts = _c.contexts + 1
       -- V301-EXEMPT: Failures are reported through the owning result channel.
       local ok, a, b = pcall(V206._dep_eval, self, item, is_primary, temp_failed)
       s[depth + 1] = nil
+      if depth == 0 then s.outer = nil end
       if not ok then
          _c.faults = _c.faults + 1
          error(a, 0)
@@ -212,14 +273,25 @@ local function _install()
       return a, b
    end
 
-   RD._is_storage_higher_priority_for_item = function(self, item, new_storage_comp)
+   local prio_fn = function(self, item, new_storage_comp)
+      local impl = V206._es and _prio_impl_es or _prio_impl
       local ctx = _top(self)
       if ctx and rawequal(ctx.item, item) then
          _c.prio_calls = _c.prio_calls + 1
-         return _prio_impl(self, item, new_storage_comp, ctx)
+         return impl(self, item, new_storage_comp, ctx)
       end
-      return _prio_impl(self, item, new_storage_comp, {})
+      return impl(self, item, new_storage_comp, {})
    end
+   RD._is_storage_higher_priority_for_item = prio_fn
+   V206._prio_fn = prio_fn
+   -- Ethereal Storage mixes its copy over this slot when it patches after AOC (lib/late_mixin.lua -> RS.after_mixin):
+   -- this fix then runs the mod's logic over the call-local state again, once (reseat_fix=false: the mod's copy stays)
+   require('lib.reseat').over('v206_fix', RD, '_is_storage_higher_priority_for_item', function(cur)
+      assert(V188.es_copy(cur), 'not Ethereal Storage\'s copy')
+      V206._es = true
+      V206._oracle_prio = cur
+      return prio_fn
+   end, prio_fn, function(msg) pcall(function() require('lib.quiet_log').wrap(radiant.log.create_logger('v206')):always('%s', msg) end) end)
 
    RD._are_reachable = function(self, item, storage_or_executor)
       local ctx = _top(self)
@@ -594,10 +666,11 @@ function V206.install(ctx)
       log:always('PATCH v206_fix SKIPPED (k043_census aktiv -- ömsesidigt exklusiva)')
       return
    end
+   V206.lazy = radiant.util.get_config('v206_lazy', true) ~= false
    local ok, err = pcall(_install)
    log:always('PATCH v206_fix %s%s',
       ok and ('INSTALLED (call-local restock item-state reuse' ..
-         (V206._subsumed_v188 and ', subsumerar v188' or ', pristine prio-kropp') .. ')')
+         (V206._subsumed_v188 and ', subsumerar v188' or (V206._es and '' or ', pristine prio-kropp')) .. (V206._es and ', Ethereal Storage\'s logic' or '') .. ')')
       or 'SKIPPED',
       ok and '' or (' err=' .. tostring(err)))
    if not ok then

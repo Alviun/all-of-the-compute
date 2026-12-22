@@ -115,6 +115,34 @@
       jslog(TAG + ' V1151 INSTALLED (a destroy call reaches Tooltipster only for the elements that have a tooltip; a set with none returns itself)');
    }
 
+   // ---- V-1642 (default on; kill switch mods.aoc.v1642_fix=false) ---------------------------------------------------
+   // The same plugin error for 'disable', 'enable' and the 'content' setter. The shop dialog's _disableButton and
+   // _enableButton (stock shop_bulletin_dialog.js:292-305, ACE's copy alike) look their buttons up through the global
+   // self, the window, so a button id of an older dialog whose tooltips are gone can be the one found; 'disable' then
+   // throws and didInsertElement stops before the lists are built (e3b6d31c). These calls reach the plugin only for the
+   // elements that carry an instance, as V-1151 does for 'destroy'; the 'content' getter and every other method are
+   // unchanged. Same pinned plugin entry as V-1151.
+   var V1642_METHODS = { disable: 1, enable: 1, content: 2 };   // fewest arguments of a filtered call ('content' only as a setter)
+   var V1642 = { enabled: false, state: 'off', filtered_calls: 0, skipped_elements: 0, delivered: 0, cell: false };
+   window._aocV1642 = V1642;
+   function v1642Arm(plugin) {
+      if (!V1642.enabled) { return; }
+      var t = normText(Function.prototype.toString.call(plugin));
+      var got = fnv1a(t) + '/' + t.length;
+      if (got !== V1151_PIN.fnv + '/' + V1151_PIN.len) {
+         V1642.enabled = false;
+         V1642.state = 'skipped';
+         jslog(TAG + ' V1642 SKIPPED ($.fn.tooltipster is not the pinned plugin entry: ' + got + ')');
+         return;
+      }
+      V1642.state = 'installed';
+      jslog(TAG + ' V1642 INSTALLED (disable, enable and a content change reach Tooltipster only for the elements that have a tooltip)');
+   }
+   function v1642Call(method, args) {
+      var n = V1642_METHODS.hasOwnProperty(method) ? V1642_METHODS[method] : 0;
+      return n > 0 && args.length >= n && (method !== 'content' || args[1] !== undefined);
+   }
+
    function apply() {
       if (typeof $ === 'undefined' || !$.fn || typeof $.fn.tooltipster !== 'function') {
          tries++;
@@ -145,6 +173,7 @@
       // Count initialization forms without changing the arguments.
       var old = $.fn.tooltipster;
       try { v1151Arm(old); } catch (eA) { V1151.enabled = false; V1151.state = 'skipped'; jslog(TAG + ' V1151 SKIPPED (install error ' + String((eA && eA.message) || eA) + ')'); }
+      try { v1642Arm(old); } catch (eB) { V1642.enabled = false; V1642.state = 'skipped'; jslog(TAG + ' V1642 SKIPPED (install error ' + String((eB && eB.message) || eB) + ')'); }
       $.fn.tooltipster = function (arg) {
          var init = false;
          if (arg === undefined) {
@@ -166,6 +195,21 @@
                      + ' element(s) that had no tooltip (stock throws there and the caller\'s teardown stops)');
                }
                if (live.length > 0) { old.apply(live, arguments); }
+               return this;
+            }
+         }
+         if (V1642.enabled && this.length > 0 && typeof arg === 'string' && v1642Call(arg, arguments)) {
+            var live2 = null;
+            try { live2 = v1151Live(this); } catch (eL2) { live2 = null; }
+            if (live2 !== null) {
+               V1642.filtered_calls++;
+               V1642.skipped_elements += this.length - live2.length;
+               if (V1642.delivered === 0 && !V1642.cell) {
+                  V1642.delivered = 1;   // one bounded receipt: the first such call that would have thrown
+                  jslog(TAG + ' V1642 DELIVERED #1 a Tooltipster ' + arg + ' call skipped ' + (this.length - live2.length) + ' of ' + this.length
+                     + ' element(s) that had no tooltip (stock throws there and the caller stops)');
+               }
+               if (live2.length > 0) { old.apply(live2, arguments); }
                return this;
             }
          }
@@ -211,12 +255,29 @@
             V1151.enabled = !!(o4 && o4['mods.aoc.v1151_fix'] !== false);
             V1151.state = V1151.enabled ? 'waiting' : 'off';
             if (!V1151.enabled) { jslog(TAG + ' V1151 SKIPPED (kill switch mods.aoc.v1151_fix=false)'); }
-            apply();
+            v1642Gate();
          })
          .fail(function () {
             V1151.enabled = false;
             V1151.state = 'off';
             jslog(TAG + ' V1151 SKIPPED (configuration request failed)');
+            v1642Gate();
+         });
+   }
+
+   // V-1642 is read after V-1151, the same way (default on, fail-closed).
+   function v1642Gate() {
+      (window._aocConfig || radiant).call('radiant:get_config', 'mods.aoc.v1642_fix')
+         .done(function (o5) {
+            V1642.enabled = !!(o5 && o5['mods.aoc.v1642_fix'] !== false);
+            V1642.state = V1642.enabled ? 'waiting' : 'off';
+            if (!V1642.enabled) { jslog(TAG + ' V1642 SKIPPED (kill switch mods.aoc.v1642_fix=false)'); }
+            apply();
+         })
+         .fail(function () {
+            V1642.enabled = false;
+            V1642.state = 'off';
+            jslog(TAG + ' V1642 SKIPPED (configuration request failed)');
             apply();
          });
    }

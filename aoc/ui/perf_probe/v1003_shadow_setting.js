@@ -250,7 +250,10 @@
             var v = self.$('#shadowResSlider').slider('value');
             // the renderer mode is not passed: the client reads the engine's own (a mode change in the same Apply swaps
             // the pipeline, and the forward one has its own "Light" stage that must never be switched off)
-            radiant.call('aoc:v1003_apply', on, v > 0, v).done(function (res) {
+            // V-1260: the item-shadow mode the page holds in ACE's row (null: the client reads the saved one)
+            var items = null;
+            try { items = self.$('#opt__aoc__shadows_items').attr('data-key') || null; } catch (ei) { items = null; }
+            radiant.call('aoc:v1003_apply', on, v > 0, v, null, null, null, null, null, items).done(function (res) {
                jslog(TAG + ' applied live: ' + JSON.stringify(res));
             }).fail(function (e) {
                jslog(TAG + ' live apply failed: ' + JSON.stringify(e));

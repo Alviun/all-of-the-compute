@@ -376,17 +376,24 @@ local function _frame_stats(dt)
       return nil
    end
    table.sort(dt)
-   local sum = 0
+   local sum, over16, over25, over50 = 0, 0, 0, 0
    for i = 1, n do
-      sum = sum + dt[i]
+      local d = dt[i]
+      sum = sum + d
+      if d >= 1 / 60 then over16 = over16 + 1 end
+      if d >= 0.025 then over25 = over25 + 1 end
+      if d >= 0.05 then over50 = over50 + 1 end
    end
    -- (no field named n: the engine hands a table with one to the browser as a list, and every named field is lost)
+   -- over16/over25/over50: frames of at least 16.667, 25 and 50 ms
    return {
       samples = n,
       secs = sum,
       mean_ms = sum / n * 1000,
       med_ms = dt[math.floor(n * 0.5) + 1] * 1000,
       p99_ms = dt[math.min(n, math.floor(n * 0.99) + 1)] * 1000,
+      max_ms = dt[n] * 1000,
+      over16 = over16, over25 = over25, over50 = over50,
    }
 end
 function RpLabClientHandler:rp_camera_path(session, response, cmd, x, y, z, period, dmin, dmax)
@@ -417,6 +424,7 @@ function RpLabClientHandler:rp_camera_path(session, response, cmd, x, y, z, peri
          local out = { ok_n = 1, frames = frames }
          if st then
             out.samples, out.secs, out.mean_ms, out.med_ms, out.p99_ms = st.samples, st.secs, st.mean_ms, st.med_ms, st.p99_ms
+            out.max_ms, out.over16, out.over25, out.over50 = st.max_ms, st.over16, st.over25, st.over50
          end
          return out
       end
@@ -447,6 +455,38 @@ function RpLabClientHandler:rp_camera_path(session, response, cmd, x, y, z, peri
          _path.frames = _path.frames + 1
       end)
       return { ok_n = 1, period = period, dmin = dmin, dmax = dmax }
+   end)
+   response:resolve(ok and res or { ok_n = 0, err = tostring(res) })
+end
+
+-- V-1619 cells: the client VM's GC step multiplier. 'set' v sets it (the first 'set' keeps the value it found),
+-- 'restore' puts that value back, 'read' changes nothing; every reply carries the multiplier in force (read back by
+-- setting it to itself) and the client's Lua heap in MiB.
+local _gc_stock = nil
+function RpLabClientHandler:rp_gc_stepmul(session, response, cmd, v)
+   if radiant.util.get_config('drive_rpc', false) ~= true then
+      response:resolve({ ok_n = 0, err = 'drive_rpc off' })
+      return
+   end
+   local ok, res = pcall(function()
+      local function current()
+         local cur = collectgarbage('setstepmul', 400)
+         collectgarbage('setstepmul', cur)
+         return cur
+      end
+      if cmd == 'set' then
+         v = tonumber(v)
+         assert(v and v >= 10 and v <= 1000, 'multiplier out of range')
+         local old = collectgarbage('setstepmul', v)
+         if _gc_stock == nil then _gc_stock = old end
+      elseif cmd == 'restore' then
+         if _gc_stock ~= nil then
+            collectgarbage('setstepmul', _gc_stock)
+         end
+      else
+         assert(cmd == 'read', 'unknown command')
+      end
+      return { ok_n = 1, stepmul = current(), stock = _gc_stock or -1, heap_mib = collectgarbage('count') / 1024 }
    end)
    response:resolve(ok and res or { ok_n = 0, err = tostring(res) })
 end

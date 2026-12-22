@@ -36,6 +36,9 @@ local function _version(version)
    return version
 end
 
+-- the pin a named fix's check found not holding, for why()
+local _why = {}
+
 -- known(version) -> whether the version is one of KNOWN. known(version, name) -> true for a known version, else
 -- whether the named fix's code pins hold; false comes with the reason as a second value.
 function M.known(version, name)
@@ -46,7 +49,15 @@ function M.known(version, name)
    if not ok or type(AP) ~= 'table' then return known end
    local allowed, why = AP.allowed(name, version, known)
    if allowed then return true end
+   _why[name] = tostring(why)
    return false, string.format('ACE %s != locked %s: %s', tostring(version), M.LABEL, tostring(why))
+end
+
+-- The text a module asserts when known(version, name) refused: 'ACE version mismatch' and the pin that did not hold,
+-- whose file names the mod that holds the slot (the bare words left the players' diagnostics without a mod name).
+function M.why(name)
+   local r = _why[name]
+   return r and ('ACE version mismatch: ' .. r) or 'ACE version mismatch'
 end
 
 return M

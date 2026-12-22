@@ -39,7 +39,17 @@ local _installed = false
 local _c = { applied = 0, aoc = 0, stock = 0, skipped_forward = 0, faults = 0, windows = 0, asserts = 0,
              cad_frames = 0, item_frames = 0, lamp_frames = 0, find_frames = 0 }   -- cadence frames; frames each map stage was on
 V1003.counters = _c
-V1003.STAGES = { 'Light', 'AocItemHeight', 'AocSun', 'AocLampFind', 'AocLamps', 'AocLight', 'AocLightN' }
+V1003.STAGES = { 'Light', 'AocItemHeight', 'AocItemHeightNear', 'AocItemHeightTop', 'AocItemHeightNearTop', 'AocSun', 'AocLampFind', 'AocLamps',
+                 'AocLight', 'AocLightN' }
+-- V-1260 (setting mods.aoc.shadows_items, default 'off'; 1.1.0): which pipeline stage stands for the plan's AocItemHeight. 'near':
+-- items, figures and trees cast shadows only to a quarter of the far distance; 'top': the item map's top layer only, solid
+-- down to the ground (simplified item shadows); 'near_top' both (Alviun via Codex G-1499: two switches that also work
+-- together). They change the picture, so they are the player's choice on the Graphics page.
+V1003.ITEM_STAGES = { off = 'AocItemHeight', near = 'AocItemHeightNear', top = 'AocItemHeightTop', near_top = 'AocItemHeightNearTop' }
+local ITEM_IDS = { AocItemHeight = true, AocItemHeightNear = true, AocItemHeightTop = true, AocItemHeightNearTop = true }
+local _item_id = 'AocItemHeight'
+function V1003.item_stage(mode) return V1003.ITEM_STAGES[mode] or 'AocItemHeight' end
+function V1003.item_id() return _item_id end
 V1003.DEFAULT_ON = true     -- default of mods.aoc.v1003_fix (off in 0.96.4, on since 0.96.5)
 V1003.LAMP_SHADOWS = true   -- default of mods.aoc.v1003_lamp_shadows
 
@@ -67,11 +77,16 @@ local _took_light = false
 -- Enables the planned stages first and disables the rest after, all in this one call (one frame boundary).
 function V1003.apply(spec, set_stage)
    set_stage = set_stage or _engine_set_stage
-   for _, id in ipairs(V1003.STAGES) do
-      if spec[id] then set_stage(id, true) end
+   -- the plan names AocItemHeight; the stage that draws it is the V-1260 mode's, the other item stages stay off
+   local function want(id)
+      if ITEM_IDS[id] then return spec.AocItemHeight == true and id == _item_id end
+      return spec[id]
    end
    for _, id in ipairs(V1003.STAGES) do
-      if not spec[id] then set_stage(id, false) end
+      if want(id) then set_stage(id, true) end
+   end
+   for _, id in ipairs(V1003.STAGES) do
+      if not want(id) then set_stage(id, false) end
    end
    _took_light = spec.Light == false
 end
@@ -434,12 +449,16 @@ function V1003._update_window()
    local cam = stonehearth.camera
    local p, f = cam:get_position(), cam:get_forward()
    local px, py, pz, dx, dy, dz = p.x, p.y, p.z, f.x, f.y, f.z
+   -- The saved camera can arrive before the ground. A successful ray with
+   -- zero hits gives a useful fallback, but must not pin it to a still pose.
+   local retry = _win.retry and _win.n >= _win.retry
+   if retry then _win.done = nil end
    if _win.done and px == _win.px and py == _win.py and pz == _win.pz and dx == _win.dx and dy == _win.dy and dz == _win.dz then
       _resend()
       return
    end
    local key = string.format('%.3f %.3f %.3f %.4f %.4f %.4f', px, py, pz, dx, dy, dz)
-   if key == _win.last then
+   if key == _win.last and not retry then
       _win.px, _win.py, _win.pz, _win.dx, _win.dy, _win.dz, _win.done = px, py, pz, dx, dy, dz, true
       _resend()
       return
@@ -454,6 +473,13 @@ function V1003._update_window()
    local x0, z0, size, ymin
    if fx then
       x0, z0, size, ymin = V1003.window(fx, fy, fz, dist, dx, dz, _win.vals and _win.vals[3], low and px or nil, low and pz or nil)
+   end
+   if not hx and _low_views then
+      -- A genuine horizon is cheap: back off to one cast per 240 frames.
+      _win.wait = retry and key == _win.last and math.min(240, _win.wait * 2) or V1003.RESEND
+      _win.retry = _win.n + _win.wait
+   else
+      _win.retry = nil
    end
    _win.last = key
    _win.px, _win.py, _win.pz, _win.dx, _win.dy, _win.dz, _win.done = px, py, pz, dx, dy, dz, true
@@ -600,7 +626,7 @@ function V1003._cadence(set_stage)
    local items = not _cad.hold_items and n % _cad.item_every == 0
    if items then _c.item_frames = _c.item_frames + 1 end
    if items ~= _cad.items then
-      set_stage('AocItemHeight', items)
+      set_stage(_item_id, items)
       set_stage('AocSun', items)
       _cad.items = items
    end
@@ -677,6 +703,7 @@ end
 function V1003._follow_camera(on)
    if on and not _win.trace then
       _win.last, _win.set, _win.vals, _win.done = nil, nil, nil, nil
+      _win.retry = nil
       _win.trace = _radiant.client.trace_render_frame():on_frame_start('aoc v1003 item window', function()
          local ok, err = pcall(V1003._update_window)
          local aok, aerr = pcall(V1003._assert_stages)
@@ -703,6 +730,14 @@ function V1003.run(over)
    local spec = V1003.plan(on, deferred, shadows, quality, lamps)
    -- no redraw cadence while the stage set changes
    V1003._set_cadence(nil)
+   -- V-1260: the item stage of the chosen mode (not a tail call: get_config names the mod from this frame)
+   local mode = over.v1260_mode
+   if mode == nil then mode = radiant.util.get_config('shadows_items', 'off') end
+   _item_id = V1003.item_stage(mode)
+   if spec and spec.AocItemHeight and _c.v1260_logged ~= _item_id and (_item_id ~= 'AocItemHeight' or _c.v1260_logged ~= nil) then
+      _c.v1260_logged = _item_id
+      pcall(function() log:always('V1260 item shadows drawn by %s (mods.aoc.shadows_items=%s)', _item_id, tostring(mode)) end)
+   end
    if not spec then
       _c.skipped_forward = _c.skipped_forward + 1
       pcall(V1003._follow_camera, false)

@@ -75,7 +75,7 @@ end
 local function _i3_aggro_log_strip()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present (vanilla mode)')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, _aoc_pin_name), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, _aoc_pin_name), require('lib.ace_version').why(_aoc_pin_name))
    local AggroObserver = require 'stonehearth.ai.observers.aggro_observer'
    -- ACE's wrapper must already be applied (we run after ACE) and must have
    -- saved the vanilla fn under this name (ace_aggro_observer.lua:4)

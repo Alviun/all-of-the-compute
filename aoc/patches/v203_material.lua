@@ -15,7 +15,7 @@ local MAX_BANKED = 250
 local function _install()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v203_material'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v203_material'), require('lib.ace_version').why('v203_material'))
 
    local B = radiant.mods.require('stonehearth.components.building2.building')
    assert(type(B) == 'table', 'Building saknas')

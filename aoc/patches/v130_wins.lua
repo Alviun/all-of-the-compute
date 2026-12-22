@@ -130,7 +130,7 @@ local function _a2_craft_conditions_memo(t)
       if m and m.now == now and m.gen == _inv_gen and m.ccc == ccc and m.at_least == at_least then
          return m.result
       end
-      local result = old_cf(self, crafter)
+      local result = V130._v1621_ask(self, crafter, old_cf)   -- V-1621's seam, or ACE's body
       if not m then
          m = {}
          self._sperf_cf_memo = m
@@ -922,6 +922,18 @@ function V130.install(ctx)
    else
       log:always('PATCH k6e SKIPPED (test gate k6e=false)')
    end
+end
+
+
+-- V-1621 (patches/v1621_maintainscan.lua sets V130._v1621): a maintain order's miss asks the seam first; nil from it, or
+-- no seam, asks ACE's body as before. Kept at the end of the file so no line above moves (V-599 pins lines of this file).
+function V130._v1621_ask(order, crafter, body)
+   local f = V130._v1621
+   if f then
+      local r = f(order, body)
+      if r ~= nil then return r end
+   end
+   return body(order, crafter)
 end
 
 return V130

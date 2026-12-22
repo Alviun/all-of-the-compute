@@ -9,6 +9,10 @@
    _normalize expects). Nothing the body calls after the lowering reads the height (_update_wetting_layer,
    _update_destination, _move_to_new_origin, the channel manager's region update). V-408's writer wrapper (default
    off) may sit in the slot: it calls ACE's body, so this wrapper goes around it.
+   Addendum (V-1638, 2026-12-21): a town saved before 0.98.1 can hold that state; the next terrain edit beside the
+   water then stops at :546 (a 1.0.0.2 report 56 s after the load of a 112-day town). ACE's restore
+   (ace_water_component.lua 12-19) is wrapped too: a saved height above index + 1 is set to index + 1 before the
+   body runs, the same rule.
 
    V-1345 (v1345_fix): StorageComponent:_filter_item (storage_component.lua 533-539) puts a rejected item in
    _filtered_items under item:get_id(); for an entity no longer valid the inventory's predicate rejects it and get_id
@@ -21,7 +25,7 @@ local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1343'))
 
 local V = {}
 local _installed = false
-local _c = { removals = 0, heights_clamped = 0, filtered = 0, dead_skipped = 0, delivered_v1343 = 0, delivered_v1345 = 0 }
+local _c = { removals = 0, heights_clamped = 0, saved_clamped = 0, filtered = 0, dead_skipped = 0, delivered_v1343 = 0, delivered_v1345 = 0 }
 V.counters = _c
 V._cell_active = false
 V.on = {}
@@ -59,6 +63,24 @@ local function _wrap_remove(orig)
    end
 end
 
+-- V-1638: the state a pre-0.98.1 removal left in a save, lowered before ACE's restore reads the layers
+local function _wrap_restore(orig)
+   return function(self, ...)
+      if not MPGate.latched_for('v1343_fix') then
+         local sv = self._sv
+         local h, i = sv and sv.height, sv and sv._top_layer_index
+         if type(h) == 'number' and type(i) == 'number' and h > i + 1 then
+            sv.height = i + 1
+            _c.saved_clamped = _c.saved_clamped + 1
+            pcall(function() self.__saved_variables:mark_changed() end)
+            _receipt('v1343', 'a saved water body whose level stood above its top layer got its height lowered to that layer on load')
+         end
+      end
+      return orig(self, ...)
+   end
+end
+V._wrap_restore = _wrap_restore
+
 local function _wrap_filter(orig)
    return function(self, item, ...)
       if not MPGate.latched_for('v1345_fix') and item ~= nil then
@@ -75,7 +97,7 @@ local function _wrap_filter(orig)
 end
 
 local TEXT = {
-   v1343_fix = 'a water body whose whole top layer is removed by a terrain edit gets its height lowered with the layer',
+   v1343_fix = 'a water body whose whole top layer is removed by a terrain edit, or that was saved that way, gets its height lowered with the layer',
    v1345_fix = 'a storage filter change skips an item that no longer exists instead of stopping halfway',
 }
 
@@ -100,8 +122,13 @@ function V.install(ctx)
             assert(okp, '_remove_from_region_impl is not ACE\'s 489-538 (read ' .. tostring(got) .. ')')
          end
          assert(type(f) == 'function', '_remove_from_region_impl missing')
+         local r = rawget(WC, 'restore')
+         local okr, gotr = _pin(r, 'ace_water_component.lua', 12, 19)
+         assert(okr, 'restore is not ACE\'s 12-19 (read ' .. tostring(gotr) .. ')')
          V.orig.remove = f
+         V.orig.restore = r
          WC._remove_from_region_impl = _wrap_remove(f)
+         WC.restore = _wrap_restore(r)
       end)
       if not ok then err.v1343_fix = tostring(why) else V.on.v1343_fix = true end
    end

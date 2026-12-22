@@ -76,7 +76,7 @@ end
 local function _v069()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present (vanilla mode)')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v570_wins'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v570_wins'), require('lib.ace_version').why('v570_wins'))
    _patch_town_bonus('stonehearth_ace.data.town_bonuses.cunning_town_bonus', '_sperf_v069c')
    _patch_town_bonus('stonehearth_ace.data.town_bonuses.balance_town_bonus', '_sperf_v069b')
 end
@@ -84,7 +84,7 @@ end
 local function _v124()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present (vanilla mode)')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v570_wins'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v570_wins'), require('lib.ace_version').why('v570_wins'))
    local CC = radiant.mods.require('stonehearth_ace.components.consumer.consumer_component')
    assert(type(CC) == 'table', 'ConsumerComponent is missing')
    assert(type(CC.unreserve_fuel) == 'function', 'unreserve_fuel is missing')

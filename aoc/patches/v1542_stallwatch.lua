@@ -17,8 +17,19 @@ V.ASK_S = 10
 V.STALL_S = 30
 V.CHECK_S = 1
 V.MAX_REPORTS = 20
+-- lib.clock_us looked up once per VM: a require on every frame went through env.lua's module lookup (D4); the clock
+-- itself is still read on every call
+local _clock = nil
+local function _now_us()
+   local m = _clock
+   if m == nil then
+      m = require('lib.clock_us')
+      _clock = m
+   end
+   return m.now_us()
+end
 V._deps = {
-   now_us = function() return require('lib.clock_us').now_us() end,   -- V-1197: whole across the clock's wrap
+   now_us = _now_us,   -- V-1197: whole across the clock's wrap
    ask = function(done) return _radiant.call('aoc:v1542_alive'):done(done):fail(done) end,
    trace = function(fn) return _radiant.client.trace_render_frame():on_frame_start('aoc v1542 server watch', fn) end,
    on_ready = function(fn) radiant.events.listen_once(radiant, 'radiant:client:server_ready', fn) end,

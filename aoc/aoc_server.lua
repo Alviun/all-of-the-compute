@@ -152,8 +152,6 @@ local V183Cell = require('lib.test_modules').load('patches.v183_cell')
 local V060Fixture = require('lib.test_modules').load('patches.v060_fixture')
 local V160Lazy = require 'patches.v160_lazy'
 local V160Fixture = require 'patches.v160_fixture'
-local V167Share = require 'patches.v167_share'
-local V167Fixture = require('lib.test_modules').load('patches.v167_fixture')
 local V186Water = require 'patches.v186_water'
 local V187Astar = require 'patches.v187_astar'
 local V188Restock = require 'patches.v188_restock'
@@ -204,15 +202,12 @@ local V0670Census = require('lib.test_modules').load('patches.v0670_census')
 -- local costs a permanent register, and exceeding the Lua 5.1
 -- MAXVARS/complexity cap killed the whole server mod at compile time.
 -- See the _extend note below.
-local V167Matrix = require('lib.test_modules').load('patches.v167_matrix')
-local V167Digest = require 'patches.v167_digest'
 local V165Profile = require 'patches.v165_profile'
 local V165Fix = require 'patches.v165_fix'
 local V202Cell = require('lib.test_modules').load('patches.v202_cell')
 local V325Matrix = require 'patches.v325_matrix'
 local V049Fix = require 'patches.v049_fix'
 local V264PatchWater = require 'patches.v264_patchwater'
-local V334Census = require 'patches.v334_filtercache'
 local LuaSampler = require('lib.test_modules').load('patches.lua_sampler')
 local V335Mining = require 'patches.v335_miningslice'
 local V172Digest = require 'patches.v172_digest'
@@ -410,7 +405,6 @@ local MODULES = {
    V127Share = V127Share, V127Fixture = V127Fixture, V128Cell = V128Cell,
    V18XBuild2 = V18XBuild2, V18XCell = V18XCell, V183Cell = V183Cell,
    V060Fixture = V060Fixture, V160Lazy = V160Lazy, V160Fixture = V160Fixture,
-   V167Share = V167Share, V167Fixture = V167Fixture,
    V186Water = V186Water, V187Astar = V187Astar, V188Restock = V188Restock,
    V206Restock = V206Restock, V211Leases = V211Leases, V235Cooldown = V235Cooldown,
    V219Survivors = V219Survivors,
@@ -431,13 +425,13 @@ local MODULES = {
    V327FogSpawn = V327FogSpawn,
    V281PointLog = V281PointLog, V547Abandon = V547Abandon, V801ShopWarm = V801ShopWarm, V315PatrolPf = V315PatrolPf,
    V315Matrix = V315Matrix, V327Matrix = V327Matrix,
-   V264Matrix2 = V264Matrix2, V167Matrix = V167Matrix,
-   V167Digest = V167Digest, V165Profile = V165Profile, V165Fix = V165Fix, V202Cell = V202Cell,
+   V264Matrix2 = V264Matrix2,
+   V165Profile = V165Profile, V165Fix = V165Fix, V202Cell = V202Cell,
    V131Matrix = V131Matrix, V0670Census = V0670Census,
    -- Modules added on 2026-08-21 are assigned as direct fields after the
    -- literal to stay below the register limit; see the require block above.
    V325Matrix = V325Matrix, V049Fix = V049Fix,
-   V264PatchWater = V264PatchWater, V334Census = V334Census,
+   V264PatchWater = V264PatchWater,
    LuaSampler = LuaSampler, V335Mining = V335Mining,
    V172Digest = V172Digest, V336Cell = V336Cell, V333Census = V333Census,
    V297SvProbe = V297SvProbe,
@@ -639,10 +633,10 @@ MODULES.V605Fix = require 'patches.v605_destroyledger'  -- V-605 delayed destroy
 MODULES.V1343Steam = require 'patches.v1343_steam'   -- V-1343 water height after a terrain edit, V-1345 storage filter on a dead entry (v1343_fix, v1345_fix)
 MODULES.V1326Recurring = require 'patches.v1326_recurring'   -- V-1326/V-1327/V-1330/V-1080/V-1096 recurring server work (one switch each)
 MODULES.V1313PetOwner = require 'patches.v1313_petowner'   -- V-1313 ACE's pet owner command needs a pet (kill switch v1313_fix)
-MODULES.V1348Trade = require 'patches.v1348_trade'   -- V-1348 a demolished building gives back only what its bank holds, V-1349 a traveler at the sales shelf pays for the quality of iconic furniture (kill switches v1348_fix, v1349_fix)
+MODULES.V1348Trade = require 'patches.v1348_trade'   -- V-1349 a traveler at the sales shelf pays for the quality of iconic furniture (kill switch v1349_fix; V-1348 removed in 1.1.0, ACE 0.9.6.23b fixed it)
 MODULES.V1097World = require 'patches.v1097_world'   -- V-1097 storm direction geometry kept, V-1056 a duration of exactly one calendar unit split into it, V-1325 evaporation pass skipped while no water body can evaporate (kill switches v1097_fix, v1056_fix, v1325_fix)
 MODULES.V1284Merch = require 'patches.v1284_merch'   -- V-1284 automatic Maintain targets in items, V-1285 a merchant for a town without stalls, V-1286 the morning arrivals resumed after a load (kill switches v1284_fix, v1285_fix, v1286_fix)
-MODULES.V1282Stab = require 'patches.v1282_stab'   -- V-1282 a fish trap without water ends its setup, V-1302 join combat leaves out a party member that is not in the world (kill switches v1282_fix, v1302_fix; V-1301 lives in patches/v160_wins.lua, v1301_fix)
+MODULES.V1282Stab = require 'patches.v1282_stab'   -- V-1302 join combat leaves out a party member that is not in the world (kill switch v1302_fix; V-1301 lives in patches/v160_wins.lua, v1301_fix; V-1282 removed in 1.1.0, ACE 0.9.6.23b fixed it)
 MODULES.V1321Data = require 'patches.v1321_data'   -- V-1321 the two kingdoms' level 3 engineer turret recipes name their own texts, V-1287 Elbezar's return dialog goes on after no -> yes (v1321_fix, v1287_fix, default on)
 MODULES.V1023Quests = require 'patches.v1023_quests'   -- V-1023/V-1025/V-1026/V-1014/V-1082/V-1083 quest and combat server work (one switch each; V-1026's client half is ui/perf_probe/v1026_dq_observers.js)
 MODULES.V733Memory = require 'patches.v733_memory'   -- V-752 hostility memo without dead ids, V-757 reembark pet list dropped after the camp (v752_fix, v757_fix)
@@ -679,10 +673,6 @@ MODULES.V789CrafterAlias = require 'patches.v789_crafteralias'  -- V-789 crafter
 MODULES.V788RecipeProduct = require 'patches.v788_recipeproduct'  -- V-788 recipe product existence checks from the catalog paths (v788_fix, default on)
 MODULES.V778Trace = require 'patches.v778_errand_trace'  -- V-778 restock errand lifecycle trace (harness gate v778_trace, default off; observation only)
 MODULES.V797Census = require('lib.test_modules').load('patches.v797_census')-- V-797 AI loop spins and status changes per AI and window (harness gate v797_census, default off; observation only)
-MODULES.V566Census = require('lib.test_modules').load('patches.v566_census')-- V-566 storage picked with only leased matches, and the alternatives (harness gate v566_census, default off; observation only)
-MODULES.V566Fix = require 'patches.v566_fix'  -- V-566 a storage whose matching items this worker cannot lease rates 0 in ACE's container step (v566_fix; default on, kill switch v566_fix=false)
-MODULES.V775Shim = require 'patches.v775_shim'  -- V-775 released restock search filters retire in their pinned spatial caches (v775_fix, default on; v775_census counts)
-MODULES.V832Shared = require 'patches.v832_sharedground'  -- V-832 restock ground searches share one spatial cache per director, filter and priority (v832_fix, default on; v832_census compares)
 MODULES.V834Census = require('lib.test_modules').load('patches.v834_census')-- V-834 idle samples of citizens with a combat target and V-784 memo waits in combat (harness gate v834_census, default off; observation only)
 MODULES.V837Census = require('lib.test_modules').load('patches.v837_census')-- V-837 need departures by distance to storage and the restockable items left behind (gate v837_census, default off; observation only)
 MODULES.V838Fix = require 'patches.v838_backpackloop'  -- V-838 the "empty backpack" loop waits for every planned item instead of 2 s (v838_fix, default on)
@@ -691,7 +681,6 @@ MODULES.V840Census = require('lib.test_modules').load('patches.v840_census')-- V
 MODULES.V837Fix = require 'patches.v837_takehome'  -- V-837 a hauling citizen leaving a far work site for food or sleep takes nearby material to storage first (v837_fix, default on)
 MODULES.V1420SleepAlarms = require 'patches.v1420_sleep_alarms'   -- V-1420 sleep tasks share one calendar alarm per bedtime (v1420_fix, default on)
 MODULES.V1490VineSeason = require 'patches.v1490_vine_season'   -- V-1490 a seasonal vine left without models shows the outgoing season's (v1490_fix, default on)
-MODULES.V1487HealRelease = require 'patches.v1487_heal_release'   -- V-1487 a combat healer lets go of a patient that needs no more healing (v1487_fix, default on)
 MODULES.V1498TradeRequests = require 'patches.v1498_trade_requests'   -- V-1498 an emptied trade request group no longer blocks the trade (v1498_fix, default on)
 MODULES.V1496ClosedTrade = require 'patches.v1496_closed_trade'   -- V-1496 destroying a finished trade does not release its items again (v1496_fix, default on)
 MODULES.V1516SkipFixture = require 'patches.v1516_skip_furniture'   -- V-1516 a furniture item clicked away leaves the building plan (v1516_fix, default on)
@@ -761,10 +750,7 @@ MODULES.V1005Fix = require 'patches.v1005_bedupgrade'  -- V-1005 selling an old 
 MODULES.V995Fix = require 'patches.v995_realtime_clock'  -- V-995 a realtime clock that stepped back (timeGetTime wrap) no longer stops every realtime timer (v995_fix, default on)
 MODULES.V1521Fix = require 'patches.v1521_jobyield'  -- V-1521 a building plan job keeps yielding across the host microsecond clock's 71.6-minute wrap (v1521_fix, default on)
 MODULES.V1543Fix = require 'patches.v1543_farplan'  -- V-1543 a building with parts far outside the world fails its plan before the nav grid copy (v1543_fix, default on)
-MODULES.V1525Fix = require 'patches.v1525_ordertarget'  -- V-1525 cancelling the combat orders on a target passes over location orders (v1525_fix, default on)
-MODULES.V1526Fix = require 'patches.v1526_restarttimer'  -- V-1526 ACE's build item placement keeps one restart timer (v1526_fix, default on)
 MODULES.V1527Fix = require 'patches.v1527_baittrap'  -- V-1527 a bait trap leaves alone an animal without trap data (v1527_fix, default on)
-MODULES.V1528Fix = require 'patches.v1528_trickrot'  -- V-1528 Candledark's trick passes over food without decay stages (v1528_fix, default on)
 MODULES.V1529Fix = require 'patches.v1529_loopreject'  -- V-1529 an action that rejects inside a loop rejects the loop (v1529_fix, default on)
 MODULES.V1530Fix = require 'patches.v1530_formation'  -- V-1530 a patrol member without a place in the world sits out the formation walk (v1530_fix, default on)
 MODULES.V1533Fix = require 'patches.v1533_workrank'  -- V-1533 work priorities per town and per hearthling, 3 = the game's order (v1533_fix, default on)
@@ -772,7 +758,6 @@ MODULES.V1534Fix = require 'patches.v1534_civmove'  -- V-1534 move orders for ev
 MODULES.V1497Fix = require 'patches.v1497_latecontact'  -- V-1497 a town founded after a camp or raid was armed is added to its contact warning (v1497_fix)
 MODULES.V1499Fix = require 'patches.v1499_weatherboard'  -- V-1499 whiteout and meteor shower warnings leave every player's board when the weather stops (v1499_fix)
 MODULES.V1500Fix = require 'patches.v1500_presencename'  -- V-1500 a town rename reaches the players list in a session without a new camp (v1500_fix)
-MODULES.V1538Fix = require 'patches.v1538_kiteloc'  -- V-1538 a ranged fighter whose target has no place in the world does not back off (v1538_fix)
 MODULES.V1539Fix = require 'patches.v1539_ladderloc'  -- V-1539 a figure with no place in the world is not standing on a ladder (v1539_fix)
 MODULES.V1557TaskWait = require 'patches.v1557_taskwait'  -- V-1557 a task's wait callback keeps its own task and thread (v1557_fix, default on)
 MODULES.V486MineSweep = require 'patches.v486_minesweep'  -- V-486 toggle miners_finish_sweep (default off, ACE's): a miner finishes its sweep before a building takes it to carry stone (v486_fix)
@@ -781,16 +766,34 @@ MODULES.V1601WaterfallSort = require 'patches.v1601_waterfallsort'  -- V-1601 wa
 MODULES.V1604Teardown = require 'patches.v1604_teardown'  -- V-1604 a structure torn down with its world (after radiant:shut_down) does not drop its items through the nav grid (v1604_fix, default on)
 MODULES.V1565ShepherdPark = require 'patches.v1565_shepherdpark'  -- V-1565 a pasture animal's select-shepherd action is parked, not removed, while it lives (v1565_fix, default on)
 MODULES.V1546Fix = require 'patches.v1546_restockfull'  -- V-1546 ACE's restock pass skips the filter calls of storage groups with no room (v1546_fix, kill switch false)
-MODULES.V1548Guards = require 'patches.v1548_errguards'  -- V-1548..V-1561 nine game/ACE errors from the error review ended by guards (v1548_fix fixture cost key, v1549_fix job level, v1550_fix pet without town, v1551_fix shepherd count, v1552_fix conversation conclusion, v1553_fix blocks tool brush (client), v1554_fix second teleport, v1558_fix absent blueprint, v1561_fix fixture without mob); each default on with its own kill switch
-MODULES.V1556Guards = require 'patches.v1556_errguards2'  -- V-1556/V-1559/V-1560/V-1563 error review batch 2 (v1556_fix a patient with health and guts below full gets the guts heal, v1559_fix a hole skips structures without data, v1560_fix a saved scaffolding region without its chunk, v1563_fix a GM node without its file and the net worth wait's orphan timer); each default on with its own kill switch
+MODULES.V1548Guards = require 'patches.v1548_errguards'  -- V-1548..V-1561 nine game/ACE errors from the error review ended by guards (v1548_fix fixture cost key, v1549_fix job level, v1550_fix pet without town, v1551_fix shepherd count, v1552_fix conversation conclusion, v1553_fix blocks tool brush (client), v1554_fix second teleport, v1558_fix absent blueprint, v1561_fix fixture without mob, the game without ACE only); each default on with its own kill switch
+MODULES.V1556Guards = require 'patches.v1556_errguards2'  -- V-1559/V-1560/V-1563 error review batch 2 (V-1556 removed in 1.1.0, ACE 0.9.6.23b fixed it; v1559_fix a hole skips structures without data, v1560_fix a saved scaffolding region without its chunk, v1563_fix a GM node without its file and the net worth wait's orphan timer); each default on with its own kill switch
 MODULES.V1569Guards = require 'patches.v1569_errguards4'  -- V-1569/V-1570/V-1571 error review batch 4 (v1569_fix an encounter whose node has no file is created empty, v1570_fix an ownable object whose data lost the component activates, v1571_fix a season palette given as text is read as a palette file or starts empty)
-MODULES.V1577Guards = require 'patches.v1577_errguards5'  -- V-1577/V-1578 ACE errors of the 2026-12-12 overview (v1577_fix a water body evaporates and grows without a current weather as with no rain, v1578_fix a buff whose swapped-out item is gone ends without an error)
+MODULES.V1640Guards = require 'patches.v1640_errguards5'  -- V-1640/V-1643 error review batch 5 (v1640_fix a conversation partner without a talk animation skips its talk, v1643_fix a building template without a header is refused before a building is made; V-1644 is its client half); each default on with its own kill switch
 MODULES.V1608QualityBonus = require 'patches.v1608_qualitybonus'  -- V-1608 an item quality outside the bonus table (an old save's quality 5) is read as the nearest quality the table has instead of the error at entities.lua:696 (v1608_fix, default on)
+MODULES.V1611FlatWander = require 'patches.v1611_flatwander'  -- V-1611 a bored wander runs its three leaf activities in one compound (the two middle compounds only pass the walk along)
+MODULES.V1612MatView = require 'patches.v1612_matview'  -- V-1612 material tracker rows are streamed without their member lists until a client asks for the tracker (v1612_fix, default on)
+MODULES.V1616TroughFilter = require 'patches.v1616_troughfilter'  -- V-1616 an emptied trough asking again with the same feed material and owner gets the feed filter ACE made for it before (v1616_fix, default on; ACE only)
 MODULES.V1575BeeSound = require 'patches.v1575_beesound'  -- V-1575 a pollinated crop sparkles from AOC's copy without the starter sound track, a new pollination plays the sound alone (v1575_fix, default on; ACE only)
 MODULES.V1618EffectTimer = require 'patches.v1618_effecttimer'  -- V-1618 lightning and heal effects the game never ends get the length of their own tracks (v1618_fix, default on)
+MODULES.V1609StoreSkip = require 'patches.v1609_storeskip'  -- V-1609 a restock search skips a storage whose every item it would refuse (v1609_fix, default on; ACE 0.9.6.23b only)
+MODULES.V1621MaintainScan = require 'patches.v1621_maintainscan'  -- V-1621 a maintain order without a crafter is answered without the per-item id and component lookups, through V-130's seam (v1621_fix, default on; ACE 0.9.6.23b only)
+MODULES.V1623CultStatue = require 'patches.v1623_cultstatue'  -- V-1623 a cultist skips its statue search while no entity with the statue's uri has existed since the load (v1623_fix, default on)
 MODULES.V1624OldKhan = require 'patches.v1624_oldkhan'  -- V-1624 an Orc War chain from before ACE 0.9.6.23b gets its stage generator at the next stage end (v1624_fix, default on)
 MODULES.V1627DeadAiTg = require 'patches.v1627_deadai_tg'  -- V-1627 a personal task group revoked after its AI shut down is ended, not an error (v1627_fix, default on)
 MODULES.V1626WallMove = require 'patches.v1626_wallmove'  -- V-1626 a wall move skips a fixture the same edit already removed (v1626_fix, default on)
+MODULES.V1631StaleFixture = require 'patches.v1631_stalefixture'  -- V-1631 a move of a fixture without data does nothing (v1631_fix, default on)
+MODULES.V1632AssocRef = require 'patches.v1632_assocref'  -- V-1632 a broken link between crafting orders no longer stops an order's cleanup (v1632_fix, default on, ACE)
+MODULES.V1633TraderContinue = require 'patches.v1633_tradercontinue'  -- V-1633 a returning trader resumed without a saved wait time makes no timer instead of an error (v1633_fix, default on)
+MODULES.V1634PlaceTimer = require 'patches.v1634_placetimer'  -- V-1634 the placement actions keep one restart timer (v1634_fix, default on)
+MODULES.V1635UnveilPos = require 'patches.v1635_unveilpos'  -- V-1635 a resource without a position no longer stops a building's completion (v1635_fix, default on)
+MODULES.V1636RestockLoc = require 'patches.v1636_restockloc'  -- V-1636 a worker outside the world gets no restock errand instead of an error (v1636_fix, default on, ACE)
+MODULES.V1645BuffTeardown = require 'patches.v1645_buffteardown'  -- V-1645 a creature that goes away takes all its buffs with it (v1645_fix, default on, ACE)
+MODULES.V1637BedFacing = require 'patches.v1637_bedfacing'  -- V-1637 an upgraded bed is checked at the old bed's facing (v1637_fix, default on, ACE)
+MODULES.V1657OrphanGrowth = require 'patches.v1657_orphangrowth'  -- V-1657 a young animal whose pasture is gone can grow up (v1657_fix, default on, ACE)
+MODULES.V1672Ownerless = require 'patches.v1672_ownerless'  -- V-1672 a thing whose saved reservation has no owner can be reserved again (v1672_fix, default on)
+MODULES.V1659LostWater = require 'patches.v1659_lostwater'  -- V-1659 a missing water body no longer stops all water (v1659_fix, default on)
+MODULES.V1660LostFacility = require 'patches.v1660_lostfacility'  -- V-1660 a town whose hearth, banner or shrine is gone can still be upgraded (v1660_fix, default on)
 MODULES.V1322SoundKeys = require 'patches.v1322_soundkeys'  -- V-1322 effects whose sound tracks share one key play every sound from AOC's copies (v1322_fix: three towers' fire, the hearthling's and the rabbit's chop_and_light)
 MODULES.V1417TurkeyYoung = require 'patches.v1417_turkeyyoung'  -- V-1417 a young wild turkey gets the evolve component its data names and grows up (v1417_fix)
 MODULES.V576ConvReaction = require 'patches.v576_convreaction'  -- V-576 the last talk before a conversation's conclusion plays its whole animation (v576_fix)
@@ -875,7 +878,7 @@ MODULES.V1125Fix = require 'patches.v1125_jsonpack'   -- V-1125 recipe files and
 MODULES.V1127Fix = require 'patches.v1127_harvestworld'   -- V-1127 a farmer without a place in the world ends the harvest instead of the engine's 'source entity is not in the world' (v1127_fix, default on; from the diagnostics)
 MODULES.V1108Fix = require 'patches.v1108_furnish'   -- V-1108 a builder keeps a building fixture it still has a place for and is not offered one whose places are all being served (v1108_fix, default on)
 MODULES.V1132Fix = require 'patches.v1132_shopcandidates'   -- V-1132 a shop is stocked from the items that can match each entry instead of the whole catalog per entry (v1132_fix, default on; needs V-355)
-MODULES.V1201Fix = require 'patches.v1201_acegameplay'   -- V-1201 weather food/drink, V-1202 Candledark crops, V-1203 herbalist hand harvest, V-1190 cleric heal buffs, V-1200 kill reward of survivors (v1201_fix .. v1200_fix, default on, ACE)
+MODULES.V1201Fix = require 'patches.v1201_acegameplay'   -- V-1201 weather food/drink, V-1202 Candledark crops, V-1190 cleric heal buffs, V-1200 kill reward of survivors (v1201_fix .. v1200_fix, default on, ACE; V-1203 removed in 1.1.0, ACE 0.9.6.23b fixed it)
 MODULES.V1131Fix = require 'patches.v1131_craftinghands'   -- V-1131 a crafter that reaches its workshop with something in its hands puts it down first instead of two 'assertion failed' and a lost ingredient (v1131_fix, default on; from the diagnostics, 0.96.9)
 MODULES.V1114Fix = require 'patches.v1114_algaestay'   -- V-1114 an alga whose next size needs water that is not there keeps its size (v1114_fix, default on; a player's report; Alviun's decision 2026-11-15)
 MODULES.V1115Fix = require 'patches.v1115_alarmbanner'   -- V-1115 the town alarm finds a banner that another citizen has reserved (v1115_fix, default on; a player's report)
@@ -888,6 +891,7 @@ MODULES.V1574PastureSight = require 'patches.v1574_pasturesight'   -- V-1574 a p
 MODULES.V1576DragonSight = require 'patches.v1576_dragonsight'   -- V-1576 option shorter_dragon_sight (default on; kill switch v1576_fix): fighting dragon pets see 72 (mature) and 88 (adult) blocks; their own sight is put back inside every save
 MODULES.V1594CrafterCount = require 'patches.v1594_craftercount'   -- V-1594 an ACE crafting order whose saved crafter count outlived its list gets the count of its list back (v1594_fix, default on)
 MODULES.V856HerdRest = require 'patches.v856_herdrest'   -- V-856 pasture animals out of view rest (v856_fix, default on; Alviun 2026-12-13: on by default unless very noticeable)
+MODULES.V1610FarRest = require 'patches.v1610_farrest'   -- V-1610 pasture poyos far away rest in turns, breathing (player option v1610_fix, default off; needs V-856; SP)
 MODULES.V1589PlanterRange = require 'patches.v1589_planterrange'   -- V-1589 an ACE herbalist planter whose range sensor no tending aura reads no longer has it tested (v1589_fix, default on; lib/aura_sensor_park)
 MODULES.V1590UnlitHeat = require 'patches.v1590_unlitheat'   -- V-1590 an unlit ACE heating lamp no longer has its warmth sensor tested (v1590_fix, default on; lib/aura_sensor_park)
 MODULES.V1573WildGame = require 'patches.v1573_wildgame'   -- V-1573 option show_wild_game_sightings (default on; kill switch v1573_fix): off, the wild game notice of the hunting campaign is not posted; every other sighted notice is the body's
@@ -956,7 +960,6 @@ MODULES.V1421Census = require('lib.test_modules').load('patches.v1421_census')  
 MODULES.V1475MiningEnemies = require 'patches.v1475_miningenemies'   -- V-1475 toggle block_mining_golems (default off, ACE's golems; on leaves them out of mining rolls; v1475_fix)
 MODULES.V1472EmptyLease = require 'patches.v1472_emptylease'   -- V-1472 lease components left empty by the load's clean-up are removed (v1472_fix, default on)
 MODULES.V1375LevelTitles = require 'patches.v1375_leveltitles'   -- V-1375 a level-up sends the level statistic's change to ACE's titles (v1375_fix, default on)
-MODULES.V1193WandererFallback = require 'patches.v1193_wandererfallback'   -- V-1193 a lone wanderer's fallback spot survives a save made during the search (v1193_fix, default on)
 MODULES.V1486PotionCheck = require 'patches.v1486_potioncheck'   -- V-1486 an automatic potion is used only while it is the one readied and still needed (v1486_fix, default on)
 MODULES.V1419RootsRelease = require 'patches.v1419_rootsrelease'   -- V-1419 a pumpkin root buff ends at its drawn release time, kept in the save (v1419_fix, default on)
 MODULES.V1489VineGround = require 'patches.v1489_vineground'   -- V-1489 a vine's walk falls back only to a cell over ground it can grow on (v1489_fix, default on)
@@ -981,7 +984,6 @@ MODULES.V1507RaidChoice = require 'patches.v1507_raidchoice'   -- V-1507/V-1508 
 MODULES.V1155NanWatch = require 'patches.v1155_nanwatch'   -- V-1155 a figure's position or rotation that is not a number is logged and reported (v1155_watch, default on; read only)
 MODULES.V1191Rescue = require 'patches.v1191_rescue'   -- V-1191 the rescue cleanup spares a creature a campaign waits to see killed (v1191_fix, default on)
 MODULES.V1350RescueCancel = require 'patches.v1350_rescuecancel'   -- V-1350 the town's cancel of a rescue request also drops its rescue task (v1350_fix, default on)
-MODULES.V1351JobList = require 'patches.v1351_joblist'   -- V-1351 a missing job gear list is made before ACE gives the gear (v1351_fix, default on)
 MODULES.V1512RedBox = require 'patches.v1512_redbox'   -- V-1512 a failed building plan draws its red see-through (v1512_fix, default on)
 MODULES.V1449RootedSkip = require 'patches.v1449_rootedskip'   -- V-1449 the building plan skips the horizontal sort of anchored pieces (v1449_fix, default on)
 MODULES.V1194DoorCache = require 'patches.v1194_doorcache'   -- V-1194 door filter caches keep a visitor's answer until its player, diplomacy, gear or follow state changes (v1194_fix, default on; v1194_count counts door filter calls for cells); proposed by Cyber
@@ -1116,8 +1118,6 @@ MODULES.V403Fix = require 'patches.v403_roofshape'
 MODULES.V408Census = require('lib.test_modules').load('patches.v408_watercensus')
 MODULES.V114Census = require('lib.test_modules').load('patches.v114_census')-- V-114 read-only merge-pass census (v114_census)
 MODULES.V409Fix = require 'patches.v409_fishtrap'
-MODULES.V334Pin = require('lib.test_modules').load('patches.v334_pincell')
-MODULES.V334Own = require 'patches.v334_searchowner'
 MODULES.V210Fix = require 'patches.v210_recipecutover'
 MODULES.V360BoolFix = require 'patches.v360_bool_fix'
 -- V-278 fix lives in the existing G-420 module (v278_census.lua,
@@ -1174,7 +1174,7 @@ _extend(INSTALL_ACE, {
    'V591Wins', 'K29Shadow', 'V219Survivors', 'V131Fix', 'V131Census', 'V590LuaProf',
    'V128Slots', 'V128Fixture', 'V127Share', 'V127Fixture', 'V128Cell',
    'V18XBuild2', 'V18XCell', 'V183Cell', 'V060Fixture', 'V160Lazy',
-   'V160Fixture', 'V167Share', 'V167Fixture', 'V186Water', 'V187Astar',
+   'V160Fixture', 'V186Water', 'V187Astar',
    'V188Restock', 'V206Restock', 'V1546Fix', 'V211Leases', 'V235Cooldown',   -- V1546Fix after V206Restock: its replica of ACE's _eval_item_for_restocking takes V206._dep_eval
    'V237Terrain', 'V238Resources', 'V239Trackers', 'V240Buffs',
    'V241Entities', 'V249Seasons', 'V250Pasture', 'V252Unitinfo',
@@ -1189,11 +1189,11 @@ _extend(INSTALL_ACE, {
    'V311Census', 'V324LadderGuard', 'V176Fix', 'V325WorkListener', 'V324Matrix',
    'V247EventMemo', 'V326LogArgs', 'V327FogSpawn', 'V327Matrix',
    'V281PointLog', 'V315PatrolPf', 'V315Matrix',
-   'V264PatchWater', 'V264Matrix2', 'V167Matrix', 'V167Digest', 'V165Profile', 'V165Fix', 'V202Cell', 'V325Matrix',
+   'V264PatchWater', 'V264Matrix2', 'V165Profile', 'V165Fix', 'V202Cell', 'V325Matrix',
    'V131Matrix', 'V0670Census', 
    'PersistMatrix', 'V120Defaults', 'V336Fix', 'V302Matrix', 'V338WorkCell', 'V427Census', 'V111Teardown', 'V111Collect', 'V111Cell', 'V111Ship',
    'V450Fix', 'V451Census', 'V311Census2', 'V165Sampler', 'V356CeilCell', 'V451Cell', 'V451Fix', 'V451ActCell', 'V451MatrixCell',
-   'V279Census', 'VGulaCensus', 'V334Census', 'V335Mining',
+   'V279Census', 'VGulaCensus', 'V335Mining',
    'V172Digest', 'V297SvProbe', 'V336Cell', 'V333Census',
    'LuaSampler', 'PerfCensus', 'V0640Cells', 'V125Mining',
    'V493Fix', 'V076Pasture', 'V154Costs', 'V157Census', 'V077Shadow',
@@ -1257,8 +1257,6 @@ _extend(INSTALL_ACE, {
    -- untouched ACE body; each module pins its own ACE/stock line span.
    'V503Fix', 'V505Fix', 'V507Fix', 'V508Fix', 'V510Fix', 'V511Fix',
    'V409Fix',
-   'V334Pin',   -- gate v334_pin_cell: read-only pin experiment (default off)
-   'V334Own',   -- gate v334_own_fix: restock private filters owned by their search (default on since G-818; behind V-417)
    'V210Fix',   -- default off until the server/handshake/UI/persistence matrix is green
    'V360BoolFix',   -- default on, kill switch v360_bool_fix=false (G-1050): authoritative read-back of booleans lost to V-360 holes
    -- V369 wraps the script-controller seam V510 owns (installs after it); V493 sits before V076Pasture above.
@@ -1301,7 +1299,7 @@ _extend(INSTALL_ACE, {
    'V687Fix',       -- default on since 2026-10-04 (G-1019 default-GO after the fix/control cells; kill switch v687_fix=false): ACE AttackRanged:_shoot wrapper, stock _create_projectile + ACE ProjectileComponent:start replicas, before impact only (v687_fix)
    'V613Fix',       -- default on since its fix/control cells (C720; kill switch v613_fix=false): wrapper on ACE ShepherdPastureComponent:_spawn_grass; after V250Pasture, whose _find_all_grass it certifies
    'V573Fix',       -- default on since its fix/control cells (kill switch v573_fix=false): LadderBuilder grow_ladder next-rung pick for a contiguous 1x1 column (v573_fix)
-   'V567Fix',       -- default on since its fix/control cells (C720; kill switch v567_fix=false): RestockDirector _generate_next_errand replica with a dense survivor list; after V417Fix (binds its resolver) and V334Own (v567_fix)
+   'V567Fix',       -- default on since its fix/control cells (C720; kill switch v567_fix=false): RestockDirector _generate_next_errand replica with a dense survivor list; after V417Fix (binds its resolver) (v567_fix)
    'V534Fix',       -- default on since 2026-09-18 (C-720 rule 1 after the batch243/245/246 fix + control pairs; kill switch v534_fix=false): a friendly-again NPC cannot re-arm fear through a stale threat row; after V120's k3 owner (v534_fix)
    'V574Fix',       -- default off since V-826 (halved mining with workers set to mining only): local_from in both nearest-point operations of ACE get_block_to_mine (v574_fix=true enables)
    'V549Fix',       -- default on since 2026-09-27 (C-720 rule 1 after the cells_fix_20260927_123153 + cells_control_20260927_123603 pair, 8/8 each; kill switch v549_fix=false; G-936 blue, scheduling change accepted by Alviun): pinned searcher replica with the pause block moved out of the reachability branch (v549_fix)
@@ -1377,10 +1375,10 @@ _extend(INSTALL_ACE, { 'GoldCensus' })   -- after ACE has copied its Inventory f
 _extend(INSTALL_ACE, { 'V1343Steam' })   -- after V408Fix (V-1343 accepts V-408's writer wrapper); MPGate first
 _extend(INSTALL_ACE, { 'V1326Recurring' })   -- pinned replicas on stock/ACE bodies; V-1096 needs V565Fix live at call time; MPGate first
 _extend(INSTALL_ACE, { 'V1313PetOwner' })   -- V-1313 on ACE's pet call handler class; MPGate first
-_extend(INSTALL_ACE, { 'V1348Trade' })   -- V-1348 on ACE's pinned BuildingDestructionJob._create_banked_resource_entities, V-1349 on ACE's pinned PlayerMarketStall.sell_next_items (no other AOC patch holds either; V-908 wraps only the building's own bank methods); MPGate first
+_extend(INSTALL_ACE, { 'V1348Trade' })   -- V-1349: with ACE 0.9.6.23's own sell_next_items it is not needed and says so; MPGate first
 _extend(INSTALL_ACE, { 'V1097World' })   -- V-1097 on stock SandstormWeather/TitanstormWave (ACE leaves both; V-609's damage wrapper is another slot), V-1056 on stock CalendarService (ACE's mixin leaves both methods), V-1325 on stock HydrologyService._evaporate_from_water_bodies and ACE's _create_water_body_internal (V-1222's later evaporate wrapper accepted at run time); MPGate first
 _extend(INSTALL_ACE, { 'V1284Merch' })   -- V-1284/V-1285/V-1286 on ACE's craft order list (request_order_of) and player mercantile controller (_get_merchants_to_spawn replica, post_activate); body-hash pins, V-130's conditions_fulfilled memo accepted; MPGate first
-_extend(INSTALL_ACE, { 'V1282Stab' })   -- pinned replicas of ACE's FishTrapComponent._perform_server_setup and the game's JoinCombat._update_think_output (no other AOC module holds either slot; V-409/V-732 are reached through self); MPGate first
+_extend(INSTALL_ACE, { 'V1282Stab' })   -- the pinned replica of the game's JoinCombat._update_think_output, or the guard over ACE 0.9.6.22c's body (no other AOC module holds the slot); MPGate first
 _extend(INSTALL_ACE, { 'V1334Merchant' })   -- V-1334 on ACE's pinned Work:_get_close_citizen (no other AOC owner); MPGate.latched_for first
 _extend(INSTALL_ACE, { 'V1333AI' })   -- V-1333/V-1336/V-1337/V-1340 on pinned stock bodies (no ACE or AOC owner); V-1337's class method is read by AIComponent:start (stock or V943Spin) when each AI starts; MPGate first
 _extend(INSTALL_ACE, { 'V1331World' })   -- V-1331 on stock TeleportationComponent.update_enabled (destroy pinned, ACE leaves both alone); V-1332 on stock HydrologyService._process_water_queue with 13 path bodies pinned (ACE's fill_links accepted); MPGate first
@@ -1403,12 +1401,8 @@ _extend(INSTALL_ACE, { 'V961Fix' })   -- V-961 wraps CrafterInfoController._form
 _extend(INSTALL_ACE, { 'V788RecipeProduct' })   -- ACE job info recipe init; uses V-785's resolver and loaded-path set
 _extend(INSTALL_ACE, { 'V778Trace' })   -- ACE restock director; observation only under v778_trace
 _extend(INSTALL_ACE, { 'V797Census' })  -- ACE's AIComponent.set_status_text_key; observation only under v797_census
-_extend(INSTALL_ACE, { 'V566Census' })  -- ACE's FindEntityTypeInStorage.start_thinking mixin; observation only under v566_census
-_extend(INSTALL_ACE, { 'V566Fix' })     -- V-566 default on (kill switch v566_fix=false): ACE container step start_thinking (89-97); composes its per-think storage rating fn
 _extend(INSTALL_ACE, { 'V049Fix' })     -- V-049 default on (kill switch v049_fix=false): stock TimerController fire/bind; after V760Fix, which admits only the stock fire body
 _extend(INSTALL_ACE, { 'V318Census' })  -- read-only scan of Build2 chunks and V-784's path memo under v318_census
-_extend(INSTALL_ACE, { 'V775Shim' })    -- R334's spatial-cache hooks after V334Own; default on since its fix/control legs (kill switch v775_fix=false; v775_census counts)
-_extend(INSTALL_ACE, { 'V832Shared' })  -- V-832 default on since its fix/control pair (kill switch v832_fix=false; v832_census compares with the fix off): outermost NearbyItemSearch._search, after V334Own/V775Shim; takes V567Fix's mint hook
 _extend(INSTALL_ACE, { 'V732Fix' })     -- V-732 default on (kill switch v732_fix=false): ACE FishTrapComponent set_water_entity + __user_destroy; V409Fix keeps _update_water_region
 _extend(INSTALL_ACE, { 'V755Unveil', 'V756LeaseTicket' })   -- V-755 / V-756 default on (kill switches v755_fix / v756_fix = false): stock BuildingCompletionJob, stock Lease/LeaseHolder (ACE release mixin pinned)
 _extend(INSTALL_ACE, { 'V965Fix' })   -- V-965 pass-through on ACE's pinned take_errand_to_consider; before AStarCensus/V840Census, which wrap it when on
@@ -1425,7 +1419,6 @@ _extend(INSTALL_ACE, { 'V837Fix' })     -- V-837 default on (kill switch v837_fi
 _extend(INSTALL_ACE, { 'V952Fix' })     -- V-952 after V837Fix: hooks V-837's planner (own_errand) and wraps its on_start
 _extend(INSTALL_ACE, { 'V1420SleepAlarms' })   -- V-1420 on ACE's pinned GoToSleep start/stop_thinking and the calendar's pinned alarm bodies; after V837Fix, which checks start_thinking; MPGate first
 _extend(INSTALL_ACE, { 'V1490VineSeason' })   -- V-1490 on ACE's pinned VineComponent post_activate/_update_season/_update_models; after it, MPGate inside
-_extend(INSTALL_ACE, { 'V1487HealRelease' })   -- V-1487 on ACE's pinned FindHealableTargetObserver:_heal_target; MPGate first
 _extend(INSTALL_ACE, { 'V1498TradeRequests' })   -- V-1498 on the stock Trade remove_requests/accept (ACE leaves them); MPGate first
 _extend(INSTALL_ACE, { 'V1496ClosedTrade' })   -- V-1496 on the stock Trade destroy/release_all_items; MPGate first
 _extend(INSTALL_ACE, { 'V1516SkipFixture' })   -- V-1516 on the stock NewFixtureNode _create_listener and PlaceItemCallHandler destroy_item (ACE leaves both); MPGate first
@@ -1508,7 +1501,7 @@ _extend(INSTALL_ACE, { 'V869Fix' })  -- V-869 default on (kill switch v869_fix=f
 _extend(INSTALL_ACE, { 'V861Fix' })  -- V-861 default on (kill switch v861_fix=false): stock till/plant _move_to_next_available_till_location (ACE patches only plant's _plant_at_current_location)
 _extend(INSTALL_ACE, { 'V1053Fix', 'V1052Fix' })  -- after V-861 (V-1052 wraps its harvest next-crop slot): stock HarvestCropAdjacent _can_carry_more and _move_to_next_available_crop; kill switches v1053_fix=false, v1052_fix=false
 _extend(INSTALL_ACE, { 'V1054Fix' })  -- V-1054 (kill switch v1054_fix=false): wrapper on stock BaitTrapComponent:arm (ACE adds only get_trapping_grounds)
-_extend(INSTALL_ACE, { 'V1057Fix', 'V1058Fix' })  -- V-1057 (v1057_fix=false): stock PanicWatcher._set_panicking and StopPanicking.run; V-1058 (v1058_fix=false): ACE StorageComponent.drop_all (after V334's census wrapper or before it, both pass through)
+_extend(INSTALL_ACE, { 'V1057Fix', 'V1058Fix' })  -- V-1057 (v1057_fix=false): stock PanicWatcher._set_panicking and StopPanicking.run; V-1058 (v1058_fix=false): ACE StorageComponent.drop_all
 _extend(INSTALL_ACE, { 'V1104Fix' })  -- V-1104 (v1104_fix=false): wrapper on RestockDirector._is_errand_valid (ACE :940-960); no other owner of that slot
 _extend(INSTALL_ACE, { 'V776Fix' })  -- V-776 default on (kill switch v776_fix=false): post_create, radiant:save and game_loaded listeners, a 10 s and a 1 s poll, no class slot
 _extend(INSTALL_ACE, { 'V1112Fix' })  -- V-1112 default on (kill switch v1112_fix=false): post_create, radiant:save and game_loaded listeners and a 1 s poll, no class slot; ACE's algae only, so not in the vanilla list
@@ -1528,6 +1521,7 @@ _extend(INSTALL_ACE, { 'V933Fix' })  -- V-933 default on (kill switch v933_fix=f
 _extend(INSTALL_ACE, { 'V1116Fix' })  -- V-1116 default on (kill switch v1116_fix=false): post_create and game_loaded listeners and a 1 s poll, no class slot; after V1112Fix, whose camera it reads; ACE's fish only, so not in the vanilla list
 _extend(INSTALL_ACE, { 'V1140Fix' })  -- V-1140 default on (kill switch v1140_fix=false): post_create and game_loaded listeners and a 1 s poll, no class slot; after V1112
 _extend(INSTALL_ACE, { 'V856HerdRest' })  -- V-856 default on (kill switch v856_fix=false): no class slot; a 1 s poll over the human players' pasture animals with V-1112's camera, a rest action below every other pasture-animal action; MPGate first; after V1112Fix, whose camera it reads
+_extend(INSTALL_ACE, { 'V1610FarRest' })  -- V-1610 after V-856: sets V-856's in-view rule only when the player's option is on
 _extend(INSTALL_ACE, { 'V1594CrafterCount' })  -- V-1594 default on (kill switch v1594_fix=false): a wrapper on ACE's live CraftOrder.activate (no other AOC fix there) and a radiant:game_loaded check; MPGate first
 _extend(INSTALL_ACE, { 'V1309LampParts' })  -- V-1309 (kill switch v1309_fix=false; the option perf_lamp_particles default on): post_create, radiant:save and game_loaded listeners and a 1 s poll; MP included (the host's option)
 _extend(INSTALL_ACE, { 'V1303FarLamps' })  -- V-1303 (kill switch v1303_fix=false; the option perf_far_lamps default off): post_create, radiant:save and game_loaded listeners and a 1 s poll, SP only
@@ -1605,7 +1599,7 @@ _extend(INSTALL_ACE, { 'V1379Subjects' })   -- V-1379 default on (kill switch v1
 _extend(INSTALL_ACE, { 'V1364ForceUpdate' })   -- V-1364 default on (kill switch v1364_fix=false): ACE ComponentInfo initialize pinned, restore added or wrapped
 _extend(INSTALL_ACE, { 'V1394EsSpawns', 'V1395PastureRetype', 'V1399BeeSkep', 'V1402LootLog', 'V1405CropBuff' })   -- CR-660: ACE 0.9.6.22 corrections (V-1396 and V-1401 are ACE's own since 0.9.6.23); V1394 after V1181Fix (it recognises V-1181's guard)
 _extend(INSTALL_ACE, { 'V1447EmptyAggro' })   -- V-1447 on ACE's pinned FindTargetObserver._on_sensor_contents_changed; MPGate first
-_extend(INSTALL_ACE, { 'V1448RestockDone' })   -- V-1448 on ACE's pinned NearbyItemSearch._exhausted_ground_item_finder; MPGate first
+_extend(INSTALL_ACE, { 'V1448RestockDone' })   -- V-1448: with ACE it says not needed (ACE 0.9.6.23 stops the storage search itself)
 _extend(INSTALL_ACE, { 'V1464HarvestGuard' })   -- V-1464 on ACE's pinned HarvestCropAdjacent._harvest_one_time; MPGate first
 _extend(INSTALL_ACE, { 'V1355ReembarkNo' })   -- V-1355 on the game's pinned ReembarkationEncounter._on_reject (ACE keeps it); MPGate first
 _extend(INSTALL_ACE, { 'V1452SplitBfs' })   -- V-1452 on ACE's pinned PlayerConnections._split_graph_deep_disconnected; MPGate first
@@ -1626,7 +1620,6 @@ _extend(INSTALL_ACE, { 'V1495ChaseQuiet' })   -- V-1495 stock _try_recalculate_p
 _extend(INSTALL_ACE, { 'V454UnequipCheck' })   -- V-454 ACE's ConsiderUnequipping start_thinking (pinned :10-19, _consider_unequipping :25-50) wrapped: one check while the gear is unchecked; MPGate first
 _extend(INSTALL_ACE, { 'V1478TalkPick' })   -- V-1478 stock get_citizen_to_talk_to of citizens (:101-143) and animals (:63-94), pinned; MPGate first
 _extend(INSTALL_ACE, { 'V1375LevelTitles' })   -- V-1375 outermost on ACE's pinned JobComponent.level_up (:162-249); MPGate first
-_extend(INSTALL_ACE, { 'V1193WandererFallback' })   -- V-1193 around ACE's pinned AddLoneWanderer._find_spawn_location (:71-78) and _find_location_callback (:35-45); MPGate first
 _extend(INSTALL_ACE, { 'V1486PotionCheck' })   -- V-1486 outermost on ACE's UseEquippedConsumable.run, over V-608's replica (installed earlier in this list); MPGate first
 _extend(INSTALL_ACE, { 'V1419RootsRelease' })   -- V-1419 around ACE's pinned RootsScript.start (:7-35; no other AOC owner); MPGate first
 _extend(INSTALL_ACE, { 'V1489VineGround' })   -- V-1489 replica of ACE's pinned VineComponent._grow_via_horizontal_walk (:476-521; V-1490 owns other slots); MPGate first
@@ -1643,21 +1636,16 @@ _extend(INSTALL_ACE, { 'V1507RaidChoice' })   -- V-1507/V-1508 ACE's Undergrowth
 _extend(INSTALL_ACE, { 'V1191Rescue' })   -- V-1191 ACE's rescue cleanup (ClearHostiles:start)
 _extend(INSTALL_ACE, { 'V1155NanWatch' })   -- V-1155 read-only transform watch every 30 s
 _extend(INSTALL_ACE, { 'V1350RescueCancel' })   -- V-1350 Town:remove_town_tasks_on_item (stock body, pinned)
-_extend(INSTALL_ACE, { 'V1351JobList' })   -- V-1351 ACE's JobComponent:_equip_equipment (pinned)
 _extend(INSTALL_ACE, { 'V1512RedBox' })   -- V-1512 Building:_on_plan_job_failed (the game's body)
 _extend(INSTALL_ACE, { 'V1449RootedSkip' })   -- V-1449 after V18X, whose V-184 installer took V1449.core as the body it wraps; alone without V-184; MPGate first
 _extend(INSTALL_ACE, { 'LoadFussCensus' })   -- read-only load census; install() is empty, it arms itself at radiant:game_loaded when loadfuss_census is set
-_extend(INSTALL_ACE, { 'V1525Fix' })   -- V-1525 replica of ACE's pinned cancel_order_on_target; no other AOC owner
-_extend(INSTALL_ACE, { 'V1526Fix' })   -- V-1526 outermost on ACE's BuildItemTypeOnStructure._try_next_entry, after V-450, V-933 and V-1108 (V-909 pins _on_items_changed, which stays ACE's)
 _extend(INSTALL_ACE, { 'V1527Fix' })   -- V-1527 wrapper on the game's pinned BaitTrapComponent.try_trap; no other AOC owner
-_extend(INSTALL_ACE, { 'V1528Fix' })   -- V-1528 wrapper on the live food decay service's pinned debug_decay_to_next_stage (V-244's census wraps increment_decay)
 _extend(INSTALL_ACE, { 'V1529Fix' })   -- V-1529 LooperAction.__init (pinned) and the missing _loop_reject; no other AOC owner
 _extend(INSTALL_ACE, { 'V1533Fix' })   -- V-1533 work priorities: ranks stored on the population and work order data; the AI follows only unequal ranks
 _extend(INSTALL_ACE, { 'V1534Fix' })   -- V-1534 wrappers on the live CombatServerCommandsService (after V-1255's pass-through and V-1525's cancel_order_on_target)
 _extend(INSTALL_ACE, { 'V1497Fix' })   -- V-1497 after-call wrappers on the game's pinned CreateCamp._create_combat_listeners and ACE's Mission._listen_for_sighted in the five role classes (V-502 wraps _create_party there)
 _extend(INSTALL_ACE, { 'V1499Fix' })   -- V-1499 wrappers on ACE's pinned whiteout stop/destroy and meteor shower stop; V-612 pins the producers, which stay ACE's
 _extend(INSTALL_ACE, { 'V1500Fix' })   -- V-1500 one town-name subscription for the session, written to the presence service's component; no class slot (PresenceComponent bodies are pinned only)
-_extend(INSTALL_ACE, { 'V1538Fix' })   -- V-1538 wrapper on ACE's pinned CombatIdleKite.start_thinking; no other AOC owner
 _extend(INSTALL_ACE, { 'V1539Fix' })   -- V-1539 wrapper on the game's pinned radiant.entities.is_standing_on_ladder; no other AOC owner
 _extend(INSTALL_ACE, { 'V486MineSweep' })   -- V-486 pass-through on the live DigAdjacent._mine_block (ACE's) and ACE's CollectBuildingMaterial start/stop_thinking and destroy; the toggle is read live; MPGate first
 _extend(INSTALL_ACE, { 'V585TreeSize' })   -- V-585 replaces the game's pinned NonUniformQuantizer.quantize_down (:65-78), whose only caller is the landscaper; MPGate first
@@ -1669,15 +1657,33 @@ _extend(INSTALL_ACE, { 'V1523Fix' })   -- V-1523 scopes radiant.terrain.find_pla
 _extend(INSTALL_ACE, { 'V1524Fix', 'V557Fix' })   -- 0.99.6 (Alviun 2026-12-09): ACE's stuck-order timer and Glory town bonus; pinned bodies, MPGate first
 _extend(INSTALL_ACE, { 'V1536Fix' })   -- V-1536 wrappers on the shared TaskGroupAction and the create-animal action (ACE's crafting shepherd)
 _extend(INSTALL_ACE, { 'V1530Fix' })   -- V-1530 wrapper on the game's pinned WalkInFormation.start_thinking; V-201's census (default off) wraps it too and then refuses it
-_extend(INSTALL_ACE, { 'V1548Guards' })   -- V-1548..V-1561 default on: wrappers on the pinned stock bodies (ACE's _ace_old_ slots for the job level and the pet destroy) and on ACE's fixture_utils; no other AOC patch holds these slots
-_extend(INSTALL_ACE, { 'V1556Guards' })   -- V-1556..V-1563 default on: ACE's pinned heal_target, the game's add_hole, ScaffoldingRegion.activate, the four node classes' can_start and WaitForNetWorthEncounter continue/_check_net_worth; no other AOC patch holds these slots
+_extend(INSTALL_ACE, { 'V1548Guards' })   -- V-1548..V-1558 default on: wrappers on the pinned stock bodies (ACE's _ace_old_ slots for the job level and the pet destroy); V-1561 is not needed with ACE and says so; no other AOC patch holds these slots
+_extend(INSTALL_ACE, { 'V1556Guards' })   -- V-1559..V-1563 default on: the game's add_hole, ScaffoldingRegion.activate, the four node classes' can_start and WaitForNetWorthEncounter continue/_check_net_worth; no other AOC patch holds these slots
 _extend(INSTALL_ACE, { 'V1569Guards' })   -- V-1569..V-1571 default on: the game's pinned Encounter.create and OwnableObject.activate, ACE's SeasonsService._get_season_data; no other AOC patch wraps these three
-_extend(INSTALL_ACE, { 'V1577Guards' })   -- V-1577 and V-1578 default on, after V-1222: ACE's pinned _grow_region and _subtract_wetting_volume (free slots) and AceEquipmentComponent.reset_cached (free slot); the evaporate guard sits inside V-1222's wrapper (v1222_spongerain.lua _inner), whose slot V-1097 checks; ACE-only
+_extend(INSTALL_ACE, { 'V1640Guards' })   -- V-1640 and V-1643 default on: the game's pinned ConversationManager._pick_animation and BuildingService.load_building_from_data_command (ACE replaces neither); no other AOC patch wraps them
 _extend(INSTALL_ACE, { 'V1608QualityBonus' })   -- V-1608 default on: the game's pinned radiant.entities.apply_item_quality_bonus (entities.lua:691-707; ACE leaves the slot, its get_appeal_optimized reads the table itself); no other AOC patch holds it; MPGate first
+_extend(INSTALL_ACE, { 'V1611FlatWander' })   -- V-1611 default on: WanderWhenBored's factory instantiates choose_point_around_leash, find_direct_path_to_location and follow_path itself while the middle verbs have only the game's actions; MP runs the game's chain
+_extend(INSTALL_ACE, { 'V1612MatView' })   -- V-1612 default on: the inventory service's pinned get_item_tracker_command on its instance (no other AOC patch holds it) and a sweep that sets a private metatable on material rows' items tables (V-691 pins only the controller functions, which stay the game's); MPGate opens every tracker
+_extend(INSTALL_ACE, { 'V1616TroughFilter' })   -- V-1616 default on: a wrapper on the live Town.create_task_for_group touching only ACE's trough feed task (ACE's _create_restock_tasks pinned; no other AOC patch wraps the method); MPGate keeps the new filter
+_extend(INSTALL_ACE, { 'V1609StoreSkip' })   -- V-1609 default on: a wrapper on ACE 0.9.6.23b's pinned NearbyItemSearch._search (V-334 and V-1448 skip on 23b, V-370 is research-only), with _exhausted_ground_item_finder, _add_result and the restockable predicate pinned; MPGate first
+_extend(INSTALL_ACE, { 'V1621MaintainScan' })   -- V-1621 default on: sets V-130's seam (V130._v1621) after V-130 has wrapped CraftOrder.conditions_fulfilled; ACE's body (pinned through _sperf_old_conditions_fulfilled) and the inventory's get_items_of_type/public_container_for/container_for pinned; MPGate first
+_extend(INSTALL_ACE, { 'V1623CultStatue' })   -- V-1623 default on: a wrapper on the game's pinned CultistTrait._get_statues_nearby (no other AOC patch holds it), the shared post_create listener and a game_loaded walk of V-1622's shared list; MPGate first
 _extend(INSTALL_ACE, { 'V1575BeeSound' })   -- V-1575 default on: a pass-through on Buff:_create_effect installed after V-637 (whose wrapper on the slot it accepts as the inner function); only ACE's pollinated-crop buff and effect; MPGate keeps ACE's effect
 _extend(INSTALL_ACE, { 'V1624OldKhan' })   -- V-1624 default on: a wrapper on the game's pinned game_master_lib.destroy_tree (ACE does not touch it, no other AOC patch holds it); answers only the missing orc_war_colors_generator from ACE 0.9.6.23b's clear_quest; MPGate first
 _extend(INSTALL_ACE, { 'V1627DeadAiTg' })   -- V-1627 default on: a wrapper on the game's pinned AIComponent.remove_personal_task_group (ACE does not touch it, no other AOC patch holds it); only a dead AI without reference counts; MPGate first
 _extend(INSTALL_ACE, { 'V1626WallMove' })   -- V-1626 default on: wrappers on the game's pinned WallMap.apply_polygon and PerimeterWallData.get_fixtures (ACE does not replace wall_map/perimeter_wall_data, no other AOC patch holds them); a read-only view during apply_polygon; MPGate first
+_extend(INSTALL_ACE, { 'V1631StaleFixture' })   -- V-1631 default on: a wrapper on the game's pinned BuildingService.displace_fixture_command (ACE keeps it, no other AOC patch holds it); the game's own has_data guard of destroy_structure_command; MPGate first
+_extend(INSTALL_ACE, { 'V1632AssocRef' })   -- V-1632 default on: a wrapper on ACE's pinned AceCraftOrder.remove_associated_order (V-1237 wraps the destroy, not this slot); MPGate first
+_extend(INSTALL_ACE, { 'V1633TraderContinue' })   -- V-1633 default on: a wrapper on the game's pinned ReturningTrader.continue (ACE leaves it); MPGate first
+_extend(INSTALL_ACE, { 'V1634PlaceTimer' })   -- V-1634 default on: outermost on ACE's Place, PlaceTag and BuildTag _try_next_entry (over V-450/V-336), each pinned on its _on_items_changed; MPGate first
+_extend(INSTALL_ACE, { 'V1635UnveilPos' })   -- V-1635 default on: a wrapper on the game's pinned BuildingCompletionJob._collect_and_teleport_resources (ACE leaves it, V-755 calls it); MPGate first
+_extend(INSTALL_ACE, { 'V1636RestockLoc' })   -- V-1636 default on: outermost on take_errand_to_consider (after V-1481's replica), pinned on ACE's rating; MPGate first
+_extend(INSTALL_ACE, { 'V1645BuffTeardown' })   -- V-1645 default on: outermost on BuffsComponent.add_buff (after V-240 and V-1279) and its destroy; MPGate first
+_extend(INSTALL_ACE, { 'V1637BedFacing' })   -- V-1637 default on: a wrapper on ACE's pinned transform_lib.transform (module table, looked up per call); MPGate first
+_extend(INSTALL_ACE, { 'V1657OrphanGrowth' })   -- V-1657 outermost on transform_lib.transform, after V-1637's pinned wrapper
+_extend(INSTALL_ACE, { 'V1672Ownerless' })   -- V-1672 outermost on LeaseComponent.acquire, after V-756's pinned wrapper
+_extend(INSTALL_ACE, { 'V1659LostWater' })   -- V-1659 outside V-1332 on _process_water_queue (V-1331's module installs first and pins the bodies) and on the channel manager's update_all_channels
+_extend(INSTALL_ACE, { 'V1660LostFacility' })   -- V-1660 the upgrade step's search; no other AOC patch holds that slot
 _extend(INSTALL_ACE, { 'V1322SoundKeys', 'V1417TurkeyYoung' })   -- V-1322 default on: the live EffectManager._get_effect_path, reached at the first effect manager (V-638's discovery; V-1120 and V-1119 wrap _add_effect, V-638 get_effect_json, none this slot); V-1417 default on: the pinned TrivialDeathComponent.activate, no other AOC patch wraps it; MPGate first in both
 _extend(INSTALL_ACE, { 'V1541Guards' })   -- V-1541 wrapper on the game's pinned JobComponent.reset_to_default_combat_stance; V-1372 copy of ACE's pinned PickupItemTypeFromBackpack.run; no other AOC patch holds these slots
 _extend(INSTALL_ACE, { 'V576ConvReaction' })   -- V-576 default on: the game's pinned DefaultConversationScript.should_play_entire_animation (ACE mixes only get_stages into that class) with the pinned ConversationManager._get_talk_animation_data as premise; no other AOC patch holds either; MPGate first
@@ -1707,7 +1713,7 @@ _extend(INSTALL_VANILLA, {
    'V591Wins', 'K29Shadow', 'V219Survivors', 'V131Census', 'V590LuaProf',
    'V128Slots', 'V128Fixture', 'V127Share', 'V127Fixture', 'V128Cell',
    'V18XBuild2', 'V18XCell', 'V183Cell', 'V060Fixture', 'V160Lazy',
-   'V160Fixture', 'V167Share', 'V167Fixture', 'V186Water', 'V187Astar',
+   'V160Fixture', 'V186Water', 'V187Astar',
    'V188Restock', 'V206Restock', 'V211Leases', 'V235Cooldown',
    'V237Terrain', 'V238Resources', 'V239Trackers', 'V240Buffs',
    'V241Entities', 'V249Seasons', 'V250Pasture', 'V252Unitinfo',
@@ -1734,7 +1740,7 @@ _extend(INSTALL_VANILLA, {
    'V311Census', 'V324LadderGuard', 'V176Fix', 'V325WorkListener', 'V324Matrix',
    'V247EventMemo', 'V326LogArgs', 'V327FogSpawn', 'V327Matrix',
    'V281PointLog', 'V547Abandon', 'V315PatrolPf', 'V315Matrix',
-   'V264PatchWater', 'V264Matrix2', 'V167Matrix', 'V325Matrix',
+   'V264PatchWater', 'V264Matrix2', 'V325Matrix',
    'V049Fix', 'V131Matrix', 'V0670Census', 'V172Digest', 'V297SvProbe',
    'LuaSampler', 'PerfCensus', 'V0640Cells', 'V125Mining',
    'V493Fix', 'V076Pasture', 'V154Costs', 'V157Census', 'V077Shadow',
@@ -1785,6 +1791,10 @@ _extend(INSTALL_VANILLA, { 'V969Fix', 'V971Fix' })   -- V-969 on stock DefendMel
 _extend(INSTALL_VANILLA, { 'V1618EffectTimer' })   -- V-1618 the same stock effects without ACE, before V1120Guards
 _extend(INSTALL_VANILLA, { 'V1627DeadAiTg' })   -- V-1627 the game's own AI component, the same without ACE
 _extend(INSTALL_VANILLA, { 'V1626WallMove' })   -- V-1626 the game's own wall classes, the same without ACE
+_extend(INSTALL_VANILLA, { 'V1631StaleFixture' })   -- V-1631 the game's own building service, the same without ACE
+_extend(INSTALL_VANILLA, { 'V1633TraderContinue' })   -- V-1633 the game's own ReturningTrader, the same without ACE
+_extend(INSTALL_VANILLA, { 'V1634PlaceTimer' })   -- V-1634 the game's own Place (the tag classes are ACE's)
+_extend(INSTALL_VANILLA, { 'V1635UnveilPos' })   -- V-1635 the game's own BuildingCompletionJob, the same without ACE
 _extend(INSTALL_VANILLA, { 'V1120Guards' })   -- V-1120..V-1123 stock action bodies and radiant's EffectManager; ACE not required
 _extend(INSTALL_VANILLA, { 'V1127Fix' })   -- V-1127 stock harvest loop (after V1052Fix above); ACE not required
 _extend(INSTALL_VANILLA, { 'V1115Fix' })   -- V-1115 stock town alarm; ACE not required
@@ -1820,9 +1830,9 @@ _extend(INSTALL_VANILLA, { 'V945Fix' })   -- V-945 on stock HappinessComponent (
 _extend(INSTALL_VANILLA, { 'V621Fix', 'V611Fix' })   -- the same stock bodies without ACE
 _extend(INSTALL_VANILLA, { 'V581Fix' })   -- V-581 the same radiant util without ACE
 _extend(INSTALL_VANILLA, { 'V995Fix' })   -- V-995 the same stock realtime tracker without ACE
-_extend(INSTALL_VANILLA, { 'V1348Trade' })   -- V-1349 on stock's pinned sell_next_items; V-1348 is ACE's demolition refund and says ACE is not present
+_extend(INSTALL_VANILLA, { 'V1348Trade' })   -- V-1349 on stock's pinned sell_next_items
 _extend(INSTALL_VANILLA, { 'V1097World' })   -- the same stock bodies without ACE (stock evaporate, _mark_water_added and _create_water_body_internal accepted)
-_extend(INSTALL_VANILLA, { 'V1282Stab' })   -- V-1302 on the game's JoinCombat; V-1282 reports that ACE is not loaded
+_extend(INSTALL_VANILLA, { 'V1282Stab' })   -- V-1302 on the game's JoinCombat
 _extend(INSTALL_VANILLA, { 'V733Memory' })   -- V-752 on stock PopulationFaction; V-757 needs ACE and says so
 _extend(INSTALL_VANILLA, { 'V1379Subjects' })   -- the same stock SubjectMatterComponent without ACE
 _extend(INSTALL_VANILLA, { 'V1333AI' })   -- the same four stock bodies without ACE
@@ -1832,6 +1842,7 @@ _extend(INSTALL_VANILLA, { 'V1498TradeRequests' })   -- the stock Trade without 
 _extend(INSTALL_VANILLA, { 'V1496ClosedTrade' })   -- the stock Trade without ACE too
 _extend(INSTALL_VANILLA, { 'V1516SkipFixture' })   -- the stock building plan without ACE too
 _extend(INSTALL_VANILLA, { 'V1472EmptyLease' })   -- the stock lease component without ACE too
+_extend(INSTALL_VANILLA, { 'V1672Ownerless' })   -- the stock lease component without ACE too
 _extend(INSTALL_VANILLA, { 'V1519TrapSpawn' })   -- the game's trapping grounds without ACE too
 _extend(INSTALL_VANILLA, { 'V1344TerrainRestore' })   -- the game's Building2 terrain restoration without ACE too
 _extend(INSTALL_VANILLA, { 'V1157PlacedCount' })   -- the game's own ghost form counts through the same call
@@ -1851,16 +1862,21 @@ _extend(INSTALL_VANILLA, { 'V1604Teardown' })   -- the same teardown without ACE
 _extend(INSTALL_VANILLA, { 'V1565ShepherdPark' })   -- the game's pasture collar without ACE too
 _extend(INSTALL_VANILLA, { 'V1557TaskWait' })   -- the game's Task.wait without ACE too
 _extend(INSTALL_VANILLA, { 'V1548Guards' })   -- the same guards on the stock bodies without ACE
-_extend(INSTALL_VANILLA, { 'V1556Guards' })   -- V-1559 and V-1560 on the stock bodies; V-1556 and V-1563 need ACE and say so
+_extend(INSTALL_VANILLA, { 'V1556Guards' })   -- V-1559 and V-1560 on the stock bodies; V-1563 needs ACE and says so
 _extend(INSTALL_VANILLA, { 'V1569Guards' })   -- V-1569 and V-1570 on the stock bodies; V-1571 needs ACE and says so
+_extend(INSTALL_VANILLA, { 'V1640Guards' })   -- the same two guards on the same stock bodies without ACE
 _extend(INSTALL_VANILLA, { 'V1322SoundKeys' })   -- V-1322 on the base game: the turnip shooter's fire; the pairs whose source is ACE's are not armed
 _extend(INSTALL_VANILLA, { 'V1541Guards' })   -- V-1541 on the stock body; V-1372 needs ACE and says so
 _extend(INSTALL_VANILLA, { 'V576ConvReaction' })   -- V-576 on the base game: its DEFAULT_STAGES end with the reaction
 _extend(INSTALL_VANILLA, { 'V1493InvKey' })   -- V-1493 the same stock service without ACE
 _extend(INSTALL_VANILLA, { 'V1608QualityBonus' })   -- V-1608 the same stock function without ACE
+_extend(INSTALL_VANILLA, { 'V1611FlatWander' })   -- V-1611 the same stock chain without ACE
+_extend(INSTALL_VANILLA, { 'V1612MatView' })   -- V-1612 the same stock tracker and command without ACE
 _extend(INSTALL_VANILLA, { 'V962UndeadPosture' })   -- V-962 the game's four undead maps without ACE
 _extend(INSTALL_VANILLA, { 'V464StopDetach' })   -- V-464 the same stock HitStun without ACE
 _extend(INSTALL_VANILLA, { 'V649OrcCamps' })   -- V-649 default on without ACE: no class slot; the lost group of three camps added to the cached encounter json
+_extend(INSTALL_VANILLA, { 'V1660LostFacility' })   -- V-1660 the game's own upgrade step
+_extend(INSTALL_VANILLA, { 'V1659LostWater' })   -- V-1659 the game's own water list
 
 local function _install_all(list)
    -- Diagnostic bisection for crash localisation (tools/reload_probe.ps1): mods.aoc.bisect_server = 'r<lo>-<hi>' installs

@@ -13,7 +13,7 @@ local _c = { build_attempts = 0, builds = 0, build_err = 0, store_sets = 0, dest
 local function _shadow()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present (vanilla mode)')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v066_shadow'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v066_shadow'), require('lib.ace_version').why('v066_shadow'))
    local JIC = require 'stonehearth.services.server.job.job_info_controller'
    assert(type(JIC) == 'table', 'JobInfoController is missing')
    assert(type(JIC._build_craftable_recipe_list) == 'function',

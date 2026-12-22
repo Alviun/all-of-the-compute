@@ -32,8 +32,8 @@ local G = {}
 local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1569'))
 
 local _installed = false
-local _c = { encounter_no_info = 0, ownable_no_json = 0, palette_text = 0, palette_file = 0, mp = 0, faults = 0,
-             delivered_1569 = 0, delivered_1570 = 0, delivered_1571 = 0 }
+local _c = { encounter_no_info = 0, encounter_packed = 0, ownable_no_json = 0, palette_text = 0, palette_file = 0, mp = 0,
+             faults = 0, delivered_1569 = 0, delivered_1570 = 0, delivered_1571 = 0 }
 G.counters = _c
 G._cell_active = false
 
@@ -47,9 +47,19 @@ G.PIN = {
    v1571 = { 'stonehearth_ace/services/server/seasons/seasons_service.lua', 285, 298, 'c5ffc2d3:692' },
 }
 
+local _jsonpack = nil   -- patches.v1125_jsonpack, looked up once
 G._deps = {
    body_hash = function(fn) return require('patches.thought_icon_guard').body_hash(fn) end,
    load_json = function(path) return radiant.resources.load_json(path, true, false) end,
+   -- whether V-1125's json pack holds the node file (P.has_node)
+   packed = function(path)
+      local J = _jsonpack
+      if J == nil then
+         J = require('patches.v1125_jsonpack')
+         _jsonpack = J
+      end
+      return J.has_node(path) == true
+   end,
    get_json = function(component) return radiant.entities.get_json(component) end,
    listen = function(entity, event, obj, fn) return radiant.events.listen(entity, event, obj, fn) end,
 }
@@ -85,8 +95,15 @@ function G.wrap_encounter_create(orig)
       if not _mp() then
          local missing = json_path == nil
          if not missing then
-            local ok, info = pcall(G._deps.load_json, json_path)
-            missing = ok and info == nil
+            -- a node file V-1125's pack holds exists (Node:load_json is served from that entry): no read of its own,
+            -- which went through every path check of the engine's reader once more at each load (K1)
+            local okp, packed = pcall(G._deps.packed, json_path)
+            if okp and packed == true then
+               _c.encounter_packed = _c.encounter_packed + 1
+            else
+               local ok, info = pcall(G._deps.load_json, json_path)
+               missing = ok and info == nil
+            end
          end
          if missing then
             _c.encounter_no_info = _c.encounter_no_info + 1

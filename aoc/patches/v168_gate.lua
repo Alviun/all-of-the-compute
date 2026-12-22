@@ -180,7 +180,7 @@ V168Gate._attach = _attach
 local function _install()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v168_gate'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v168_gate'), require('lib.ace_version').why('v168_gate'))
 
    local SS = radiant.mods.require('stonehearth.services.server.swimming.swimming_service')
    assert(type(SS) == 'table', 'SwimmingService saknas')

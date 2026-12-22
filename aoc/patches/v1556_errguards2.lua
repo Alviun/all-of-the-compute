@@ -1,14 +1,9 @@
 --[[
-   Four more game and ACE errors from the voluntary diagnostics (error review 2026-12-11, batch 2), each ended by a
-   narrow guard outside a pinned body with its own kill switch (default on); server, MPGate first. Every other call
-   reaches the body unchanged; a pin that does not match leaves that body alone (SKIPPED with the reason).
+   Game and ACE errors from the voluntary diagnostics (error review 2026-12-11, batch 2), each ended by a narrow guard
+   outside a pinned body with its own kill switch (default on); server, MPGate first. Every other call reaches the
+   body unchanged; a pin that does not match leaves that body alone (SKIPPED with the reason). V-1556 (ACE's
+   healing_lib.heal_target) was here until ACE 0.9.6.23b fixed it itself (removed in 1.1.0, CR-984).
 
-   V-1556 v1556_fix  ACE's healing_lib.heal_target (ai/lib/healing_lib.lua:93-106) heals health whenever the patient's
-          health is above 0, and heals guts only when it is 0. radiant.entities.modify_health asserts that guts are
-          full before a heal (ace_entities.lua:134), so a patient with health left and guts below full stops the healer
-          at the assert (c5250741) after the item was used. The healer picks such a patient for its missing guts
-          (get_filter_guts_health_missing), so that case now takes the body's own guts branch (:101-104); every other
-          call goes to the body.
    V-1559 v1559_fix  lib/building/mutation_utils.lua:1098-1106 add_hole asks the building service for the data of every
           structure the hole cuts (_get_datum :212-218); a structure deleted while the hole tool was open has none and
           building_service.lua:144 asserts "no data for bid" (9c565174). The hole is cut in the structures that still
@@ -34,14 +29,13 @@ local G = {}
 local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1556'))
 
 local _installed = false
-local _c = { heal_guts = 0, hole_dropped = 0, hole_none = 0, scaffold_no_chunk = 0, node_no_info = 0,
+local _c = { hole_dropped = 0, hole_none = 0, scaffold_no_chunk = 0, node_no_info = 0,
              networth_kept = 0, networth_stale = 0, mp = 0, faults = 0,
-             delivered_1556 = 0, delivered_1559 = 0, delivered_1560 = 0, delivered_1563 = 0 }
+             delivered_1559 = 0, delivered_1560 = 0, delivered_1563 = 0 }
 G.counters = _c
 G._cell_active = false
 
 G.PIN = {
-   v1556 = { 'stonehearth_ace/ai/lib/healing_lib.lua', 93, 106, '10dd93b8:667' },
    v1559 = { 'stonehearth/lib/building/mutation_utils.lua', 1098, 1106, '6b773e2f:256' },
    v1560 = { 'stonehearth/components/building2/scaffolding/scaffolding_region.lua', 54, 69, '758a8bda:912' },
    v1563_can_start = { 'stonehearth_ace/services/server/game_master/controllers/node.lua', 335, 360, '4eeec641:990' },
@@ -84,36 +78,6 @@ local function _either(fn, a, b)
    if ok then return 'ace' end
    if b and _pinned(fn, b) then return 'stock' end
    error('not the pinned body: ' .. tostring(why), 0)
-end
-
------------------------------------------------------------------------------------------------------------- V-1556
-function G.wrap_heal_target(orig)
-   return function(healer, target, health, guts, ...)
-      if not _mp() then
-         local ok, down = pcall(function()
-            return radiant.entities.get_health(target) > 0 and (radiant.entities.get_resource_percentage(target, 'guts') or 1) < 1
-         end)
-         if ok and down then
-            _c.heal_guts = _c.heal_guts + 1
-            _delivered(1556, 'a patient with health left and guts below full had its guts healed instead of the assert at ace_entities.lua:134')
-            -- the body's guts branch (healing_lib.lua:101-104)
-            local guts_healed = guts or 1
-            if guts_healed ~= 0 then
-               radiant.entities.modify_resource(target, 'guts', guts_healed)
-            end
-            return
-         end
-      end
-      return orig(healer, target, health, guts, ...)
-   end
-end
-
-function G.install_heal(L)
-   assert(type(L) == 'table' and rawget(L, '_aoc_v1556') == nil, 'healing_lib missing or already patched')
-   local ok, why = _pinned(rawget(L, 'heal_target'), G.PIN.v1556)
-   assert(ok, 'heal_target is not the pinned body: ' .. tostring(why))
-   rawset(L, '_aoc_v1556', true)
-   L.heal_target = G.wrap_heal_target(rawget(L, 'heal_target'))
 end
 
 ------------------------------------------------------------------------------------------------------------ V-1559
@@ -264,7 +228,7 @@ function G.install_networth(W)
 end
 
 ---------------------------------------------------------------------------------------------------------- install
-local KEYS = { 'v1556_fix', 'v1559_fix', 'v1560_fix', 'v1563_fix' }
+local KEYS = { 'v1559_fix', 'v1560_fix', 'v1563_fix' }
 
 local function _one(key, what, fn)
    if radiant.util.get_config(key, true) == false then
@@ -298,13 +262,6 @@ function G.install(ctx)
    if radiant.util.get_config('patches_enabled', true) == false then
       for _, key in ipairs(KEYS) do log:always('PATCH %s SKIPPED (patches disabled -- baseline mode)', key) end
       return
-   end
-   if radiant.util.get_config('v1556_fix', true) ~= false and rawget(_G, 'stonehearth_ace') == nil then
-      log:always('PATCH v1556_fix SKIPPED (ACE not present)')   -- the game's own heals never call modify_health this way
-   else
-      _one('v1556_fix', 'a patient with health left and guts below full has its guts healed instead of an assert', function()
-         G.install_heal(_req('stonehearth_ace.ai.lib.healing_lib'))
-      end)
    end
    _one('v1559_fix', 'a hole is not cut in a structure whose data is gone instead of an assert', function()
       G.install_add_hole(_req('stonehearth.lib.building.mutation_utils'))

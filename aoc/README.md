@@ -1,6 +1,6 @@
 # All Of The Compute (AOC)
 
-**Current release build: 1.0.0**
+**Current release build: 1.1.0**
 
 Performance, stability and quality-of-life fixes for Stonehearth and ACE, made by Alviun. Built and tested with
 Stonehearth release-949 and ACE 0.9.6.23b. Keep backups of important saves.
@@ -98,9 +98,9 @@ The changes in each release are listed in the Steam Workshop change notes.
 ## License and credits
 
 AI disclosure: All Of the Compute (AOC) is made with generative AI under my direction. It contains AI-generated code
-(Lua, JavaScript, shaders), AI-generated text (setting names and descriptions, in-game notices, the change notes and
-the Chinese, Japanese and Russian translations) and AI-generated data files (JSON). The intro is drawn by AI-written
-code. AOC contains NO AI-generated models, sounds or music. Every change is reviewed and tested in the game before it
+(Lua, JavaScript, shaders), AI-generated text (setting names and descriptions, in-game notices and the change notes)
+and AI-generated data files (JSON). AOC's small translation of its own texts into Chinese, Japanese and Russian is also
+made with AI. The intro is drawn by AI-written code. AOC contains NO AI-generated models, sounds or music. Every change is reviewed and tested in the game before it
 is released.
 
 AOC's own work is released under the zlib License (`LICENSE.txt`): free to use, change and share, as long as a changed

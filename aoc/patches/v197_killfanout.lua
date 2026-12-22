@@ -7,7 +7,7 @@ local _old = nil
 local function _install()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v197_killfanout'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v197_killfanout'), require('lib.ace_version').why('v197_killfanout'))
 
    local CS = radiant.mods.require('stonehearth.services.server.combat.combat_service')
    assert(type(CS) == 'table', 'CombatService saknas')

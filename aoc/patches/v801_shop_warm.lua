@@ -30,8 +30,10 @@ local _installed = false
 local _armed = false
 local _timer = nil
 
+local _clock_us = nil   -- V-1391: bound at the first read, not looked up through radiant's require per step
 local function now_us()
-   return require('lib.clock_us').now_us()   -- V-1197: whole across the clock's wrap
+   _clock_us = _clock_us or require('lib.clock_us')
+   return _clock_us.now_us()   -- V-1197: whole across the clock's wrap
 end
 
 -- The uris ACE's stock_shop converts for every shop entry, in a stable order.

@@ -1,0 +1,4 @@
+ZWriteEnable = true;
+ZEnable = true;
+ZFunc = Always;
+CullMode = None;

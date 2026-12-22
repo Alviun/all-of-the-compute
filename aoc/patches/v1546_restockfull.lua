@@ -32,6 +32,15 @@
    storage_filter_changed events (ACE restock_director.lua:94-101); a listener on each, kept in the director's own
    _storage_listeners (ACE's destroy releases them, :115-118), drops the flag of a running pass. A group whose room
    could not be read keeps the walk. Receipt: one bounded `V1177 DELIVERED #1`.
+
+   G-1536 (addendum under v1546_fix; diagnosis bit mods.aoc.v1546_list=false). When only some groups are full, every
+   item still visited every full group (Rhekholm 2026-12-18: 8.2 million visits in 16 minutes, mostly in bursts). The
+   first whole walk of a quality in a pass records the groups whose room is not false, in its pairs order; later items
+   of that quality walk only that list. Room is read once per pass and group, and the group table does not change
+   inside a pass (ACE's pass does not yield), so the walk sees the same groups in the same order and ties go to the same
+   storage. Any group change heard by V-1177's listeners ends the list walk for the rest of the pass; a walk that an
+   error or a change cut short records nothing. Without the listeners (v1177_full=false, no inventory) and in MP the
+   walk is as before. Receipt: one bounded `V1546 DELIVERED list #1`.
 ]]
 
 local MPGate = require 'lib.mp_gate'
@@ -41,8 +50,10 @@ local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1546'))
 local _installed = false
 local _active = false
 local _c = { passes = 0, skipped = 0, checked = 0, unknown = 0, delegated_mp = 0, delivered = 0,
-             full_items = 0, full_drops = 0, full_delivered = 0 }
+             full_items = 0, full_drops = 0, full_delivered = 0, list_items = 0, list_skipped = 0, list_drops = 0,
+             list_delivered = 0 }
 V1546.full = true      -- V-1177; v1177_full=false (diagnosis) walks the groups for every item
+V1546.list = true      -- G-1536; v1546_list=false (diagnosis) walks every group for every item
 V1546.score_first = true   -- CR-900; v1546_score_first=false (diagnosis) asks reachability before every score
 V1546.counters = _c
 V1546._cell_active = false
@@ -110,6 +121,11 @@ local function _attach(self)
          pass.full_hq, pass.full_lq = nil, nil
          _c.full_drops = _c.full_drops + 1
       end
+      -- G-1536: any change of the groups ends the list walk for the rest of the pass
+      if pass ~= nil then
+         if pass.list_hq or pass.list_lq then _c.list_drops = _c.list_drops + 1 end
+         pass.list_hq, pass.list_lq, pass.no_list = nil, nil, true
+      end
    end
    for _, ev in ipairs(GROUP_EVENTS) do
       table.insert(list, radiant.events.listen(inv, ev, drop))
@@ -171,9 +187,30 @@ function V1546._wrap(RD, V206)
                return
             end
             local all_full = V1546.full and rawget(self, '_aoc_v1177') == true
+            -- G-1536: the first walk of a quality records, in pairs order, the groups whose room is not false; later
+            -- items of that quality walk only those (the room of a group is fixed for the pass, the table unchanged)
+            local list_key = high_quality and 'list_hq' or 'list_lq'
+            local list = pass[list_key]
+            local building
+            local iter, st, i0
+            if list ~= nil then
+               _c.list_items = _c.list_items + 1
+               _c.list_skipped = _c.list_skipped + list.n_full
+               if _c.list_delivered == 0 and not V1546._cell_active and list.n_full > 0 then
+                  _c.list_delivered = 1
+                  pcall(function() log:always('V1546 DELIVERED list #1 a restock pass walked only the storage groups with room for a later item') end)
+               end
+               iter, st, i0 = ipairs(list)
+            else
+               if V1546.list and rawget(self, '_aoc_v1177') == true and not pass.no_list then building = { n_full = 0 } end
+               iter, st, i0 = pairs(self._storages_by_filter)
+            end
             local best_storage, best_storage_score, filter_fn
-            for _, storage_entry in pairs(self._storages_by_filter) do
+            for _, storage_entry in iter, st, i0 do
                local room = _room(pass, storage_entry, high_quality)
+               if building then
+                  if room == false then building.n_full = building.n_full + 1 else building[#building + 1] = storage_entry end
+               end
                if room == false then
                   _c.skipped = _c.skipped + 1
                   _receipt()
@@ -223,6 +260,8 @@ function V1546._wrap(RD, V206)
                end
             end
             if all_full and pass[full_key] == nil then pass[full_key] = true end
+            -- committed only after a whole walk; a group change inside it (listener) leaves the list unbuilt
+            if building and not pass.no_list then pass[list_key] = building end
             if best_storage then
                return best_storage, filter_fn
             else
@@ -284,6 +323,9 @@ function V1546.install(ctx)
       V1546.score_first = radiant.util.get_config('v1546_score_first', true) ~= false
       log:always('PATCH v1546_score_first %s', V1546.score_first and 'INSTALLED (with a reachable winner a storage is scored first and asked for reachability only when strictly better)'
          or 'SKIPPED (diagnosis bit mods.aoc.v1546_score_first=false: reachability before every score)')
+      V1546.list = V1546.full and radiant.util.get_config('v1546_list', true) ~= false
+      log:always('PATCH v1546_list %s', V1546.list and 'INSTALLED (later items of a pass walk only the storage groups that may have room, in the first walk\'s order)'
+         or 'SKIPPED (diagnosis bit mods.aoc.v1546_list=false or v1177_full=false: every item walks every group)')
    end
    log:always('PATCH v1546_fix %s', ok and ('INSTALLED (a restock pass skips the filter calls of storage groups with no room; ' .. tostring(V1546.mode) .. '; MP runs ACE\'s body)') or ('SKIPPED err=' .. tostring(err)))
    if ok then pcall(function() require('lib.perf_counters').register('v1546', _c) end) end
@@ -294,7 +336,8 @@ V1546._set_active = function(on) _active = on == true end
 function V1546.state()
    return { on = _active and 1 or 0, mode = tostring(V1546.mode), passes = _c.passes, skipped = _c.skipped, checked = _c.checked, unknown = _c.unknown,
             delegated_mp = _c.delegated_mp, delivered = _c.delivered, full = V1546.full and 1 or 0, full_items = _c.full_items,
-            full_drops = _c.full_drops, full_delivered = _c.full_delivered }
+            full_drops = _c.full_drops, full_delivered = _c.full_delivered, list = V1546.list and 1 or 0, list_items = _c.list_items,
+            list_skipped = _c.list_skipped, list_drops = _c.list_drops, list_delivered = _c.list_delivered }
 end
 
 return V1546

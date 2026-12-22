@@ -14062,12 +14062,15 @@ function CELL.gcstep_run(arg)
    local ok, err = pcall(function()
       local V = require 'patches.v1249_gcstep'
       if CELL._v1249 == nil then
-         CELL._v1249 = { was_cell = V._cell_active, mode = V.mode() }
+         CELL._v1249 = { was_cell = V._cell_active, mode = V.mode(), stepmul = V.STEPMUL }
          V._cell_active = true
          V.start_watch()
       end
       if arg == 'small' or arg == 'stock' or arg == 'auto' then
          out.set = V.set_mode(arg) and 1 or 0
+      elseif type(arg) == 'string' and arg:match('^m%d+$') then
+         -- the small multiplier (v1249mul.ps1, G-1501): in place while the small step is in effect, else at the next set
+         out.set = V.set_stepmul(tonumber(arg:sub(2))) and 1 or 0
       elseif arg == 'top' or arg == 'low' then
          -- the trip's reference (v1249trip.ps1): the watch decides again from a cleared minute under that rule
          V.set_trip_ref(arg)
@@ -14075,6 +14078,7 @@ function CELL.gcstep_run(arg)
       elseif arg == 'reset' then
          V.window_reset()
       elseif arg == 'end' then
+         V.set_stepmul(CELL._v1249.stepmul)
          V.set_mode(CELL._v1249.mode)
          V._cell_active = CELL._v1249.was_cell
          CELL._v1249 = nil
@@ -14089,6 +14093,11 @@ function CELL.gcstep_run(arg)
       out.moving, out.moving_applied, out.anchor = st.moving, st.moving_applied, st.anchor
       out.w_polls, out.w_min, out.w_max, out.w_mean, out.w_first, out.w_last = w.polls, w.heap_min, w.heap_max, w.heap_mean, w.heap_first, w.heap_last
       out.w_small, out.w_trips, out.trip_ref, out.band_top = w.polls_small, w.trips, st.trip_ref, st.band_top
+      -- the game clock and speed, for the pace per window (v1249mul.ps1)
+      out.game_ms = radiant.gamestate.now()
+      -- the server's own clock in the same reply (G-1505), without the host clock's 32-bit wrap (V-1197, G-1510)
+      pcall(function() out.real_us = require('lib.clock_us').now_us() end)
+      pcall(function() out.speed = stonehearth.game_speed._sv.curr_speed end)
       out.ok_n = 1
    end)
    if not ok then out.err = tostring(err):sub(1, 300); out.ok_n = 0 end
@@ -16411,14 +16420,7 @@ end
 -- its carrier through the game's own functions inside pcall and puts back what it changed; replies carry numbers and
 -- strings only. The modules' receipts stay unspent for the cell's carriers (_cell_active for the call).
 --   'state'        the switches and counters of both modules
---   'fish_place'   V-1282: a dry spot near player_1's landing location (terrain, nothing on it, and ACE's own lookup
---                  finds no water in front of a trap facing 0); ACE's fish trap anchor is created for player_1 and
---                  placed there facing 0, as the trapper's placement does. Pass-through observers (until 'fish_done')
---                  record whether the setup ran, whether the trap was still valid after its water recheck, which of
---                  the steps after it ran (the transform listen, on a destroyed trap or not, reset_trap, _drop_trap)
---                  and whether the setup returned
---   'fish_done'    the observers are removed (each only while it still holds its slot) and the trap destroyed if it
---                  is still there
+--   (V-1282's fish trap ops were here until ACE 0.9.6.23b fixed the fish trap setup itself; removed in 1.1.0)
 --   'join_combat'  V-1302: the live JoinCombat._update_think_output (the module's replica in the fix leg, the game's
 --                  body in the control leg) for a modelled aggressive figure of a modelled party; nothing is made in
 --                  the world (the game's own entity helpers, combat service and Point3 do the work): everyone in the
@@ -16457,114 +16459,12 @@ function CELL.batch3_stab(arg)
       assert(M and V160, 'modules missing')
       local s0 = M.state()
       local a0 = V160.v1301_counters or {}
-      o.on_v1282, o.on_v1302 = s0.on_v1282_fix or 0, s0.on_v1302_fix or 0
+      o.on_v1302 = s0.on_v1302_fix or 0
       o.v1301_abstained = _b3s_count(a0, 'abstained')
       local Point3 = _radiant.csg.Point3
       local pid = arg.player_id or 'player_1'
       if op == 'state' then
          for k, v in pairs(s0) do o[k] = v end
-         return o
-      elseif op == 'fish_place' then
-         assert(_b3s.fish == nil, 'a fish trap carrier is still out')
-         local FT = radiant.mods.require('stonehearth_ace.components.fish_trap.fish_trap_component')
-         local water_lib = require 'stonehearth_ace.lib.water.water_lib'
-         assert(type(FT) == 'table' and type(water_lib) == 'table', 'ACE fish trap class missing')
-         local town = stonehearth.town:get_town(pid)
-         local c = town and town:get_landing_location()
-         assert(c, 'no landing location for ' .. pid)
-         local spot
-         for r = 6, 36, 3 do
-            for _, d in ipairs({ { r, 0 }, { -r, 0 }, { 0, r }, { 0, -r }, { r, r }, { -r, r }, { r, -r }, { -r, -r } }) do
-               local okp, p = pcall(function() return radiant.terrain.get_point_on_terrain(Point3(c.x + d[1], 0, c.z + d[2])) end)
-               if okp and p and next(radiant.terrain.get_entities_at_point(p) or {}) == nil
-                     and next(radiant.terrain.get_entities_at_point(p + Point3(0, 0, -1)) or {}) == nil
-                     and water_lib.get_water_below_cliff(p, 0) == nil then
-                  spot = p
-                  break
-               end
-            end
-            if spot then break end
-         end
-         assert(spot, 'no dry spot found around the landing location')
-         o.spot = string.format('%d,%d,%d', spot.x, spot.y, spot.z)
-         -- pass-through observers: the setup and its recheck, then the steps stock takes after the recheck (the
-         -- transform listen at fish_trap_component.lua:64, reset_trap and _drop_trap), so a raise is placed
-         local rec = { setups = 0, returned = 0, rechecks = 0, invalid_after_recheck = 0, listen_transform = 0,
-                       listen_transform_invalid = 0, reset_reached = 0, drop_reached = 0 }
-         local obs = {}
-         local function observe(t, k, make)
-            local orig = rawget(t, k)
-            assert(type(orig) == 'function', tostring(k) .. ' missing')
-            local w = make(orig)
-            obs[#obs + 1] = { t = t, k = k, orig = orig, w = w }
-            rawset(t, k, w)
-         end
-         observe(FT, '_perform_server_setup', function(orig) return function(self, ...)
-            rec.setups = rec.setups + 1
-            local r = orig(self, ...)
-            rec.returned = rec.returned + 1
-            return r
-         end end)
-         observe(FT, 'recheck_water_entity', function(orig) return function(self, is_startup, ...)
-            rec.rechecks = rec.rechecks + 1
-            local r1, r2 = orig(self, is_startup, ...)
-            if is_startup and not self._entity:is_valid() then rec.invalid_after_recheck = rec.invalid_after_recheck + 1 end
-            return r1, r2
-         end end)
-         observe(FT, 'reset_trap', function(orig) return function(self, ...)
-            rec.reset_reached = rec.reset_reached + 1
-            local r = orig(self, ...)
-            return r
-         end end)
-         observe(FT, '_drop_trap', function(orig) return function(self, ...)
-            rec.drop_reached = rec.drop_reached + 1
-            local r = orig(self, ...)
-            return r
-         end end)
-         observe(radiant.events, 'listen', function(orig) return function(obj, event, ...)
-            if event == 'stonehearth_ace:on_transformed' then
-               rec.listen_transform = rec.listen_transform + 1
-               local okv, v = pcall(function() return obj:is_valid() end)
-               if not (okv and v) then rec.listen_transform_invalid = rec.listen_transform_invalid + 1 end
-            end
-            local h = orig(obj, event, ...)
-            return h
-         end end)
-         _b3s.fish = { rec = rec, obs = obs, stopped0 = s0.setups_stopped or 0 }
-         -- receipts stay off until 'fish_done': the anchor's parent trace may run its setup after this call
-         M._cell_active = true
-         local okc, errc = pcall(function()
-            local trap = radiant.entities.create_entity('stonehearth_ace:trapper:fish_trap_anchor', { owner = pid })
-            _b3s.fish.trap = trap
-            o.trap = trap:get_id()
-            local okpl, errpl = pcall(function() radiant.terrain.place_entity_at_exact_location(trap, spot, { force_iconic = false, facing = 0 }) end)
-            o.place_err = okpl and '' or _b3s_err(errpl)
-            o.valid_after_place = trap:is_valid() and 1 or 0
-         end)
-         if not okc then o.err = _b3s_err(errc) end
-         for k, v in pairs(rec) do o[k] = v end
-         o.stopped = (M.state().setups_stopped or 0) - _b3s.fish.stopped0
-         return o
-      elseif op == 'fish_done' then
-         local f = _b3s.fish
-         assert(f, 'no fish trap carrier')
-         _b3s.fish = nil
-         for k, v in pairs(f.rec) do o[k] = v end
-         o.stopped = (s0.setups_stopped or 0) - f.stopped0
-         -- each observer leaves only while it still holds its slot
-         local restored = 0
-         for i = #f.obs, 1, -1 do
-            local ob = f.obs[i]
-            if rawget(ob.t, ob.k) == ob.w then
-               rawset(ob.t, ob.k, ob.orig)
-               restored = restored + 1
-            end
-         end
-         o.restored, o.observers = restored, #f.obs
-         o.trap_valid = (f.trap and f.trap:is_valid()) and 1 or 0
-         if o.trap_valid == 1 then pcall(radiant.entities.destroy_entity, f.trap) end
-         M._cell_active = false
-         o.trap_gone = (f.trap == nil or not f.trap:is_valid()) and 1 or 0
          return o
       elseif op == 'join_combat' then
          local JC = radiant.mods.require('stonehearth.ai.actions.combat.join_combat_action')
@@ -17273,7 +17173,8 @@ function CELL.batch3_world(arg)
    return ok and out or { ok_n = 0, err = tostring(out) }
 end
 
--- Batch 3 trade (tools/cells/batch3_trade.ps1; patches/v1348_trade.lua). V-1348 and V-1349 carriers built through the
+-- Batch 3 trade (patches/v1348_trade.lua; its cell is gone with V-1348, which ACE 0.9.6.23b fixed itself). The wall,
+-- its plan and its demolition stay as the fixture of tools/cells/perfseen3.ps1 (V-1449). Built through the
 -- game's own functions; the module is marked cell-active while a carrier runs and every op puts back what it made.
 -- Replies carry numbers and strings only. All helpers are inside the function (this file's main chunk is near Lua's
 -- 200-local limit).
@@ -18718,104 +18619,6 @@ function CELL.rescuecancel(arg)
       out.ok_n = 1
    end)
    if not okd then out.err = tostring(errd) end
-   return out
-end
-
--- V-1351 (tools/cells/joblist.ps1): a real rescue of a downed worker whose job gear list is missing. { op = 'setup' }
--- places a new worker, clears its job's own gear list (_sv._job_equipment = nil: the controlled missing list; with
--- missing = 0 the list is kept, the normal rescue) and sets its health to 0. The town's workers then carry it the
--- stock way (the auto rescue setting, or the player's toggle_rescue event in the first game loop after it left
--- NORMAL); the rescued handler runs ACE's _drop_equipment, which gives the job's gear again (ace_job_component.lua:400).
--- { op = 'state' } reads the patient; { op = 'cleanup' } destroys it.
-function CELL.joblist(arg)
-   arg = type(arg) == 'table' and arg or {}
-   local V = require('patches.v1351_joblist')
-   local J = S1201.jl
-   if arg.op == 'setup' then
-      local out = { ok_n = 0, err = '' }
-      local ok, err = pcall(function()
-         assert(J == nil, 'a patient is live: cleanup first')
-         local pop = stonehearth.population:get_population('player_1')
-         local town = stonehearth.town:get_town('player_1')
-         assert(pop and town, 'player_1 missing')
-         local here
-         for _, c in town:get_citizens():each() do
-            local p = c and c:is_valid() and radiant.entities.get_world_grid_location(c)
-            if p then here = p; break end
-         end
-         assert(here, 'no placed citizen')
-         local patient = pop:create_new_citizen_traitless()
-         J = { patient = patient, picked = 0, toggled = 0, loops = 0 }
-         S1201.jl = J
-         local jc = patient:get_component('stonehearth:job')
-         jc:promote_to('stonehearth:jobs:worker', { skip_visual_effects = true })
-         radiant.terrain.place_entity(patient, here + Point3(3, 0, 3))
-         out.list_before = type(jc._sv._job_equipment) == 'table' and #jc._sv._job_equipment or -1
-         if tonumber(arg.missing) ~= 0 then
-            jc._sv._job_equipment = nil
-            jc.__saved_variables:mark_changed()
-         end
-         out.list_set = type(jc._sv._job_equipment) == 'table' and #jc._sv._job_equipment or -1
-         local JC = radiant.mods.require('stonehearth.components.job.job_component')
-         out.ident = (jc._equip_equipment == JC._equip_equipment) and 1 or 0
-         out.wrapped = rawget(JC, '_aoc_v1351') and 1 or 0
-         V._cell_active = true
-         J.c0 = V.counters.made
-         J.pickup = radiant.events.listen(patient, 'stonehearth:incapacitation:was_picked_up', function() J.picked = 1 end)
-         local ic = patient:get_component('stonehearth:incapacitation')
-         local tt = patient:add_component('stonehearth:task_tracker')
-         J.loop = radiant.on_game_loop('aoc cell joblist', function()
-            J.loops = J.loops + 1
-            local sm = ic and ic._sv and ic._sv.sm
-            local st = sm and tostring(sm:get_current_state()) or 'none'
-            if st == 'normal' and J.loops < 600 then return end
-            local h = J.loop
-            J.loop = nil
-            if h then pcall(function() h:destroy() end) end
-            if st == 'awaiting_rescue' and not tt:is_activity_requested('stonehearth:action:rescue_member') then
-               radiant.events.trigger(patient, 'stonehearth:entity:toggle_rescue', { player_id = 'player_1' })
-               J.toggled = 1
-            end
-         end)
-         patient:get_component('stonehearth:expendable_resources'):set_value('health', 0)
-         out.ok_n = 1
-      end)
-      if not ok then out.err = tostring(err) end
-      return out
-   end
-   if arg.op == 'cleanup' then
-      local out = { ok_n = 1, err = '', destroyed = 0 }
-      if J then
-         if J.loop then pcall(function() J.loop:destroy() end) end
-         if J.pickup then pcall(function() J.pickup:destroy() end) end
-         pcall(function() if J.patient:is_valid() then radiant.entities.destroy_entity(J.patient); out.destroyed = 1 end end)
-      end
-      S1201.jl = nil
-      V._cell_active = false
-      return out
-   end
-   local out = { ok_n = 0, err = '' }
-   local ok, err = pcall(function()
-      assert(J and J.patient and J.patient:is_valid(), 'no patient')
-      local p = J.patient
-      local ic = p:get_component('stonehearth:incapacitation')
-      local sm = ic and ic._sv and ic._sv.sm
-      out.state = sm and tostring(sm:get_current_state()) or 'none'
-      out.picked, out.toggled, out.loops = J.picked, J.toggled, J.loops
-      out.recuperating_buff = radiant.entities.has_buff(p, 'stonehearth:buffs:recuperating') and 1 or 0
-      out.incapacitated_buff = radiant.entities.has_buff(p, 'stonehearth:buffs:incapacitated') and 1 or 0
-      out.medic = ic and ic._requested_medic and 1 or 0
-      local jc = p:get_component('stonehearth:job')
-      local list = jc and jc._sv._job_equipment
-      out.list_n = type(list) == 'table' and #list or -1
-      local ec = p:get_component('stonehearth:equipment')
-      local mh = ec and ec:get_item_in_slot('mainhand')
-      out.mainhand = mh and mh:get_uri() or ''
-      out.made = V.counters.made - (J.c0 or 0)
-      out.receipts = V.counters.delivered
-      out.ok_n = 1
-   end)
-   if not ok then out.err = tostring(err) end
    return out
 end
 

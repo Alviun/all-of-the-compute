@@ -20,7 +20,7 @@
    starts (a placement that fails starts no pause); a choice inside the pause is skipped and does not restart it. When the group that came holds a Broodmother, its sighted notice says so and
    how to deal with her (no warning for a group without one).
    off: every Undergrowth raid the game chooses becomes skip_raid; raids already running are left alone.
-   raid_pause_longer: the raid generator's base interval 24h+24h (ACE 0.9.6.22) goes back to 28h+40h (as in 0.9.6.21b); the
+   raid_pause_longer: the raid generator's base interval 24h+24h (ACE 0.9.6.22) or 24h+36h (0.9.6.23b) goes back to 28h+40h (as in 0.9.6.21b); the
    game mode's tuning still applies on top. Only the ambient raid generator; story, boss and mining timers are not
    touched. It applies to the next timer the generator books (a running one is left alone), on and off alike.
 
@@ -37,6 +37,7 @@ V.RAID = '^undergrowth_raid_(%d+)$'
 V.PAUSE = '96h'          -- the raid's own 24 h wait plus three full game days
 V.SKIP_SHARE = 0.5
 V.FAST = '24h+24h'
+V.FAST_23B = '24h+36h'
 V.SLOW = '28h+40h'
 V.GENERATOR = 'generate_random_raiding_party'
 V.BROODMOTHER = 'stonehearth_ace:monsters:undergrowth:broodmother'
@@ -142,7 +143,7 @@ end
 
 -- the ambient raid generator's base interval; every other generator keeps its own
 function V.delay_info(gen, info)
-   if type(info) ~= 'table' or info.delay ~= V.FAST or not V._deps.slower() then return info end
+   if type(info) ~= 'table' or (info.delay ~= V.FAST and info.delay ~= V.FAST_23B) or not V._deps.slower() then return info end
    local ctx = type(gen) == 'table' and type(rawget(gen, '_sv')) == 'table' and gen._sv.ctx
    if not ctx or ctx.encounter_name ~= V.GENERATOR then return info end
    local copy = {}

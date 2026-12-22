@@ -8,7 +8,7 @@ V125.counters = { v827_rebuilds = 0 }
 local function _assert_ace()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v125_mining'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v125_mining'), require('lib.ace_version').why('v125_mining'))
 end
 
 local function _focus_key(self)

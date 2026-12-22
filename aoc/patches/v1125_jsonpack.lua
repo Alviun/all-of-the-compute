@@ -432,6 +432,13 @@ local function release()
    _c.released = (_c.released or 0) + 1
 end
 P._release = release
+
+-- V-1569's encounter guard (K1): true when the pack, open for this epoch, holds the node file. Only a file a stock read
+-- returned as a table is ever stored, and Node:load_json is served from that same entry, so the guard needs no read of
+-- its own; anything else (not on, closed, multiplayer, not held) answers false and the guard reads as before.
+function P.has_node(uri)
+   return _state == 'on' and _open and type(uri) == 'string' and not _latched() and lookup(uri) ~= nil
+end
 -- tests: what the record still holds (a reader, decoded lists, index epochs, unwritten files)
 function P.held()
    local nl, ni = 0, 0

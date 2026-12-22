@@ -144,7 +144,7 @@ end
 local function _install()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v819_dirtreuse'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v819_dirtreuse'), require('lib.ace_version').why('v819_dirtreuse'))
    local FF = radiant.mods.require('stonehearth.renderers.farmer_field.farmer_field_renderer')
    assert(type(FF) == 'table', 'FarmerFieldRenderer missing')
    assert(rawget(FF, '_sperf_v819') == nil, 'already patched')

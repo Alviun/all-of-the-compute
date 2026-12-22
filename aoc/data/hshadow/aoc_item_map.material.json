@@ -3,6 +3,10 @@
 		"AOC_ITEM_PARAMS" : {
 			"state" : "states/voxel/replace_nodepth.state",
 			"shader" : "shaders/voxel/aoc_item_params.shader"
+		},
+		"AOC_ITEM_BOT_FLOOR" : {
+			"state" : "states/voxel/aoc_item_floor.state",
+			"shader" : "shaders/voxel/aoc_item_floor.shader"
 		}
 	}
 }

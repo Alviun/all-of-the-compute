@@ -80,6 +80,31 @@ function FS.early(text)
    return ok and took == true
 end
 
+-- Folder -> display name (the manifest's info.name, '' when it has none) of every loaded mod, read once per VM: the
+-- settings page names the mod whose file a skip reason points at. The mod list does not change in a session.
+local MAX_MODS = 400
+local MAX_MOD_NAME = 60
+local _mod_names = nil
+function FS.mod_names()
+   if _mod_names then return _mod_names end
+   local out, n = {}, 0
+   local ok, list = pcall(function() return radiant.resources.get_mod_list() end)
+   if ok and type(list) == 'table' then
+      for k, v in pairs(list) do
+         local folder = (type(v) == 'string' and v) or (type(k) == 'string' and k) or nil
+         if folder and #folder <= 64 and out[folder] == nil and n < MAX_MODS then
+            local okm, man = pcall(function() return radiant.resources.load_manifest(folder) end)
+            local info = okm and type(man) == 'table' and type(man.info) == 'table' and man.info or nil
+            local name = info and type(info.name) == 'string' and info.name or ''
+            out[folder] = string.sub(name, 1, MAX_MOD_NAME)
+            n = n + 1
+         end
+      end
+   end
+   _mod_names = out
+   return out
+end
+
 -- the reply for the settings page: strings only (V-446: no Lua booleans in call replies)
 function FS.snapshot(side)
    local rows = {}
@@ -89,8 +114,11 @@ function FS.snapshot(side)
    local keys = {}
    for i, k in ipairs(_receipt_list) do keys[i] = k end
    table.sort(keys)
-   return { side = tostring(side or '?'), on = (_installed and not FS.disabled) and '1' or '0', rows = rows,
-            delivered = table.concat(keys, ',') }
+   local on = _installed and not FS.disabled
+   local okm, mods = true, {}
+   if on then okm, mods = pcall(FS.mod_names) end
+   return { side = tostring(side or '?'), on = on and '1' or '0', rows = rows,
+            delivered = table.concat(keys, ','), mods = okm and mods or {} }
 end
 
 function FS.install(side)

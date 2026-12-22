@@ -1,6 +1,6 @@
 --[[
    V-1303 the opt-in option perf_far_lamps (Alviun 2026-11-23, graphics choice "off by default"; kill switch for the
-   module v1303_fix, the option itself default off; single player only, a latched multiplayer session keeps stock).
+   module v1303_fix, the option itself default off; single player only, a multiplayer session keeps stock).
    A lit lamp runs its light_effect with radiant.effects.run_effect (lamp_component.lua:110, ACE
    ace_lamp_component.lua:234-252): the effect's flame particles and light are drawn by every client in every frame.
    The engine already skips particle emitters outside the camera's view (FUN_181234260), so only lamps in view cost a
@@ -42,6 +42,7 @@ V.counters = _c
 
 V._deps = {
    option = function() return radiant.util.get_global_config('mods.aoc.perf_far_lamps', false) == true end,
+   is_mp = function() return MPGate.is_mp_now() end,
    all = function() return _radiant.sim.get_all_entities() end,
    interval = function(name, ms, fn) return radiant.set_realtime_interval(name, ms, fn) end,
    realtime = function() return radiant.get_realtime() end,
@@ -205,9 +206,11 @@ function V.set(on)
    end
 end
 
+-- MP first: with mods.aoc.mp_all_fixes (default on) MP never latches, so the open session is asked as well; the camera
+-- is whichever client reported last (G-1570)
 function V.poll()
    _c.polls = _c.polls + 1
-   if MPGate.latched() then
+   if MPGate.latched() or V._deps.is_mp() then
       if _on then _c.mp = _c.mp + 1 end
       V.set(false)
       return

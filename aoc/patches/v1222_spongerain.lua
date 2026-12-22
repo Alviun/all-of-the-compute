@@ -66,11 +66,11 @@ function V._wrap(orig)
    end
 end
 
--- ACE's pinned body through V-1577's guard (patches/v1577_errguards5.lua inner_evaporate); the body itself when that
--- module cannot answer
+-- ACE's pinned body as it is: V-1577's guard for a missing weather sat here until ACE 0.9.6.23b fixed the error
+-- itself (the guard was removed in 1.1.0); kept as a step so the wrapper's shape stays the same
 function V._inner(orig)
-   local ok, fn = pcall(function() return require('patches.v1577_errguards5').inner_evaporate(orig) end)
-   return (ok and type(fn) == 'function') and fn or orig
+   -- (no guard)
+   return orig
 end
 
 function V._install(C, S)
@@ -87,7 +87,7 @@ function V._install(C, S)
    end
    assert(shape, 'evaporate is not a pinned ACE body: ' .. tostring(why))
    C._aoc_v1222 = true
-   C.evaporate = V._wrap(V._inner(orig))   -- V-1577's guard for a missing weather sits inside this wrapper (the slot stays this fix's)
+   C.evaporate = V._wrap(V._inner(orig))   -- the slot stays this fix's
    V.shape = shape
    return shape
 end

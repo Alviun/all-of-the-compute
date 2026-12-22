@@ -13,6 +13,9 @@
    the level has reached, as ACE's numeric rule does for its other statistics. A hearthling of an older save gets its
    level titles at its next level-up; nothing is recomputed at a load (Claude's choice of Alviun's open question, CR-758).
    MP runs ACE's.
+   Under Nordlingmod (its level_up wrapper keeps ACE's body in nordlingmod_old_level_up and calls it as self:...) the
+   fix sits in that backup field (lib/reseat.lua), so the wrapper runs first, as when AOC patches first (2026-12-20,
+   rule 9; V-1375 was off for 15 players, all with Nordlingmod).
 ]]
 
 local MPGate = require 'lib.mp_gate'
@@ -40,17 +43,25 @@ function V.announce(job)
    return true
 end
 
+local function _ace_body(f)
+   local d = debug.getinfo(f, 'S')
+   return (tostring(d.source):gsub('\\', '/'):find('monkey_patches/ace_job_component', 1, true)) ~= nil and d.linedefined == 162 and d.lastlinedefined == 249
+end
+
 function V._wrap(C)
    if type(C) ~= 'table' or type(C.level_up) ~= 'function' then error('JobComponent.level_up missing', 0) end
    if rawget(C, '_aoc_v1375') ~= nil then error('already patched', 0) end
-   local d = debug.getinfo(C.level_up, 'S')
-   if not (tostring(d.source):gsub('\\', '/'):find('monkey_patches/ace_job_component', 1, true) and d.linedefined == 162 and d.lastlinedefined == 249) then
+   -- ACE's body in the slot, or under a listed wrapper (Nordlingmod) in that wrapper's backup field (lib/reseat.lua)
+   local RS = require 'lib.reseat'
+   local field, old, via = RS.resolve(C, 'level_up', _ace_body)
+   if not field then
+      local d = debug.getinfo(C.level_up, 'S')
       error('JobComponent.level_up is not ACE\'s expected body: ' .. tostring(d.short_src) .. ':' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined), 0)
    end
-   local old = C.level_up
    C._aoc_v1375 = true
    V._old = old
-   C.level_up = function(self, ...)
+   V.where = RS.where(field, via)
+   local w = function(self, ...)
       local res = { old(self, ...) }
       if MPGate.latched() then
          _c.delegated_mp = _c.delegated_mp + 1
@@ -64,6 +75,8 @@ function V._wrap(C)
       end
       return unpack(res, 1, table.maxn(res))
    end
+   C[field] = w
+   RS.note('v1375_fix', C, field, w)
 end
 
 function V.install(ctx)
@@ -75,7 +88,7 @@ function V.install(ctx)
    end
    local ok, err = pcall(function() V._wrap(radiant.mods.require('stonehearth.components.job.job_component')) end)
    if ok then pcall(function() require('lib.perf_counters').register('v1375', _c) end) end
-   log:always('PATCH v1375_fix %s', ok and 'INSTALLED (a level-up sends the level statistic\'s change to ACE\'s titles; MP runs ACE\'s)'
+   log:always('PATCH v1375_fix %s', ok and ('INSTALLED (a level-up sends the level statistic\'s change to ACE\'s titles; MP runs ACE\'s' .. (V.where or '') .. ')')
       or ('SKIPPED (' .. tostring(err) .. ')'))
 end
 

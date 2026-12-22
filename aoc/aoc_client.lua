@@ -316,6 +316,8 @@ radiant.events.listen_once(radiant, 'stonehearth_ace:client:required_loaded', fu
    require('patches.v1113_honeylight').install('client')   -- V-1113 ACE's honey dims and takes the tint of the sky light instead of staying at full brightness; default on since Alviun judged the before/after pictures 2026-11-19 (kill switch v1113_fix). After V-1001: outermost on SkyRenderer._update.
    require('patches.v1511_skyfade').install('client')   -- V-1511 AOC's sun shadow fades out and in while the sun and the moon swap instead of turning round in one frame; default on, no settings row (kill switch v1511_fix=false). After V-1113: outermost on SkyRenderer._update.
    require('patches.v1112_camera').install('client')   -- V-1112 client half: reports the camera to the server for the water plants in view; default on (v1112_fix); no class slot.
+   require('patches.v1610_farrest').install('client')   -- V-1610 client half: the player's selection goes to the server so a selected poyo stays awake; only with the option on (v1610_fix, default off).
+   require('patches.v1619_gcstep').install('client')   -- V-1619 the client GC works in smaller steps (step multiplier 40, memory guard); default on (v1619_fix); after gc_tuning, which owns the settings when on
    -- V-445 order law: the cell captures each renderer's RAW
    -- _update_time before the fix wraps it (red stock control), and
    -- runs its arms after the fix is in place.
@@ -353,7 +355,7 @@ radiant.events.listen_once(radiant, 'stonehearth_ace:client:required_loaded', fu
    V282Widget.install('client')   -- V-282 hoisted mouse reads; default on (kill switch v282_fix=false), respects the patches_enabled master.
    require('patches.v793_footprint').install('client')   -- V-793 fixture footprints without a render entity are not created at the world root (client-local); kill switch v793_fix=false, census v793_census.
    V343Roof.install('client')   -- V-343 abandoned roof visibility handle; default off.
-   XrayFallback.install('client')   -- V-410 in x-ray a building without walls keeps its roof (xray_fallback, default on); after V-343, wraps it.
+   XrayFallback.install('client')   -- V-410 in x-ray a building without standing walls keeps its roof (xray_fallback, default off); after V-343, wraps it.
    V1562Portrait.install('client')   -- V-1562 a portrait of an entity without render info is left empty (v1562_fix, default on); ACE's _stage_scene pinned.
    V1600Hover.install('client')   -- V-1600 the cursor hover skips its unread terrain classification (v1600_fix, default on); the game's _on_frame pinned.
    V181Toast.install('client')   -- V-181 no synthetic gain toast on offset init; default off (ACE body).
@@ -391,7 +393,8 @@ V1209Census.install('client')   -- V-1209 census of StockpileRenderer:_update ti
    require('patches.v1000_ladderorigin').install('client')   -- V-1000 a ladder rebuild scales its origin once (stock ladder renderer); kill switch v1000_fix=false.
    require('patches.v1118_terrainpalette').install('client')   -- V-1118 the first season palette after a load meshes the ground in one frame (stock seasons render service); kill switch v1118_fix=false.
    require('patches.v1154_painthover').install('client')   -- V-1154 the paint tool leaves an unchanged hover preview as it is, for at most 250 ms (stock PaintTool); opt-in v1154_fix=true, off by default (a candidate: the stall is not reproduced).
-   require('patches.v1548_errguards').install('client')   -- V-1553 blocks tool without a voxel brush, V-1561 ACE's fixture without mob (client half); kill switches v1553_fix, v1561_fix.
+   require('patches.v1548_errguards').install('client')   -- V-1553 blocks tool without a voxel brush, V-1561 a fixture without mob (client half, the game without ACE); kill switches v1553_fix, v1561_fix.
+   require('patches.v1640_errguards5').install('client')   -- V-1644 cancelling the order of a banner that is no longer an entity does nothing (stock combat commands service); kill switch v1644_fix.
    pcall(function() require('lib.late_mixin').install('client') end)   -- V-1264 a mod that mixes its functions over a slot of an AOC fix after this point is reported; kill switch v1264_audit=false.
    require('patches.v1309_lampparts_client').install('client')   -- V-1309 draws the particle tracks of the lamps the server swapped and lights them (V-1310) (the option perf_lamp_particles, default on; kill switch v1309_fix=false).
    require('patches.v1312_pathtail').install('client')   -- V-1312 a hearthling moving along an unchanged path redraws only its first path line (after V-062); kill switch v1312_fix=false.
@@ -464,6 +467,7 @@ radiant.events.listen_once(radiant, 'radiant:required_loaded', function()
       require('patches.v1118_terrainpalette').install('client')   -- V-1118 stock seasons render service; default on (kill switch v1118_fix=false).
       require('patches.v1154_painthover').install('client')   -- V-1154 stock PaintTool; opt-in v1154_fix=true, off by default.
       require('patches.v1548_errguards').install('client')   -- V-1553/V-1561 on the stock blocks tool and fixture_utils; ACE not required.
+      require('patches.v1640_errguards5').install('client')   -- V-1644 on the stock combat commands service; ACE not required.
       pcall(function() require('lib.late_mixin').install('client') end)   -- V-1264 (as in the ACE chain above)
    end
    require('lib.test_modules').load('patches.v812_census').install('client')   -- V-812 ui mode listener census; last, so it wraps the effective methods; gate v812_census, off by default.

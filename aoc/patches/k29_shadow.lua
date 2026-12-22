@@ -190,7 +190,7 @@ end
 local function _assert_target_forms()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present (vanilla mode)')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'k29_shadow'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'k29_shadow'), require('lib.ace_version').why('k29_shadow'))
    local FEU = radiant.mods.require('stonehearth.ai.actions.upgrade_equipment.find_equipment_upgrade_action')
    assert(type(FEU) == 'table', 'FindEquipmentUpgrade is missing')
    assert(type(FEU._check_equipment_piece) == 'function', '_check_equipment_piece is missing')

@@ -70,7 +70,7 @@ end
 local function _install()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v195_shelter'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v195_shelter'), require('lib.ace_version').why('v195_shelter'))
 
    local WS = radiant.mods.require('stonehearth.services.server.weather.weather_state')
    assert(type(WS) == 'table', 'WeatherState saknas')

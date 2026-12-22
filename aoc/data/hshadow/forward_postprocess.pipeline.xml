@@ -201,6 +201,114 @@
          <UnbindBuffers />
       </Stage>
 
+      <!-- V-1260 (setting mods.aoc.v1260_mode, default off; patches/v1003_hshadow.lua enables one of the three item
+           stages): AocItemHeightNear draws items, hearthlings, animals and trees (the AOC_ITEM contexts) only to a quarter
+           of the far distance (the engine's frustum_end), so far ones cast no shadow; AocItemHeightTop keeps the top
+           layer only (the bottom map is not drawn but set to depth 0, which the sun's near walk reads as standing on the
+           ground), so light no longer reaches under tables or tree crowns.
+           Buildings as in AocItemHeight. -->
+      <Stage id="AocItemHeightNear" enabled="false">
+         <SwitchTarget target="AocItemParams" />
+         <DrawQuad material="materials/aoc_item_map.material.json" context="AOC_ITEM_PARAMS" />
+         <SwitchTarget target="AocItemTop" />
+         <ClearTarget colBuf0="true" depthBuf="true" col_R="0" col_G="0" col_B="0" col_A="0" />
+         <DrawGeometry context="AOC_ITEM_TOP" forceLodLevel="0" frustum_end="0.25" cached="false"/>
+         <SwitchTarget target="AocItemBot" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <DrawGeometry context="AOC_ITEM_BOT" forceLodLevel="0" frustum_end="0.25" cached="false"/>
+         <!-- buildings (structure.material.json's drawn nodes, as the fog-of-war map's building tops) against the
+              terrain's top in the fog-of-war map's blue: the underside of what floats in each column (AocStructBot,
+              aoc_struct_under.shader) and the top of what stands on the ground in it (AocStructLow,
+              aoc_struct_low.shader). The near walk reads a column as solid up to that top, air, then a band from the
+              underside. -->
+         <SwitchTarget target="AocStructBot" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <BindBuffer sampler="fowColor" sourceRT="FogOfWarRT" bufIndex="0" />
+         <DrawGeometry context="AOC_STRUCT_BOT" forceLodLevel="0"/>
+         <UnbindBuffers />
+         <SwitchTarget target="AocStructLow" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <BindBuffer sampler="fowColor" sourceRT="FogOfWarRT" bufIndex="0" />
+         <DrawGeometry context="AOC_STRUCT_LOW" forceLodLevel="0"/>
+         <UnbindBuffers />
+         <!-- the next underside up (aoc_struct_under2.shader): the lowest face looking down above AocStructBot's, read
+              from that map's depth: the roof's underside over a raised floor -->
+         <SwitchTarget target="AocStructBot2" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <BindBuffer sampler="fowColor" sourceRT="FogOfWarRT" bufIndex="0" />
+         <BindBuffer sampler="structBot" sourceRT="AocStructBot" bufIndex="32" />
+         <DrawGeometry context="AOC_STRUCT_BOT2" forceLodLevel="0"/>
+         <UnbindBuffers />
+      </Stage>
+      <Stage id="AocItemHeightTop" enabled="false">
+         <SwitchTarget target="AocItemParams" />
+         <DrawQuad material="materials/aoc_item_map.material.json" context="AOC_ITEM_PARAMS" />
+         <SwitchTarget target="AocItemTop" />
+         <ClearTarget colBuf0="true" depthBuf="true" col_R="0" col_G="0" col_B="0" col_A="0" />
+         <DrawGeometry context="AOC_ITEM_TOP" forceLodLevel="0"/>
+         <SwitchTarget target="AocItemBot" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <DrawQuad material="materials/aoc_item_map.material.json" context="AOC_ITEM_BOT_FLOOR" />
+         <!-- buildings (structure.material.json's drawn nodes, as the fog-of-war map's building tops) against the
+              terrain's top in the fog-of-war map's blue: the underside of what floats in each column (AocStructBot,
+              aoc_struct_under.shader) and the top of what stands on the ground in it (AocStructLow,
+              aoc_struct_low.shader). The near walk reads a column as solid up to that top, air, then a band from the
+              underside. -->
+         <SwitchTarget target="AocStructBot" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <BindBuffer sampler="fowColor" sourceRT="FogOfWarRT" bufIndex="0" />
+         <DrawGeometry context="AOC_STRUCT_BOT" forceLodLevel="0"/>
+         <UnbindBuffers />
+         <SwitchTarget target="AocStructLow" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <BindBuffer sampler="fowColor" sourceRT="FogOfWarRT" bufIndex="0" />
+         <DrawGeometry context="AOC_STRUCT_LOW" forceLodLevel="0"/>
+         <UnbindBuffers />
+         <!-- the next underside up (aoc_struct_under2.shader): the lowest face looking down above AocStructBot's, read
+              from that map's depth: the roof's underside over a raised floor -->
+         <SwitchTarget target="AocStructBot2" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <BindBuffer sampler="fowColor" sourceRT="FogOfWarRT" bufIndex="0" />
+         <BindBuffer sampler="structBot" sourceRT="AocStructBot" bufIndex="32" />
+         <DrawGeometry context="AOC_STRUCT_BOT2" forceLodLevel="0"/>
+         <UnbindBuffers />
+      </Stage>
+      <!-- V-1260 both switches on: AocItemHeightTop with AocItemHeightNear's cut on the top draw (the bottom map is
+           set to depth 0, not drawn); never run beside another item stage: they write the same maps -->
+      <Stage id="AocItemHeightNearTop" enabled="false">
+         <SwitchTarget target="AocItemParams" />
+         <DrawQuad material="materials/aoc_item_map.material.json" context="AOC_ITEM_PARAMS" />
+         <SwitchTarget target="AocItemTop" />
+         <ClearTarget colBuf0="true" depthBuf="true" col_R="0" col_G="0" col_B="0" col_A="0" />
+         <DrawGeometry context="AOC_ITEM_TOP" forceLodLevel="0" frustum_end="0.25" cached="false"/>
+         <SwitchTarget target="AocItemBot" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <DrawQuad material="materials/aoc_item_map.material.json" context="AOC_ITEM_BOT_FLOOR" />
+         <!-- buildings (structure.material.json's drawn nodes, as the fog-of-war map's building tops) against the
+              terrain's top in the fog-of-war map's blue: the underside of what floats in each column (AocStructBot,
+              aoc_struct_under.shader) and the top of what stands on the ground in it (AocStructLow,
+              aoc_struct_low.shader). The near walk reads a column as solid up to that top, air, then a band from the
+              underside. -->
+         <SwitchTarget target="AocStructBot" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <BindBuffer sampler="fowColor" sourceRT="FogOfWarRT" bufIndex="0" />
+         <DrawGeometry context="AOC_STRUCT_BOT" forceLodLevel="0"/>
+         <UnbindBuffers />
+         <SwitchTarget target="AocStructLow" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <BindBuffer sampler="fowColor" sourceRT="FogOfWarRT" bufIndex="0" />
+         <DrawGeometry context="AOC_STRUCT_LOW" forceLodLevel="0"/>
+         <UnbindBuffers />
+         <!-- the next underside up (aoc_struct_under2.shader): the lowest face looking down above AocStructBot's, read
+              from that map's depth: the roof's underside over a raised floor -->
+         <SwitchTarget target="AocStructBot2" />
+         <ClearTarget colBuf0="false" depthBuf="true" />
+         <BindBuffer sampler="fowColor" sourceRT="FogOfWarRT" bufIndex="0" />
+         <BindBuffer sampler="structBot" sourceRT="AocStructBot" bufIndex="32" />
+         <DrawGeometry context="AOC_STRUCT_BOT2" forceLodLevel="0"/>
+         <UnbindBuffers />
+      </Stage>
+
       <!-- the sun: its direction from a light loop (lightDir is only set there; the dim sky light writes nothing), the
            coarse maxima the walks skip by (fog-of-war blocks 8 x 8, item map 8 x 8 and 64 x 64), then its shadow maps on
            grids fixed in the world: far (2-block texels around the item window) and near (the item window's own grid),

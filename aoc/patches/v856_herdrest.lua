@@ -31,6 +31,10 @@
 
    Without a camera report for STALE_S seconds every animal is woken. Nothing is saved: the action lives in the AI's
    action index only, and a loaded game starts every animal awake.
+
+   V.in_view_rest (nil unless V-1610's player option sets it, patches/v1610_farrest.lua): asked for an animal in view,
+   true rests it there too, playing its looping idle_breathe effect so it is seen breathing; the effect is stopped
+   when the animal wakes, leaves view or is let go.
 ]]
 
 local MPGate = require 'lib.mp_gate'
@@ -60,7 +64,8 @@ local _installed, _armed, _on = false, false, false
 local _cand = {}        -- entity id -> { e, ai, resting }
 local _polls = 0
 local _force = nil      -- harness: 'all' rests every pasture animal whatever the camera
-local _c = { candidates = 0, resting = 0, rests = 0, wakes = 0, follow_wakes = 0, judges = 0, stale = 0, left = 0, faults = 0, mp = 0, delivered = 0 }
+local _c = { candidates = 0, resting = 0, rests = 0, wakes = 0, follow_wakes = 0, judges = 0, stale = 0, left = 0, faults = 0, mp = 0, delivered = 0,
+             view_rests = 0, breaths = 0, breath_stops = 0 }
 V.counters = _c
 V._cell_active = false
 
@@ -75,6 +80,8 @@ V._deps = {
       return V1112
    end,
    listen = function(e, event, fn) return radiant.events.listen(e, event, fn) end,
+   is_mp = function() return MPGate.is_mp_now() end,
+   run_effect = function(e, name) return radiant.effects.run_effect(e, name) end,
    -- whether the animal follows a shepherd now (its pasture tag's shepherded_animal component)
    following = function(e)
       local eq = e:get_component('stonehearth:equipment')
@@ -90,16 +97,35 @@ local function _receipt()
    pcall(function() log:always('V856 DELIVERED #1 a pasture animal out of view rests') end)
 end
 
-local function _rest(c)
+local function _rest(c, in_view)
    if c.resting then return end
    c.ai:add_action(V.ACTION)
    c.resting = true
    _c.resting = _c.resting + 1
    _c.rests = _c.rests + 1
-   _receipt()
+   if not in_view then _receipt() end
+end
+
+-- V-1610: the looping breath of an animal resting in view, on or off
+local function _breathe(c, on)
+   if on then
+      if c.breath then return end
+      local ok, fx = pcall(V._deps.run_effect, c.e, 'idle_breathe')
+      if ok and fx then
+         pcall(function() fx:set_cleanup_on_finish(false) end)
+         c.breath = fx
+         _c.breaths = _c.breaths + 1
+      end
+   elseif c.breath then
+      local fx = c.breath
+      c.breath = nil
+      _c.breath_stops = _c.breath_stops + 1
+      pcall(function() fx:stop() end)
+   end
 end
 
 local function _wake(c)
+   _breathe(c, false)
    if not c.resting then return end
    c.resting = false
    _c.resting = _c.resting - 1
@@ -108,6 +134,7 @@ local function _wake(c)
 end
 
 local function _drop(id, c)
+   _breathe(c, false)
    if c.resting then
       if not pcall(_wake, c) and c.resting then c.resting = false; _c.resting = _c.resting - 1; _c.faults = _c.faults + 1 end
    end
@@ -186,8 +213,16 @@ function V.judge(cam, near)
          local p = V._deps.location(c.e)
          if not p then _wake(c) return end
          if near(p.x - cam.x, p.y - cam.y, p.z - cam.z, cam.fx, cam.fy, cam.fz, c.resting) then
-            _wake(c)
+            local far = V.in_view_rest
+            if far and far(c, p, cam) then
+               if not c.resting then _c.view_rests = _c.view_rests + 1 end
+               _rest(c, true)
+               _breathe(c, true)
+            else
+               _wake(c)
+            end
          else
+            _breathe(c, false)
             _rest(c)
          end
       end)
@@ -200,10 +235,11 @@ function V.wants_camera()
    return _on and next(_cand) ~= nil
 end
 
--- MP first: a multiplayer session wakes every animal and keeps it awake
+-- MP first: a multiplayer session wakes every animal and keeps it awake. With mods.aoc.mp_all_fixes (default on) MP
+-- never latches, so the open session is asked as well: the camera is whichever client reported last (G-1570).
 function V.poll()
    _polls = _polls + 1
-   if MPGate.latched() then
+   if MPGate.latched() or V._deps.is_mp() then
       if _on then
          _c.mp = _c.mp + 1
          _wake_all()
@@ -242,6 +278,12 @@ function V.state()
    return { on = _on and 1 or 0, armed = _armed and 1 or 0, candidates = _c.candidates, resting = _c.resting,
             rests = _c.rests, wakes = _c.wakes, follow_wakes = _c.follow_wakes, judges = _c.judges, stale = _c.stale, left = _c.left,
             faults = _c.faults, mp = _c.mp, delivered = _c.delivered, forced = _force and 1 or 0 }
+end
+-- V-1610: how many animals breathe in view now
+function V.breathing()
+   local n = 0
+   for _, c in pairs(_cand) do if c.breath then n = n + 1 end end
+   return n
 end
 function V.peek(id)
    local c = _cand[id]
@@ -317,9 +359,9 @@ function V.install(ctx)
    view.want_camera('v856', V.wants_camera)
    pcall(function() MPGate.subscribe('v856', function() pcall(V.set, false) end) end)
    V._deps.interval('aoc v856 poll', V.POLL_MS, function() pcall(V.poll) end)
-   _on = not MPGate.latched()
+   _on = not (MPGate.latched() or V._deps.is_mp())
    pcall(function() require('lib.perf_counters').register('v856', _c) end)
-   log:always('PATCH v856_fix INSTALLED (pasture animals out of view rest; an animal a shepherd asks to follow wakes at once; eating, grazing, sleeping, fighting, dying and conversations they want go first; pets are not touched; a session latched as multiplayer keeps the game\'s idle)')
+   log:always('PATCH v856_fix INSTALLED (pasture animals out of view rest; an animal a shepherd asks to follow wakes at once; eating, grazing, sleeping, fighting, dying and conversations they want go first; pets are not touched; a multiplayer session keeps the game\'s idle)')
 end
 
 return V

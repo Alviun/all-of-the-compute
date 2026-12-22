@@ -31,6 +31,86 @@ local _sp, _nsp = {}, 0
 local _sr = { n = 0, steps = 0, first_n = 0, first_steps = 0, g1 = 0, g5 = 0, g15 = 0, g60 = 0,
               d0 = 0, d4 = 0, d16 = 0, dmore = 0, sd0 = 0, sd4 = 0, sd16 = 0, sdmore = 0 }
 local _srb, _srs, _srd, _srkeys = {}, {}, {}, 0
+-- V-1614: solved jobs with exactly one destination whose solved path ends at that destination (the census labels a job
+-- by its first destination, and with several the engine may solve another); repeats of those, and of storage targets
+local _sr1 = { all_n = 0, all_steps = 0, first_n = 0, first_steps = 0, n = 0, steps = 0, g5 = 0, g5_steps = 0,
+               sto_all_n = 0, sto_all_steps = 0, sto_n = 0, sto_steps = 0, sto_g5 = 0, sto_g5_steps = 0, multi = 0, other_dst = 0 }
+local _srex = {}           -- the first examples of such repeats (who, doing what, toward what, from where)
+AC.SREP_EXAMPLES = 16
+-- V-1614 shadow (Codex G-1518): for a single-destination job solved again by the same searcher toward the same
+-- destination within BEND_S, would one bend of its previous solved path give a path now? Up to three interior pruned
+-- points are tried: a direct path from the new start to the point, then a direct path from the point to the
+-- destination entity. Only counted (and timed): the A* runs and its path is used as always.
+AC.BEND_S, AC.BEND_TRIES = 5, 3
+local BEND_CAP = 5000
+local _bend, _nbend = {}, 0
+local _bh = { tried = 0, ok = 0, ok_steps = 0, longer = 0, sok = 0, sok_steps = 0, fail = 0, fail_steps = 0,
+              sfail = 0, sfail_steps = 0, err = 0, us = 0, sto_tried = 0, sto_ok = 0, sto_ok_steps = 0 }
+local function _direct(ent, from, to_loc, to_ent)
+   local f = _radiant.sim.create_direct_path_finder(ent):set_start_location(from)
+   if to_ent then f = f:set_destination_entity(to_ent) else f = f:set_end_location(to_loc) end
+   f = f:set_allow_incomplete_path(false):set_reversible_path(false)
+   return f:get_path()
+end
+local function _npoints(path)
+   local ok, pts = pcall(function() return path:get_points() end)
+   return (ok and type(pts) == 'table') and #pts or nil
+end
+function AC._bend(search, t, path)
+   local key = tostring(t.src) .. ':' .. tostring(t.dst)
+   local now = radiant.get_realtime()
+   local prev = _bend[key]
+   if prev and now - prev.rt < AC.BEND_S then
+      local clock = require('lib.host_clock')
+      local t0 = clock.now_us() or 0
+      local ok, res = pcall(function()
+         local ent, start, dest, pts = search._entity, search._start_location, t.dst_ent, prev.pts
+         if #pts <= 2 then
+            return _direct(ent, start, nil, dest) and 'sok' or 'sfail'
+         end
+         for i = 2, math.min(#pts - 1, AC.BEND_TRIES + 1) do
+            local b = pts[i]
+            local p1 = _direct(ent, start, b, nil)
+            if p1 then
+               local p2 = _direct(ent, b, nil, dest)
+               if p2 then
+                  local a, n1, n2 = _npoints(path), _npoints(p1), _npoints(p2)
+                  if a and n1 and n2 and (n1 + n2) > a * 1.2 + 2 then t.hint_longer = true end
+                  return 'ok'
+               end
+            end
+         end
+         return 'fail'
+      end)
+      t.hint = ok and res or 'err'
+      t.hint_us = (clock.now_us() or t0) - t0
+   end
+   local okp, pts = pcall(function() return path:get_pruned_points() end)
+   if okp and type(pts) == 'table' then
+      if not _bend[key] then
+         if _nbend >= BEND_CAP then _bend, _nbend = {}, 0 end
+         _nbend = _nbend + 1
+      end
+      _bend[key] = { rt = now, pts = pts }
+   end
+end
+local function _book_hint(t, st)
+   local h = t.hint
+   if not h then return end
+   _bh.tried = _bh.tried + 1
+   _bh.us = _bh.us + (t.hint_us or 0)
+   if h == 'ok' then
+      _bh.ok = _bh.ok + 1; _bh.ok_steps = _bh.ok_steps + st
+      if t.hint_longer then _bh.longer = _bh.longer + 1 end
+   elseif h == 'sok' then _bh.sok = _bh.sok + 1; _bh.sok_steps = _bh.sok_steps + st
+   elseif h == 'fail' then _bh.fail = _bh.fail + 1; _bh.fail_steps = _bh.fail_steps + st
+   elseif h == 'sfail' then _bh.sfail = _bh.sfail + 1; _bh.sfail_steps = _bh.sfail_steps + st
+   else _bh.err = _bh.err + 1 end
+   if t.real_storage then
+      _bh.sto_tried = _bh.sto_tried + 1
+      if h == 'ok' or h == 'sok' then _bh.sto_ok = _bh.sto_ok + 1; _bh.sto_ok_steps = _bh.sto_ok_steps + st end
+   end
+end
 local _uris = {}
 local _jobs = {}
 -- exhausted terminals by the destination's reachability class (topology, support, in world, restock errand item)
@@ -338,6 +418,13 @@ function AC.summary()
    log:always('ASTARCENSUS SOLVEDREPEATS first_n=%d first_steps=%d repeat_n=%d repeat_steps=%d real_gap_s[<1=%d <5=%d <15=%d <60=%d] start_moved[d0=%d/%d d4=%d/%d d16=%d/%d more=%d/%d]',
       _sr.first_n, _sr.first_steps, _sr.n, _sr.steps, _sr.g1, _sr.g5, _sr.g15, _sr.g60,
       _sr.d0, _sr.sd0, _sr.d4, _sr.sd4, _sr.d16, _sr.sd16, _sr.dmore, _sr.sdmore)
+   log:always('ASTARCENSUS SOLVEDSINGLE all=%d/%d first=%d/%d repeat=%d/%d repeat_lt5s=%d/%d storage[all=%d/%d repeat=%d/%d repeat_lt5s=%d/%d] multi_dest=%d other_dest=%d',
+      _sr1.all_n, _sr1.all_steps, _sr1.first_n, _sr1.first_steps, _sr1.n, _sr1.steps, _sr1.g5, _sr1.g5_steps,
+      _sr1.sto_all_n, _sr1.sto_all_steps, _sr1.sto_n, _sr1.sto_steps, _sr1.sto_g5, _sr1.sto_g5_steps, _sr1.multi, _sr1.other_dst)
+   for i = 1, #_srex do log:always('ASTARCENSUS SREPEX %s', _srex[i]) end
+   log:always('ASTARCENSUS BENDHINT tried=%d ok=%d/%d longer=%d straight_ok=%d/%d fail=%d/%d straight_fail=%d/%d err=%d us_total=%d us_per_try=%.1f storage[tried=%d ok=%d/%d]',
+      _bh.tried, _bh.ok, _bh.ok_steps, _bh.longer, _bh.sok, _bh.sok_steps, _bh.fail, _bh.fail_steps, _bh.sfail, _bh.sfail_steps, _bh.err,
+      _bh.us, _bh.tried > 0 and _bh.us / _bh.tried or 0, _bh.sto_tried, _bh.sto_ok, _bh.sto_ok_steps)
    for _, part in ipairs({ { 'SREPBY', _srb, 14 }, { 'SREPSRC', _srs, 8 }, { 'SREPDST', _srd, 10 } }) do
       local ks = {}
       for k in pairs(part[2]) do ks[#ks + 1] = k end
@@ -469,6 +556,24 @@ local function _book_pair(t, st, exhausted)
          local g = now - s.rt
          _sr.n = _sr.n + 1
          _sr.steps = _sr.steps + st
+         if t.ndest == 1 and t.real ~= nil and t.real == t.dst then
+            _sr1.n = _sr1.n + 1
+            _sr1.steps = _sr1.steps + st
+            if g < 5 then _sr1.g5 = _sr1.g5 + 1; _sr1.g5_steps = _sr1.g5_steps + st end
+            if #_srex < AC.SREP_EXAMPLES and st >= 200 then
+               pcall(function()
+                  local w = t.wrk
+                  _srex[#_srex + 1] = string.format('who=%s:%s job=%s doing=%s dst=%s:%s from=%s gap_s=%.1f steps=%d src=%s',
+                     tostring(t.src), tostring(w and w:get_uri()), tostring(t.job), tostring(t.status), tostring(t.dst), tostring(t.uri),
+                     tostring(f), g, st, tostring(t.k))
+               end)
+            end
+            if t.real_storage then
+               _sr1.sto_n = _sr1.sto_n + 1
+               _sr1.sto_steps = _sr1.sto_steps + st
+               if g < 5 then _sr1.sto_g5 = _sr1.sto_g5 + 1; _sr1.sto_g5_steps = _sr1.sto_g5_steps + st end
+            end
+         end
          local gk = (g < 1 and 'g1') or (g < 5 and 'g5') or (g < 15 and 'g15') or 'g60'
          _sr[gk] = _sr[gk] + 1
          if f and s.fx then
@@ -495,6 +600,10 @@ local function _book_pair(t, st, exhausted)
       else
          _sr.first_n = _sr.first_n + 1
          _sr.first_steps = _sr.first_steps + st
+         if t.ndest == 1 and t.real ~= nil and t.real == t.dst then
+            _sr1.first_n = _sr1.first_n + 1
+            _sr1.first_steps = _sr1.first_steps + st
+         end
       end
       s.rt, s.tokey = now, tokey
       if f then s.fx, s.fy, s.fz = f.x, f.y, f.z end
@@ -588,6 +697,17 @@ function AC.install(ctx)
       rawset(AS, '_on_solved', function(self, path)
          pcall(AC._delivery_end, self, 'solved')
          local t = rawget(self, '_aoc_ac')
+         if t and t.state == 'running' then
+            pcall(function()
+               local n = 0
+               for _ in pairs(self._destinations) do n = n + 1 end
+               t.ndest = n
+               local d = path:get_destination()
+               t.real = d and d:get_id()
+               t.real_storage = d ~= nil and d:get_component('stonehearth:storage') ~= nil
+            end)
+            if t.ndest == 1 and t.real ~= nil and t.real == t.dst then pcall(AC._bend, self, t, path) end
+         end
          if t and t.state == 'running' then t.state = 'solved' end
          return o_solved(self, path)
       end)
@@ -642,6 +762,12 @@ function AC.install(ctx)
                end
                if t.state == 'solved' then
                   s.solved = s.solved + 1; _c.t_solved = _c.t_solved + 1; _c.t_solved_steps = _c.t_solved_steps + st
+                  pcall(_book_hint, t, st)
+                  if t.ndest == 1 and t.real ~= nil and t.real == t.dst then
+                     _sr1.all_n = _sr1.all_n + 1; _sr1.all_steps = _sr1.all_steps + st
+                     if t.real_storage then _sr1.sto_all_n = _sr1.sto_all_n + 1; _sr1.sto_all_steps = _sr1.sto_all_steps + st end
+                  elseif t.ndest ~= nil and t.ndest > 1 then _sr1.multi = _sr1.multi + 1
+                  elseif t.real ~= nil then _sr1.other_dst = _sr1.other_dst + 1 end
                   _book_pair(t, st, false)
                elseif t.state == 'exhausted' then
                   s.exhausted = s.exhausted + 1; s.ex_steps = s.ex_steps + st

@@ -76,6 +76,19 @@
          "default": false,
          "ordinal": 11
       },
+      "shadows_items": {
+         "type": "list",
+         "display_name": "i18n(aoc:settings.shadows_items.name)",
+         "description": "i18n(aoc:settings.shadows_items.description)",
+         "default": "off",
+         "ordinal": 11,
+         "values": {
+            "off": { "ordinal": 1, "display_name": "i18n(aoc:settings.shadows_items.off)", "description": "i18n(aoc:settings.shadows_items.off_description)" },
+            "near": { "ordinal": 2, "display_name": "i18n(aoc:settings.shadows_items.near)", "description": "i18n(aoc:settings.shadows_items.near_description)" },
+            "top": { "ordinal": 3, "display_name": "i18n(aoc:settings.shadows_items.top)", "description": "i18n(aoc:settings.shadows_items.top_description)" },
+            "near_top": { "ordinal": 4, "display_name": "i18n(aoc:settings.shadows_items.near_top)", "description": "i18n(aoc:settings.shadows_items.near_top_description)" }
+         }
+      },
       "quiet_flies": {
          "type": "boolean",
          "display_name": "i18n(aoc:settings.quiet_flies.name)",

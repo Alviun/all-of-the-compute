@@ -45,6 +45,16 @@ RS.WRAPPERS = {
    -- calls the original through its own module table; the copy radiant.mixin leaves in the class is only read, never
    -- re-seated (own_table): a fix wraps it from outside (V-520's preview)
    { mod = 'building_template_fixer', src = 'building_template_fixer/monkey_patches/invalid_template_service.lua', first = 9, last = 22, hash = 'b85489fe:871', backup = '_old_load_template_data', own_table = true },
+   -- 2026-12-20: JobComponent:level_up (Nordlingmod, Workshop 1384858026; a worker's first level skips the effects);
+   -- it takes the slot's function when its patch is required, so it also wraps a fix that is already there. V-1375 was
+   -- off for 15 players, all with Nordlingmod
+   { mod = 'nordlingmod', src = 'nordlingmod/monkey_patches/nordlingmod_job_component.lua', first = 5, last = 11, hash = '56ee273b:351', backup = 'nordlingmod_old_level_up' },
+   -- 2026-12-20, Underground Building (Workshop 3808093236, version 3; on at 19 installs, 6 of them patching before AOC on
+   -- 1.0.0.x): its wrappers keep the function they wrapped in a local, which this VM cannot reach (no debug.getupvalue),
+   -- so a fix may only wrap them from outside (outer): V-100 runs after the call, V-1543 must stop a far plan before the
+   -- mod's own underground copy of clone_nav_grid, which does not call the function it wrapped
+   { mod = 'underground_building', src = 'underground_building/patches/server_patches.lua', first = 427, last = 451, hash = '9e78e0f2:1442', outer = true },
+   { mod = 'underground_building', src = 'underground_building/patches/server_patches.lua', first = 550, last = 583, hash = '37d4622f:2304', outer = true },
 }
 -- a mod's own copy of a game function: file suffix, first and last line, body hash, mod
 RS.BODIES = {
@@ -73,6 +83,10 @@ RS.BODIES = {
    { mod = 'hunter', src = 'hunter/monkey_patches/hunter_dispatch_quest_encounter.lua', first = 6, last = 35, hash = '27e02ae3:1730' },
    { mod = 'hunter', src = 'hunter/monkey_patches/hunter_dispatch_quest_encounter.lua', first = 37, last = 70, hash = '26f79daf:1563' },
    { mod = 'hunter', src = 'hunter/monkey_patches/hunter_dispatch_quest_encounter.lua', first = 72, last = 110, hash = '79fe7a3a:1534' },
+   -- 2026-12-20, Ethereal Storage (Workshop 2596418451, version 3): RestockDirector:_is_storage_higher_priority_for_item,
+   -- ACE's body with universal storage taken as a lower crate (and no stockpile case); V-188 and V-206 run their copy
+   -- of this body (on at 36 installs, 14 on 1.0.0.x, where V-188 and V-206 were off)
+   { mod = 'ethereal_storage', src = 'ethereal_storage/monkey_patches/es_restock_director.lua', first = 42, last = 67, hash = '6e8d543d:1177' },
 }
 local _c = { resolved = 0, refused = 0, late = 0, late_faults = 0, over = 0 }
 RS.counters = _c
@@ -172,8 +186,9 @@ function RS.resolve(cls, field, is_base)
          return f, fn, via
       end
       local w = RS.known(fn)
-      if not w or w.own_table then
+      if not w or w.own_table or w.outer then
          _c.refused = _c.refused + 1
+         if w and w.outer then return nil, w.mod .. '\'s wrapper keeps the function it wraps in a local' end
          if w then return nil, w.mod .. '\'s wrapper calls a backup this class does not hold' end
          return nil, (via and ('under ' .. via.mod .. ' the backup is not the pinned body') or 'not the pinned body or a known wrapper')
       end
@@ -230,7 +245,7 @@ function RS.after_mixin(cls)
                return
             end
             local wrapper = RS.wrapper_of(cur)
-            if wrapper and not wrapper.own_table then
+            if wrapper and not wrapper.own_table and wrapper.backup then
                local base = rawget(cls, wrapper.backup)
                if base == w.fn then
                   done[w.field] = true
@@ -294,6 +309,7 @@ function RS.reach()
          local w = RS.wrapper_of(cur)
          if not w then break end
          via[#via + 1] = w.mod
+         if w.outer then break end
          cur = rawget(n.cls, w.backup)
       end
       if not res then

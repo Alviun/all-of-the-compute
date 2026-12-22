@@ -17,6 +17,10 @@
    sequence (persistent_job_sequence.lua:36-41) fails with the child's empty payload and Building's _on_plan_job_failed
    does what it does after the stock failure: no red box, structures and fixtures destroyed, status NONE,
    PLANNING_ERROR_GENERIC. Every other building runs the stock body.
+   Underground Building (lib/reseat.lua, outer) wraps clone_nav_grid and, for a building it counts as underground, runs
+   its own copy of the stock body without calling the function it wrapped. This fix therefore sits outside that wrapper:
+   at install when the mod patched first, and again at the first game loop when the mod patched after AOC (the
+   wrapper then holds this fix inside, which stays and only checks the same bounds twice). reseat_fix=false: refused.
 ]]
 
 local MPGate = require 'lib.mp_gate'
@@ -91,14 +95,41 @@ function V._make(orig)
    end
 end
 
+V._ours = setmetatable({}, { __mode = 'k' })
+V.where = ''
+
+-- the listed wrapper this fix may wrap from outside (Underground Building), or nil
+local function _outer(fn)
+   local w = require('lib.reseat').known(fn)
+   return (w and w.outer) and w or nil
+end
+
 function V._install(C)
    assert(type(C) == 'table', 'BlueprintsToBuildingPiecesJob class missing')
    assert(rawget(C, '_aoc_v1543') == nil, 'already patched')
    local orig = rawget(C, 'clone_nav_grid')
    local ok, why = V.pin_ok(orig, V.PIN)
-   assert(ok, 'clone_nav_grid is not the pinned stock body: ' .. tostring(why))
-   rawset(C, 'clone_nav_grid', V._make(orig))
+   local w = (not ok) and _outer(orig) or nil
+   assert(ok or w, 'clone_nav_grid is not the pinned stock body: ' .. tostring(why))
+   local f = V._make(orig)
+   V._ours[f] = true
+   V.where = w and ('; outside ' .. w.mod .. '\'s wrapper') or ''
+   rawset(C, 'clone_nav_grid', f)
    rawset(C, '_aoc_v1543', true)
+end
+
+-- After every mod has patched: a listed wrapper put over this fix after AOC's install gets this fix outside it again,
+-- once. Answers true when it wrapped.
+function V._outer_again(C)
+   local cur = rawget(C, 'clone_nav_grid')
+   if V._ours[cur] then return false end
+   local w = _outer(cur)
+   if not w then return false end
+   local f = V._make(cur)
+   V._ours[f] = true
+   rawset(C, 'clone_nav_grid', f)
+   pcall(function() log:always('PATCH v1543_fix INSTALLED (again outside %s\'s wrapper, which patched after AOC)', w.mod) end)
+   return true
 end
 
 function V.install(ctx)
@@ -108,10 +139,14 @@ function V.install(ctx)
       log:always('PATCH v1543_fix SKIPPED (kill switch mods.aoc.v1543_fix=false)')
       return
    end
-   local ok, err = pcall(function() V._install(radiant.mods.require(CLASS)) end)
-   if ok then pcall(function() require('lib.perf_counters').register('v1543', _c) end) end
+   local C = nil
+   local ok, err = pcall(function() C = radiant.mods.require(CLASS); V._install(C) end)
+   if ok then
+      pcall(function() require('lib.perf_counters').register('v1543', _c) end)
+      pcall(function() radiant.on_game_loop_once('aoc v1543 outside a later wrapper', function() pcall(V._outer_again, C) end) end)
+   end
    log:always('PATCH v1543_fix %s', ok and ('INSTALLED (a building with parts more than ' .. V.FAR
-      .. ' blocks from the world origin fails its plan before the nav grid copy; MP runs the stock body)')
+      .. ' blocks from the world origin fails its plan before the nav grid copy; MP runs the stock body' .. V.where .. ')')
       or ('SKIPPED (' .. tostring(err) .. ')'))
 end
 

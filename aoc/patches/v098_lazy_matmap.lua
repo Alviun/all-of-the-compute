@@ -810,6 +810,7 @@ end
 V098.TICK_BUDGET_MS = 3
 V098.TICK_CHECK_EVERY = 32       -- clock reads per step batch
 local _cert = nil
+local _clock_us = nil   -- V-1391: the clock module, bound at the first read (radiant's require per read was ~50 000 lookups a load)
 
 local function _cert_abort(c, why)
    if c.done then return end
@@ -1164,7 +1165,7 @@ function V098.install(ctx)
          util = o.UTIL,
          native_res = o.NATIVE,
          latched = MPGate.latched,
-         clock_ms = function() return require('lib.clock_us').now_us() / 1000 end,   -- V-1197
+         clock_ms = function() _clock_us = _clock_us or require('lib.clock_us'); return _clock_us.now_us() / 1000 end,   -- V-1197
          on_game_loop = function(fn) return radiant.on_game_loop('v098 certification', fn) end,
          pilot = radiant.util.get_config('v098_pilot', true) ~= false,
          open = radiant.util.get_config('v098_open', true) ~= false,

@@ -17,6 +17,11 @@
    V-1551 v1551_fix  jobs/shepherd/shepherd.lua:62-80 remove_trailing_animal: an animal that is no longer trailed (the
           pasture took it during the fiddle animation, or ACE's town suspended it) is counted down again and the
           assert at :75 stops the leave-in-pasture action (b796f4cd). An animal not in the list changes nothing.
+          The count itself is saved: a save made after such an assert keeps -1 with nobody trailed, so the next animal
+          asserts as well (3a9e683d, fe831c8f in 1.0.0.3), which cuts its release and its pasture's own destroy short
+          (091aa157, e1451e9d). An animal added twice counts 2 and leaves 1 behind, and the shepherding buff
+          (shepherding_buff.lua:21-34) then holds the shepherd at the speed of a follower that is not there. Before an
+          animal is let go and after one is added (add_trailing_animal, :35-55) the count is the length of the list.
    V-1552 v1552_fix  lib/conversation/conversation_lib.lua:10-82 get_talk_effects_for_stage: a talker whose
           conversation effects have no conclusion animation for the result stops at :63/:65 (a1c77a15), and an empty
           one later at conversation_manager.lua:320. Then the conclusion gets the game's empty animation ('' : the talk
@@ -33,10 +38,11 @@
    V-1558 v1558_fix  building2/building.lua:495-499 remove_blueprint: deleting a structure whose blueprint the building
           no longer holds (removed with its parent; delete_structure_op.lua:32 expects this) throws in the map's get
           and fails the whole edit (8b048f27). An id the building does not hold changes nothing.
-   V-1561 v1561_fix  lib/building/fixture_utils.lua bounds_origin_from_entity (ACE :172-182, stock :166-176): a fixture
-          whose JSON has no mob component (a mod's fixture) fails at :174 when the decoration tool or the fixture
-          widget opens it (7f6390eb). Such a fixture gets the body's own fallback for a mob without region_origin: the
-          centroid of its bounds. Server and client.
+   V-1561 v1561_fix  lib/building/fixture_utils.lua bounds_origin_from_entity (stock :166-176): a fixture whose JSON has
+          no mob component (a mod's fixture) fails at :174 when the decoration tool or the fixture widget opens it
+          (7f6390eb). Such a fixture gets the body's own fallback for a mob without region_origin: the centroid of its
+          bounds. Server and client, the game without ACE only: ACE 0.9.6.23b fixed its own copy (the ACE half was
+          removed in 1.1.0, CR-984).
 ]]
 
 local MPGate = require 'lib.mp_gate'
@@ -47,7 +53,7 @@ local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1548'))
 local _installed = {}
 local _c = { cost_skips = 0, level_tolerant = 0, pet_no_town = 0, shepherd_skips = 0, talk_empty = 0, brush_nil = 0,
              teleport_moved = 0, blueprint_absent = 0, fixture_no_mob = 0, mp = 0, faults = 0,
-             delivered_1548 = 0, delivered_1549 = 0, delivered_1550 = 0, delivered_1551 = 0, delivered_1552 = 0,
+             delivered_1548 = 0, delivered_1549 = 0, delivered_1550 = 0, delivered_1551 = 0, delivered_1551_2 = 0, shepherd_recounts = 0, delivered_1552 = 0,
              delivered_1553 = 0, delivered_1554 = 0, delivered_1558 = 0, delivered_1561 = 0 }
 G.counters = _c
 G._cell_active = false
@@ -57,11 +63,11 @@ G.PIN = {
    v1549 = { 'stonehearth/services/server/job/job_info_controller.lua', 362, 378, '9a55c940:973' },
    v1550 = { 'stonehearth/components/pet/pet_component.lua', 18, 27, '16b3c880:493' },
    v1551 = { 'stonehearth/jobs/shepherd/shepherd.lua', 62, 80, 'fad94813:879' },
+   v1551_add = { 'stonehearth/jobs/shepherd/shepherd.lua', 35, 55, 'bdc47077:1020' },
    v1552 = { 'stonehearth/lib/conversation/conversation_lib.lua', 10, 82, 'd9c55d2b:3044' },
    v1553 = { 'stonehearth/services/client/building/blocks_tool.lua', 79, 85, '57597fe2:459' },
    v1554 = { 'stonehearth/components/teleportation/teleportation_component.lua', 74, 85, 'e23e1e95:570' },
    v1558 = { 'stonehearth/components/building2/building.lua', 495, 499, '7370781e:319' },
-   v1561_ace = { 'stonehearth_ace/lib/building/fixture_utils.lua', 172, 182, '08f8f31f:533' },
    v1561_stock = { 'stonehearth/lib/building/fixture_utils.lua', 166, 176, '6b3c2983:533' },
 }
 
@@ -235,6 +241,35 @@ function G.install_pet(C)
 end
 
 ------------------------------------------------------------------------------------------------------------ V-1551
+local function _recount(self)
+   local sv = self._sv
+   local trailed = type(sv) == 'table' and sv.trailed_animals
+   if type(trailed) ~= 'table' then return false end
+   local n = 0
+   for _ in pairs(trailed) do n = n + 1 end
+   if sv.num_trailed_animals == n then return false end
+   _c.shepherd_recounts = _c.shepherd_recounts + 1
+   if not G._cell_active and _c.delivered_1551_2 == 0 then
+      _c.delivered_1551_2 = 1
+      local was = tostring(sv.num_trailed_animals)
+      pcall(function() log:always('V1551 DELIVERED #2 the number of animals following a shepherd was %s with %d in the list; it is right again', was, n) end)
+   end
+   sv.num_trailed_animals = n
+   return true
+end
+
+function G.wrap_add_trailing(orig)
+   return function(self, ...)
+      if _mp() then return orig(self, ...) end
+      _recount(self)   -- first, so that the buff the body updates reads the right number
+      local r = orig(self, ...)
+      if _recount(self) and self._shepherding_buff then
+         self._shepherding_buff:get_script_controller():on_trailing_animals_updated()
+      end
+      return r
+   end
+end
+
 function G.wrap_remove_trailing(orig)
    return function(self, animal_id, ...)
       if not _mp() then
@@ -242,8 +277,12 @@ function G.wrap_remove_trailing(orig)
          if type(trailed) == 'table' and trailed[animal_id] == nil then
             _c.shepherd_skips = _c.shepherd_skips + 1
             _delivered(1551, 'a shepherd was asked to let go of an animal he no longer trailed; his count was left as it was instead of the assert at shepherd.lua:75')
+            if _recount(self) and self._shepherding_buff then
+               self._shepherding_buff:get_script_controller():on_trailing_animals_updated()
+            end
             return
          end
+         _recount(self)
       end
       return orig(self, animal_id, ...)
    end
@@ -252,7 +291,9 @@ end
 function G.install_shepherd(C)
    _mark(C, '_aoc_v1551')
    local _, fn = _slot(C, { 'remove_trailing_animal' }, G.PIN.v1551)
+   local _, add = _slot(C, { 'add_trailing_animal' }, G.PIN.v1551_add)
    C.remove_trailing_animal = G.wrap_remove_trailing(fn)
+   C.add_trailing_animal = G.wrap_add_trailing(add)
 end
 
 ------------------------------------------------------------------------------------------------------------ V-1552
@@ -369,7 +410,7 @@ function G.wrap_bounds_origin(orig, M, server)
          if ok and type(json) == 'table' and (type(json.components) ~= 'table' or json.components.mob == nil) then
             _c.fixture_no_mob = _c.fixture_no_mob + 1
             _delivered(1561, 'the fixture %s, whose JSON has no mob component, was placed at the centre of its bounds instead of an error', tostring(entity:get_uri()))
-            -- the body's own fallback for a mob without region_origin (ACE :176-178, stock :170-172)
+            -- the body's own fallback for a mob without region_origin (stock :170-172)
             local o = M.bounds_from_entity(entity):get_bounds():get_centroid()
             return G._deps.point3(o.x, o.y, o.z)
          end
@@ -378,17 +419,13 @@ function G.wrap_bounds_origin(orig, M, server)
    end
 end
 
--- the stock path, and ACE's own path when it is a separate table; each holds ACE's or the stock body
+-- the stock path holding the stock body (the game without ACE)
 function G.install_fixture_utils(M, server)
    _mark(M, '_aoc_v1561')
    local fn = rawget(M, 'bounds_origin_from_entity')
-   local which = 'ace'
-   local ok, why = _pinned(fn, G.PIN.v1561_ace)
-   if not ok then
-      which = 'stock'
-      ok = _pinned(fn, G.PIN.v1561_stock)
-   end
-   assert(ok, 'bounds_origin_from_entity is neither the pinned ACE body nor the pinned stock body: ' .. tostring(why))
+   local which = 'stock'
+   local ok, why = _pinned(fn, G.PIN.v1561_stock)
+   assert(ok, 'bounds_origin_from_entity is not the pinned stock body: ' .. tostring(why))
    assert(type(rawget(M, 'bounds_from_entity')) == 'function', 'bounds_from_entity missing')
    M.bounds_origin_from_entity = G.wrap_bounds_origin(fn, M, server)
    return which
@@ -414,19 +451,23 @@ end
 local function _req(path) return radiant.mods.require(path) end
 
 local function _fixture_tables()
-   local main = _req('stonehearth.lib.building.fixture_utils')
-   local t = { main }
-   if rawget(_G, 'stonehearth_ace') ~= nil then
-      local ok, ace = pcall(_req, 'stonehearth_ace.lib.building.fixture_utils')
-      if ok and type(ace) == 'table' and not rawequal(ace, main) then t[2] = ace end
-   end
-   return t
+   return { _req('stonehearth.lib.building.fixture_utils') }
 end
 
 local function _install_fixture(server)
    local done = {}
    for _, M in ipairs(_fixture_tables()) do done[#done + 1] = G.install_fixture_utils(M, server) end
    return 'body: ' .. table.concat(done, '+')
+end
+
+-- V-1561 on the game without ACE; with ACE, ACE 0.9.6.23b's own copy handles such a fixture
+local function _fixture(side, server)
+   if radiant.util.get_config('v1561_fix', true) ~= false and rawget(_G, 'stonehearth_ace') ~= nil then
+      log:always('PATCH v1561_fix SKIPPED (not needed with ACE: ACE 0.9.6.23b places a fixture without a mob component itself)')
+      return
+   end
+   _one('v1561_fix', 'a fixture without a mob component is placed at the centre of its bounds instead of an error (' .. side .. ')',
+      function() return _install_fixture(server) end)
 end
 
 function G.state()
@@ -453,7 +494,7 @@ function G.install(ctx)
       _one('v1553_fix', 'the blocks tool opened without a voxel brush gets the default cursor colour instead of an error', function()
          G.install_blocks_tool(_req('stonehearth.services.client.building.blocks_tool'))
       end)
-      _one('v1561_fix', 'a fixture without a mob component is placed at the centre of its bounds instead of an error (client)', function() return _install_fixture(false) end)
+      _fixture('client', false)
       return
    end
    _one('v1548_fix', 'fixture progress for a fixture no longer in the cost table is not counted down', function()
@@ -477,7 +518,7 @@ function G.install(ctx)
    _one('v1558_fix', 'removing a blueprint the building no longer holds changes nothing instead of an error', function()
       G.install_remove_blueprint(_req('stonehearth.components.building2.building'))
    end)
-   _one('v1561_fix', 'a fixture without a mob component is placed at the centre of its bounds instead of an error (server)', function() return _install_fixture(true) end)
+   _fixture('server', true)
    pcall(function() require('lib.perf_counters').register('v1548', _c) end)
 end
 

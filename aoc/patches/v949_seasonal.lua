@@ -242,7 +242,7 @@ end
 
 local function _install()
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v949_seasonal'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v949_seasonal'), require('lib.ace_version').why('v949_seasonal'))
    local GM = radiant.mods.require('stonehearth.services.server.game_master.controllers.game_master')
    local CCM = radiant.mods.require('stonehearth.services.server.game_master.controllers.util.campaign_category_manager')
    local Enc = radiant.mods.require('stonehearth.services.server.game_master.controllers.encounter')

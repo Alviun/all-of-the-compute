@@ -45,7 +45,69 @@ local function _spin_mark(self)
 end
 V943._spin_mark = _spin_mark
 
--- REPLICA BEGIN (stock ai_component.lua:512-642; only the spin mark differs, tools/tests/v943_aispin.test.py)
+-- Spin context (V-943 addendum, 2026-12-19; control bit mods.aoc.v943_spin_context=false). The warning below names the
+-- entity but not what it was doing: the release engine strips GetLastAbortReason (INCLUDE_AI_DEBUG_INFO), so every
+-- report reads "<Define INCLUDE_AI_DEBUG_INFO ...>". At the first unyielding spin of a streak, before the loop sets its
+-- own "confused" status, the entity's status text key and the uris in its status data are kept; the warning then adds
+-- them with the entity's uri and job. Plain Lua reads, only on those two occasions; no names (a status string is kept
+-- only when it has the form of a uri or alias), nothing else changes.
+local _ctx_on = true
+local function _status_uri(v)
+   if type(v) == 'string' then
+      -- the game turns a status target into its display name (an i18n key) and the player's own name for it
+      -- (set_status_text_key, ai_component.lua:224-241): the key is kept, a name never
+      local key = v:match('^i18n%(([%w_:%.%-/]+)%)$')
+      if key then return key:sub(1, 96) end
+      if v:find(':', 1, true) and v:match('^[%w_:%.%-/]+$') then return v:sub(1, 96) end
+      return nil
+   end
+   if type(v) == 'number' or type(v) == 'boolean' then return tostring(v) end
+   local ok, uri = pcall(function() return v:is_valid() and v:get_uri() or nil end)
+   return ok and type(uri) == 'string' and uri:sub(1, 96) or nil
+end
+local function _spin_note(self)
+   if not _ctx_on or self._num_unyielded_spins ~= 1 then return end
+   local ok, txt = pcall(function()
+      local key = self._sv.status_text_key
+      local parts = { 'status ' .. ((type(key) == 'string' and key ~= '') and key or '-') }
+      local data = self._sv.status_text_data
+      if type(data) == 'table' then
+         local keys = {}
+         for k in pairs(data) do keys[#keys + 1] = tostring(k) end
+         table.sort(keys)
+         local n = 0
+         for i = 1, #keys do
+            if n >= 4 then break end
+            local u = not keys[i]:find('custom', 1, true) and _status_uri(data[keys[i]]) or nil
+            if u then parts[#parts + 1] = keys[i] .. '=' .. u; n = n + 1 end
+         end
+      end
+      return table.concat(parts, ' ')
+   end)
+   rawset(self, '_aoc_spin_note', ok and txt or nil)
+   _c.spin_notes = (_c.spin_notes or 0) + 1
+end
+local function _spin_text(self)
+   if not _ctx_on then return '' end
+   local ok, txt = pcall(function()
+      local e = self._entity
+      local parts = {}
+      local note = rawget(self, '_aoc_spin_note')
+      if note then parts[#parts + 1] = 'first spin ' .. note end
+      parts[#parts + 1] = 'entity ' .. tostring(e:get_uri())
+      local job = e:get_component('stonehearth:job')
+      local juri = job and job.get_job_uri and job:get_job_uri()
+      if juri then parts[#parts + 1] = 'job ' .. tostring(juri) end
+      return ' [AOC spin context: ' .. table.concat(parts, '; ') .. ']'
+   end)
+   rawset(self, '_aoc_spin_note', nil)
+   _c.spin_texts = (_c.spin_texts or 0) + 1
+   return ok and txt or ''
+end
+V943._spin_note, V943._spin_text = _spin_note, _spin_text
+function V943._set_context(on) _ctx_on = on and true or false end
+
+-- REPLICA BEGIN (stock ai_component.lua:512-642; only the spin mark and the spin context differ, tools/tests/v943_aispin.test.py)
 local function start(self)
    assert(not self._dead)
 
@@ -100,6 +162,7 @@ local function start(self)
                while radiant.gamestate.now() - start_tick == 0 do
                   unyielding = true
                   self._num_unyielded_spins = self._num_unyielded_spins + 1
+                  _spin_note(self)
                   local num_abort_reasons = #self._last_abort_reasons
                   if num_abort_reasons > UNYIELDING_SPIN_REASONS_TABLE_SIZE then
                      table.remove(self._last_abort_reasons, 1) -- remove first element from table because that is the oldest reason
@@ -126,7 +189,7 @@ local function start(self)
                      radiant.verify(false, "%s has not yielded after %d ai spins. Are they in a bad state? Last abort reasons: %s",
                                        self._entity,
                                        self._num_unyielded_spins,
-                                       self:_get_last_abort_reasons_string())
+                                       self:_get_last_abort_reasons_string() .. _spin_text(self))
                      self._last_abort_reasons = {}
                      self._num_unyielded_spins = 0
                   else
@@ -207,8 +270,9 @@ function V943.install(ctx)
       log:always('PATCH v943_fix SKIPPED (fault: %s)', tostring(err))
       return
    end
+   _ctx_on = radiant.util.get_config('v943_spin_context', true) ~= false
    pcall(function() require('lib.perf_counters').register('v943', _c) end)
-   log:always('PATCH v943_fix INSTALLED (the AI loop counts its spins without streaming the ai component to every client each spin)')
+   log:always('PATCH v943_fix INSTALLED (the AI loop counts its spins without streaming the ai component to every client each spin; spin context %s)', _ctx_on and 'on' or 'off')
 end
 
 return V943

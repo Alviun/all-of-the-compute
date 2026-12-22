@@ -118,6 +118,18 @@
          "name": "Classic shadow edges",
          "description": "AOC shadows give lamps and fires soft shadow edges, and draw the shadow of a stepped roof or gable as one straight edge. Turn this on for the game's own look instead: hard-edged shadows from lamps and fires, and block steps in the shadows of stepped roofs. Only the look changes, not the frame rate; it has no effect while AOC shadows are off. Applies at once."
       },
+      "shadows_items": {
+         "name": "Item shadows",
+         "description": "How items, hearthlings, animals and trees cast AOC shadows. Nearby only: distant ones can lose their shadows as you zoom out or turn the camera. Simplified: items cast solid shadows in sunlight and moonlight, so gaps under tables and carts may look darker. Both can be on together. No effect while AOC shadows are off. Applies at once.",
+         "off": "All",
+         "off_description": "Every item shadow as it is drawn now.",
+         "near": "Nearby only",
+         "near_description": "Distant items, hearthlings, animals and trees can lose their shadows as you zoom out or turn the camera.",
+         "top": "Simplified",
+         "top_description": "Items cast solid shadows in sunlight and moonlight. Gaps under tables and carts may look darker.",
+         "near_top": "Nearby only, simplified",
+         "near_top_description": "Both: only nearby items cast shadows, and they are solid."
+      },
       "block_mining_golems": {
          "name": "Block mining golems",
          "description": "Off by default: mining works as ACE made it. Turn it on and mining no longer digs up the little golems ACE added (stone, mud and ore golems). They appear right next to the miner, and in a remote mine the warning comes when the golem is already there, so the only safe answer is calling the whole town to safety. The mined items stay exactly the same. Raids, other enemies and other mods' finds are not affected. Only the host's setting counts. Applies from the next mined block."
@@ -170,7 +182,7 @@
       },
       "raid_pause_longer": {
          "name": "Longer pause between random raids",
-         "description": "Off by default. Turn it on and the time between random raids goes back to what it was before ACE 0.9.6.22: about 28 to 68 game hours instead of 24 to 48. The difficulty setting still changes it as before, and story, boss and mining events keep their own timers. Only the host's setting counts. Applies from the next raid timer."
+         "description": "Off by default. Turn it on and the time between random raids goes back to what it was before ACE 0.9.6.22: about 28 to 68 game hours instead of 24 to 60. The difficulty setting still changes it as before, and story, boss and mining events keep their own timers. Only the host's setting counts. Applies from the next raid timer."
       }
    },
    "raids": {

@@ -1,9 +1,11 @@
 --[[
    V-1448 A restock search that its source storage already completed starts no further storage search (gate v1448_fix,
-   default on; kill switch mods.aoc.v1448_fix=false; server; MPGate first).
+   default on; kill switch mods.aoc.v1448_fix=false; server; MPGate first). The game without ACE only: ACE 0.9.6.23
+   returns once the source storage has run the done callback (nearby_item_search.lua:72-74 in 0.9.6.23b), so with ACE
+   the fix stands aside as not needed (1.1.0; the pin of ACE 0.9.6.21b-0.9.6.22's body is gone).
 
-   NearbyItemSearch:_exhausted_ground_item_finder (ACE's services/server/inventory/nearby_item_search.lua:39-73, the
-   game's :36-69) first takes items from the source storage itself; when that fills the quota, _add_result has already
+   NearbyItemSearch:_exhausted_ground_item_finder (the game's services/server/inventory/nearby_item_search.lua:36-69,
+   ACE's :39-73 before 0.9.6.23) first takes items from the source storage itself; when that fills the quota, _add_result has already
    run _done_searching (the done callback and _cleanup), and the method still goes on to start a native finder for
    nearby public storages. That finder outlives the cleanup, and its first find runs _add_result again on the finished
    search: one more item is appended to the results table that the restock director stored as the published errand's
@@ -24,7 +26,6 @@ local _c = { calls = 0, skipped = 0, passed = 0, mp = 0, delivered = 0, cell_ski
 V.counters = _c
 V._cell_active = false
 V.PINS = {
-   { 'nearby_item_search.lua', 39, 73, '64e94872:1714' },   -- ACE 0.9.6.21b and 0.9.6.22
    { 'nearby_item_search.lua', 36, 69, '8cff7677:1812' },   -- the game's own, without ACE
 }
 
@@ -87,6 +88,10 @@ function V.install(ctx)
    _installed = true
    if radiant.util.get_config('v1448_fix', true) == false then
       log:always('PATCH v1448_fix SKIPPED (kill switch mods.aoc.v1448_fix=false)')
+      return
+   end
+   if rawget(_G, 'stonehearth_ace') ~= nil then
+      log:always('PATCH v1448_fix SKIPPED (not needed with ACE: ACE 0.9.6.23 starts no storage search once the source storage filled the quota)')
       return
    end
    local ok, err = pcall(function()

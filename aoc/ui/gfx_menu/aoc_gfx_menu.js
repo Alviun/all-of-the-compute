@@ -31,6 +31,7 @@
    var FOV_KEY = 'mods.aoc.gfx_fov';
    var FOV_DEFAULT = 45, FOV_MIN = 30, FOV_MAX = 90, FOV_STEP = 5;   // steps of 5 (Alviun 2026-11-22); 45 is one of them
    var LIGHT_STEPS = [10, 50, 100, 250];
+   var ITEM_KEYS = { off: true, near: true, top: true, near_top: true };   // V-1260 mods.aoc.shadows_items
    var DRAW_STEP = 100;
    var AOC_DETAIL = { 1: 'Low', 2: 'Medium', 3: 'High' };
    var counters = { install_state: 'none', installed: 0, builds: 0, changes: 0, presets: 0, draw_snaps: 0, light_snaps: 0, moved: 0, list_released: 0, fov_calls: 0, fov_saved: 0, faults: 0, renders: 0, hidden_skips: 0 };
@@ -62,6 +63,10 @@
       aocDetailHint: 'Sharper sun shadows at higher levels. A new level applies after a restart.',
       classic: 'Classic shadow edges',
       classicHint: 'Hard-edged lamp shadows and block steps in roof shadows, as in the game. Only the look changes.',
+      itemsNear: 'Nearby item shadows only',
+      itemsNearHint: 'Distant items, hearthlings, animals and trees can lose their shadows as you zoom out or turn the camera.',
+      itemsTop: 'Simplified item shadows',
+      itemsTopHint: 'Items cast solid shadows in sunlight and moonlight. Gaps under tables and carts may look darker.',
       gameDetail: 'Shadow detail',
       gameDetailHint: 'Sharper shadow edges at higher levels. Every level cost the same in our test.',
       lampShadows: 'Lamp shadows',
@@ -198,6 +203,11 @@
       st.fallbackForced = !!(fb && fb.prop('disabled'));
       st.hasClassic = !!one(view, '#opt__aoc__shadows_classic_edges');
       st.classic = checked(view, '#opt__aoc__shadows_classic_edges') === true;
+      // V-1260: ACE's list row for the item-shadow mode holds it in data-key; before the row exists the saved value stands in
+      var it = one(view, '#opt__aoc__shadows_items');
+      st.hasItems = !!it;
+      st.items = String((it && it.attr('data-key')) || S.items || 'off');
+      if (!ITEM_KEYS[st.items]) { st.items = 'off'; }
       st.hasSkip = !!one(view, '#opt__aoc__perf_offscreen_figures');
       st.skip = checked(view, '#opt__aoc__perf_offscreen_figures') === true;
       st.hasPerfShadows = !!one(view, '#opt__aoc__perf_shadows');
@@ -345,9 +355,19 @@
          description: 'i18n(aoc:settings.perf_preset.' + key + '_description)' });
       return true;
    }
+   // V-1260: the item-shadow mode, written into ACE's list row the way setPerfPreset writes its own
+   function setItems(view, key) {
+      var sel = one(view, '#opt__aoc__shadows_items');
+      var G = window.App && App.guiHelper;
+      if (!sel || !G || typeof G.setListSelectorValue !== 'function' || !ITEM_KEYS[key]) { return false; }
+      if (String(sel.attr('data-key')) === key) { return false; }
+      G.setListSelectorValue(sel.closest('.custom-select'), { key: key, display_name: 'i18n(aoc:settings.shadows_items.' + key + ')',
+         description: 'i18n(aoc:settings.shadows_items.' + key + '_description)' });
+      return true;
+   }
    // AOC's graphics options are drawn on this page, so ACE's rows for them under Gameplay are hidden. They stay in
    // the window and keep their values: ACE's own Apply reads them.
-   var MOVED = ['perf_preset', 'perf_shadows', 'perf_no_distance_fog', 'perf_offscreen_figures', 'shadows_classic_edges', 'perf_far_lamps', 'perf_lamp_particles'];
+   var MOVED = ['perf_preset', 'perf_shadows', 'perf_no_distance_fog', 'perf_offscreen_figures', 'shadows_classic_edges', 'perf_far_lamps', 'perf_lamp_particles', 'shadows_items'];
    function hideMoved(view) {
       for (var i = 0; i < MOVED.length; i++) {
          var e = one(view, '#opt__aoc__' + MOVED[i]);
@@ -631,7 +651,17 @@
             .append(seg('aocGfxAocDetail', [{ v: 1, label: AOC_DETAIL[1] }, { v: 2, label: AOC_DETAIL[2] }, { v: 3, label: AOC_DETAIL[3] }])))
          .append(foot(null, null, div('aocGfxHint', T.aocDetailHint))));
       subAoc.append(div('aocGfxPart').attr('id', 'aocGfxClassicRow').append(classic.wrap).append(foot(null, null, div('aocGfxHint', T.classicHint))));
+      // V-1260: two switches that also work together (Alviun via Codex G-1499); both off is All
+      var itNear = check('aocGfxItemsNear', T.itemsNear), itTop = check('aocGfxItemsTop', T.itemsTop);
+      subAoc.append(div('aocGfxPart').attr('id', 'aocGfxItemsNearRow').append(itNear.wrap).append(foot(2, 'CPU', div('aocGfxHint', T.itemsNearHint))));
+      subAoc.append(div('aocGfxPart').attr('id', 'aocGfxItemsTopRow').append(itTop.wrap).append(foot(2, 'CPU', div('aocGfxHint', T.itemsTopHint))));
       r2.append(subAoc);
+      var itemsKey = function () {
+         var n = itNear.box.is(':checked'), t = itTop.box.is(':checked');
+         return n ? (t ? 'near_top' : 'near') : (t ? 'top' : 'off');
+      };
+      itNear.box.on('change', changed(function () { setItems(view, itemsKey()); }));
+      itTop.box.on('change', changed(function () { setItems(view, itemsKey()); }));
       subAoc.on('change', '#aocGfxAocDetail input', changed(function () { setDetail(view, parseInt($(this).val(), 10)); }));
       classic.box.on('change', changed(function () { setBox(view, '#opt__aoc__shadows_classic_edges', $(this).is(':checked')); }));
 
@@ -740,6 +770,11 @@
          S.perfPreset = c ? c['mods.aoc.perf_preset'] : undefined;
          render(view);
       });
+      radiant.call('radiant:get_config', 'mods.aoc.shadows_items').done(function (c) {
+         if (view.isDestroyed || view.isDestroying) { return; }
+         S.items = c ? c['mods.aoc.shadows_items'] : undefined;
+         render(view);
+      });
       // AOC's shadow switch and ACE's rows for AOC's options arrive after their own config calls
       var tries = 0;
       if (S.timer) { clearInterval(S.timer); }
@@ -833,6 +868,10 @@
          segSet(root, 'aocGfxAocDetail', Math.max(1, Math.min(3, st.detail)));
          gone('#aocGfxClassicRow', !st.hasClassic);
          box('aocGfxClassic', st.classic);
+         gone('#aocGfxItemsNearRow', !st.hasItems);
+         gone('#aocGfxItemsTopRow', !st.hasItems);
+         box('aocGfxItemsNear', st.items === 'near' || st.items === 'near_top');
+         box('aocGfxItemsTop', st.items === 'top' || st.items === 'near_top');
          var gd = root.find('#aocGfxGameDetail');
          if (gd.hasClass('ui-slider') && st.shadowMode === 'game' && gd.slider('value') !== st.detail) { gd.slider('value', st.detail); }
          root.find('#aocGfxGameDetailOut').text(st.shadowMode === 'game' ? st.detail : '');

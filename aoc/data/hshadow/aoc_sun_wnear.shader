@@ -342,7 +342,8 @@ float floatingBot(vec2 b, vec4 win, vec4 rng, out float stand, out vec2 gap)
   // A terrain underside is below the terrain top. Only accept it where
   // aoc_struct_under also recorded a real lower floor in this same block.
   // Never infer a gap from the height of a neighbouring block.
-  if (sb < groundTopAt(c) - 0.5) {
+  float terrainTop = groundTopAt(c);
+  if (sb < terrainTop - 0.5) {
     vec2 uv = (c - win.xy) * win.z;
     ivec2 q = ivec2(uv * vec2(textureSize(structBot, 0)));
     if (q.x < 1 || win.z < 1.0 / 512.0) return AOC_W_NONE;
@@ -350,6 +351,18 @@ float floatingBot(vec2 b, vec4 win, vec4 rng, out float stand, out vec2 gap)
     float floorY = rng.x + fd / rng.y;
     if (fd <= 0.0 || fd >= 0.99999 || floorY > sb - 0.9) return AOC_W_NONE;
     stand = floorY;
+    // West Reed: above an excavation the first underside is terrain, but a building
+    // on it can still have open air between a sill and an eave. Keep the lower
+    // opening and split the upper band only where both building faces prove it.
+    if (gapOn) {
+      float roofBase = structAt(structBot2, c, win, rng);
+      if (roofBase > terrainTop + STRUCT_JOIN) {
+        float sillTop = structAt(structLow, c, win, rng);
+        if (sillTop > terrainTop && roofBase > sillTop + STRUCT_JOIN) {
+          gap = vec2(sillTop, roofBase);
+        }
+      }
+    }
     return sb;
   }
   float m = structAt(structLow, c, win, rng);
@@ -442,11 +455,13 @@ void main(void)
       float dt = texelFetch(itemTop, c, 0).r;
       if (dt < 0.99999) {
         float top = rng.x + (1.0 - dt) / rng.y;
-        float bot = rng.x + texelFetch(itemBot, c, 0).r / rng.y;
+        // V-1260 "No light underneath" sets the whole bottom map to depth 0 (aoc_item_floor.shader): read as standing
+        float dbot = texelFetch(itemBot, c, 0).r;
+        float bot = rng.x + dbot / rng.y;
         vec2 cc = win.xy + (vec2(c) + 0.5) * itw;
         // not a tree: the walk below shades with its texels, and as p's own top under a branch it made the lookup's
         // cover test draw a bar in every block (c236)
-        if (texelFetch(itemTag, c, 0).r < 0.5 && aocWStands(bot, fowTop(aocWBlock(cc)))) {
+        if (texelFetch(itemTag, c, 0).r < 0.5 && (dbot <= 0.0 || aocWStands(bot, fowTop(aocWBlock(cc))))) {
           n++;
           itop = max(itop, top);
         }
@@ -708,11 +723,13 @@ void main(void)
         float dt = texelFetch(itemTop, fc, 0).r;
         if (dt < 0.99999) {
           float top = rng.x + (1.0 - dt) / rng.y;
-          float bot = rng.x + texelFetch(itemBot, fc, 0).r / rng.y;
+          // a bottom of exactly 0 is V-1260's "No light underneath": the column stands on the ground
+          float dbot = texelFetch(itemBot, fc, 0).r;
+          float bot = rng.x + dbot / rng.y;
           bool own = (fc / 2) == me;
           // a tree stands from the ground to its top: tree models have no faces looking down, so the bottom layer holds
           // each column's top and a trunk read as a slab high up (c235)
-          if (texelFetch(itemTag, fc, 0).r > 0.5 || aocWStands(bot, fowTop(aocWBlock(f0 + 0.5 * itw)))) {
+          if (texelFetch(itemTag, fc, 0).r > 0.5 || dbot <= 0.0 || aocWStands(bot, fowTop(aocWBlock(f0 + 0.5 * itw)))) {
             if (!own) {
               s = max(s, top - t * slope);
             }

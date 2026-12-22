@@ -11,7 +11,7 @@ V076.v770 = false
 local function _assert_ace()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v076_pasture'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v076_pasture'), require('lib.ace_version').why('v076_pasture'))
 end
 
 -- ==== Pasture: transient cancellation-listener table ======================

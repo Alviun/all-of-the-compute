@@ -184,21 +184,34 @@ local function _held(key, now)
    return a ~= nil and now < a.until_t
 end
 
+-- the hooks' bodies at file level, called through pcall with their arguments: no closure is made per call (the
+-- hooks run for every far search and every evaluated restock item; Codex G-1515)
+local function _far_held_body(entity, from, dst)
+   local deps = V870._deps
+   if not (from and dst and dst:is_valid() and deps.is_item(dst)) then return false end
+   local to = deps.location(dst)
+   if not (to and _far(from, to)) then return false end
+   if not _held(V870.area_key(deps.player(entity), to), deps.now()) then return false end
+   if deps.fighting(entity) then
+      _c.fighter_skips = _c.fighter_skips + 1
+      return false
+   end
+   return true
+end
+
+local function _area_hold_body(player_id, loc)
+   local deps = V870._deps
+   if not _held(V870.area_key(player_id, loc), deps.now()) then return false end
+   local c = deps.landing(player_id)
+   return c ~= nil and _far(c, loc)
+end
+
 -- V-784's hook: true when entity's search from `from` toward dst would start toward a held area from FAR blocks
 function V870.far_held(entity, from, dst)
    if not _active or next(_areas) == nil or MPGate.latched() then return false end
-   local ok, held = pcall(function()
-      local deps = V870._deps
-      if not (from and dst and dst:is_valid() and deps.is_item(dst)) then return false end
-      local to = deps.location(dst)
-      if not (to and _far(from, to)) then return false end
-      if not _held(V870.area_key(deps.player(entity), to), deps.now()) then return false end
-      if deps.fighting(entity) then
-         _c.fighter_skips = _c.fighter_skips + 1
-         return false
-      end
-      return true
-   end)
+   -- no hold can be running (V-1143's check, as the restock hook's): nothing about the destination is read (D2)
+   if not V870.any_held() then return false end
+   local ok, held = pcall(_far_held_body, entity, from, dst)
    if not ok then _c.faults = _c.faults + 1; return false end
    if held then
       _c.rejects = _c.rejects + 1
@@ -215,12 +228,7 @@ end
 -- R-831's hook: true when a restock item of player_id at grid location loc lies in a held area FAR from the town
 function V870.area_hold(player_id, loc)
    if not _active or next(_areas) == nil or MPGate.latched() then return false end
-   local ok, held = pcall(function()
-      local deps = V870._deps
-      if not _held(V870.area_key(player_id, loc), deps.now()) then return false end
-      local c = deps.landing(player_id)
-      return c ~= nil and _far(c, loc)
-   end)
+   local ok, held = pcall(_area_hold_body, player_id, loc)
    if not ok then _c.faults = _c.faults + 1; return false end
    if held then _c.restock_skips = _c.restock_skips + 1 end
    return held
@@ -254,6 +262,7 @@ local function _install()
    if radiant.util.get_config('v870_restock', true) ~= false then
       V831.area_hold = V870.area_hold
       V831.area_any = V870.any_held
+      V831.area_pair = V870.area_hold   -- V-1143: the two hooks are this module's pair
    end
    V870.parts = string.format('reject=%s restock=%s', tostring(V784.far_hold ~= nil), tostring(V831.area_hold ~= nil))
    Memo.observe(V870._on_record)

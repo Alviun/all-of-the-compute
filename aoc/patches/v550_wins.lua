@@ -17,7 +17,7 @@ local _c = {
 local function _z49_dead_cancel_listener()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present (vanilla mode)')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v550_wins'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v550_wins'), require('lib.ace_version').why('v550_wins'))
    local RN = require 'stonehearth.components.resource_node.resource_node_component'
    assert(type(RN) == 'table', 'ResourceNode is missing')
    assert(type(RN.activate) == 'function', 'activate is missing')
@@ -50,7 +50,7 @@ end
 local function _p51_persistence_town_index()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present (vanilla mode)')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v550_wins'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v550_wins'), require('lib.ace_version').why('v550_wins'))
    local PS = require 'stonehearth_ace.services.server.persistence.persistence_service'
    assert(type(PS) == 'table', 'PersistenceService is missing')
    assert(type(PS._load_all_persistence_data) == 'function', '_load_all_persistence_data is missing')

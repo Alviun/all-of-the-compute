@@ -148,12 +148,10 @@ local IDS = { 49, 100, 106, 121, 129, 131, 157, 180, 244, 258, 327, 328, 334, 35
    762,                             -- V-762 trader wait encounter: resume/paired/orphan on the real arc, destroy time per game loop
    784,                             -- V-784 retry-policy recovery: a log at a sealed serpentine's dead end, a stair opened, a real pickup (setup/state/open/cleanup)
    751, 755, 756,                   -- V-751 twin director drain, V-755 completion jobs on a disposable building, V-756 lease backpointers (run / setup/state/cleanup)
-   566,                             -- V-566 two crates, A's only match leased: custom pickup (setup/...) and the hunger chain (food_*)
    712,                             -- V-712 snare-trap injector beside a live citizen: injected action refs after destroy/remove (setup/state/destroy/remove/cleanup)
    502,                             -- V-502 read-only population census: non-player AI entities by player/uri, raid-timeout carriers (census)
    795,                             -- V-795 disposable turnip field: flood/frozen flags through the field's callbacks, growth modifiers (setup/flood/frozen/climate/state/cleanup)
    796,                             -- V-796 pit + player ladder + mining zone under it, mined by the village; ladder builder census (setup/state/cleanup)
-   775,                             -- V-775 private native spatial caches: filter calls after the Lua owner let go (create/calls/churn/unchurn/drop)
    745,                             -- V-745 player_1 bulletins posted and removed through the stock service (post/remove/cleanup)
    571,                             -- V-571 untraced server datastores changed four times a second (create/cleanup)
    738,                             -- V-738 craft filter through the installed start_thinking, weak-key crafter witness (run)
@@ -166,7 +164,6 @@ local IDS = { 49, 100, 106, 121, 129, 131, 157, 180, 244, 258, 327, 328, 334, 35
    1868,                            -- V-868/V-869 chase measurement: an archer and a goblin that steps back (setup/step/state/teardown)
    1867,                            -- V-867 trapper measurement: one trapper sets and checks a real trapping grounds (setup/check/state/result/teardown)
    866,                             -- V-866 shepherd measurement: one shepherd harvests a real sheep pasture (setup/state/result/teardown)
-   865,                             -- V-865 ACE's watchdog reboots player_1's restock directors; R-832's pool counters per generation
    382,                             -- V-382 real client sound service: combat end, restart inside the fade window, what the stale timer does (CLIENT)
    861,                             -- V-861 one farmer, one field: till/plant order, time and walking per plot (setup/state/result/teardown)
    862,                             -- V-862 quiet flies on real rotten food: effect names, swap, radiant:save round trip (setup/on/save/state/off/cleanup)

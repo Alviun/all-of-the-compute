@@ -7,7 +7,7 @@
    disposable source crate whose filter accepts nothing, so the logs are restockable for this director and the village
    director never queues them; the destination crate also accepts nothing, so the village never routes items into it.
    The real NearbyItemSearch finds the extras through its real storage phase. A cell-scoped wrap on
-   NearbyItemSearch._done_searching (this search only, removed at cleanup) records V-417/V-334 ownership, makes one
+   NearbyItemSearch._done_searching (this search only, removed at cleanup) records V-417 ownership, makes one
    extra covered by another errand or invalid between the results and done, and snapshots the errand right after the
    real callback returned.
      setup {mode, dx, dz}  fixtures + one generation; mode = dense | covered_first | invalid_middle | reserve_nil
@@ -87,10 +87,8 @@ local function _hook(NIS, real_done, src_id)
       local snap = S.snap
       local fn = self._filter_fn
       local v417 = require 'patches.v417_fix'
-      local v334 = require 'patches.v334_searchowner'
       snap.results_n = #self._results
       snap.v417_during_n = v417._private[fn] ~= nil and 1 or 0
-      snap.v334_during_n = (v334._owned and v334._owned[fn] ~= nil) and 1 or 0
       snap.target_n = v417._is_target(fn) == true and 1 or 0
       snap.minted_n = (V()._minted and V()._minted[fn] == true) and 1 or 0
       -- entity identity by id only: luabind cannot compare two different native objects
@@ -137,7 +135,6 @@ local function _hook(NIS, real_done, src_id)
       for i = 1, 3 do if self._results[i] ~= nil then left = left + 1 end end
       snap.results_left = left
       snap.v417_after_n = v417._private[fn] ~= nil and 1 or 0
-      snap.v334_after_n = (v334._owned and v334._owned[fn] ~= nil) and 1 or 0
       local intact = 0
       local src_id2 = S.src:get_id()
       for _, e in ipairs(S.extras) do

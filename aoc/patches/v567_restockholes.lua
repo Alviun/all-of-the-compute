@@ -12,10 +12,10 @@
    callback's local extra_items takes the new list, so errand, reservation, coverage, rating, pickup and cancel all see
    the same survivors. Selection, initial lease, rating, errand id, callbacks and event order are the original's.
 
-   V-417/V-334: the replica mints best_filter_fn in this file, which V-417's creation-site identity
+   V-417: the replica mints best_filter_fn in this file, which V-417's creation-site identity
    (restock_director.lua:792-798) cannot see. Every minted closure is recorded in a private weak-key set, and _resolver
-   below is bound once into V-417's local target classifier (V417Fix._bind_resolver pins its span); V-334 keeps asking
-   V417Fix._is_target. Finder, FRC, storage caches and fault debt stay with V-417/NIS/V-334.
+   below is bound once into V-417's local target classifier (V417Fix._bind_resolver pins its span). Finder, FRC and
+   fault debt stay with V-417/NIS.
 
    MP: MPGate.latched() first -> the captured original. A callback the replica already created chooses the stock trim
    or the dense list once, before its first side effect, over the same captured lease and objects; nothing is replayed.
@@ -57,7 +57,6 @@ V567._v779 = false   -- set at install from mods.aoc.v779_fix
 V567._v783s = false  -- set at install from mods.aoc.v783_search_fix (default on since 0.95)
 V567._ace23b = false -- set at install: ACE 0.9.6.23b's _generate_next_errand (the shared filter and a priority callback)
 V567.orig = nil
-V567._on_minted = nil   -- V-832: (closure, director, storage priority, storage filter function)
 V567._resolver = _resolver
 V567._minted = MINTED
 
@@ -182,9 +181,7 @@ function V567._fixed(self)
          return false
       end
    end
-   MINTED[best_filter_fn] = true   -- V-417/V-334 classify it through the bound resolver
-   -- V-832 hook (nil unless patches/v832_sharedground installed it): the parts of the closure its ground search uses
-   if V567._on_minted then pcall(V567._on_minted, best_filter_fn, self, storage_priority, filter_fn) end
+   MINTED[best_filter_fn] = true   -- V-417 classifies it through the bound resolver
 
    local prioritize_high_quality = best_storage_component:get_prioritize_restocking_high_quality()
    local rating_fn = function(item)
@@ -323,7 +320,7 @@ function V567._fixed(self)
 end
 
 -- ACE 0.9.6.23b restock_director.lua:770-887. ACE hands the search the shared filter and a separate priority callback
--- (no closure per errand, so nothing is minted for V-417/V-832), releases an unpublished attempt's target itself
+-- (no closure per errand, so nothing is minted for V-417), releases an unpublished attempt's target itself
 -- (:877-879) and clears a search that finished inside its constructor (:883-886). Changes: the dense survivor list;
 -- V-779 keeps its ownership check and failed-item retry in place of :877-879; V-783 leaves the coverage the callback
 -- settled alone after a search that finished inside the constructor (:884 clears it even when an errand was published).

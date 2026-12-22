@@ -36,7 +36,7 @@ local _c = {
 local function _v071()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present (vanilla mode)')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v591_wins'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v591_wins'), require('lib.ace_version').why('v591_wins'))
    local IT = require 'stonehearth.services.server.inventory.inventory_tracker'
    assert(type(IT) == 'table', 'InventoryTracker missing')
    assert(rawget(IT, '_sperf_v071') == nil, 'already patched')

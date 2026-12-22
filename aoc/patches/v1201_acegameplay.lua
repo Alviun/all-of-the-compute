@@ -1,5 +1,5 @@
 --[[
-   V-1201, V-1202, V-1203, V-1190 and V-1200: five ACE gameplay errors, fixed on Alviun's word 2026-11-19 ("V-1201: ja,
+   V-1201, V-1202, V-1190 and V-1200: ACE gameplay errors, fixed on Alviun's word 2026-11-19 ("V-1201: ja,
    V-1202: ja, V-1203: ja, V-1190: ja, V-1200: ja"). Each has its own kill switch (v1201_fix .. v1200_fix, default on),
    its own INSTALLED/SKIPPED row and one bounded receipt (never under the cell flag). Server; ACE only. Every seam is
    pinned to ACE's body (file and line range); an unknown shape keeps ACE.
@@ -14,10 +14,7 @@
    V-1202 Candledark scarecrow: TrickedScript:destroy_crops (tricked_script.lua:113-121) kills every crop in the world
    with the scenario's chance. Fix: the same draw for every crop in the same order, but only crops of ctx.player_id die.
    Its purpose is multiplayer, so it does not use MPGate.
-   V-1203 herbalist harvest: _create_products (herbalist_planter_component.lua:492-527) clips the extra-loot rolls to
-   the planter's free storage also when a herbalist harvests by hand and spills what does not fit. Fix: for a call with
-   a harvester the clip reads an empty storage (its capacity at least the product count); passive calls are unchanged.
-   MPGate first.
+   V-1203 (the herbalist's hand harvest) was here until ACE 0.9.6.23b fixed it itself (removed in 1.1.0, CR-984).
    V-1190 cleric heal buffs: HealRangedInSight:_heal (execute_heal_action.lua:141-159) calls
    apply_buffs(target, healer, heal_info), which reads the PATIENT's target buffs and puts them on the HEALER. Fix: the
    same body with the healer's target buffs (its equipment and the heal's appliable_target_buffs) put on the patient
@@ -34,9 +31,9 @@ local V1201 = {}
 local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1201'))
 
 local _installed = false
-local _c = { weather_typed = 0, json_reloaded = 0, crops_drawn = 0, crops_killed = 0, crops_spared = 0, harvests = 0,
-             harvests_unclipped = 0, heals = 0, heal_target_buffs = 0, kills = 0, kills_skipped = 0, delegated_mp = 0,
-             v1329_texts_skipped = 0, delivered_v1201 = 0, delivered_v1202 = 0, delivered_v1203 = 0, delivered_v1190 = 0, delivered_v1200 = 0 }
+local _c = { weather_typed = 0, json_reloaded = 0, crops_drawn = 0, crops_killed = 0, crops_spared = 0,
+             heals = 0, heal_target_buffs = 0, kills = 0, kills_skipped = 0, delegated_mp = 0,
+             v1329_texts_skipped = 0, delivered_v1201 = 0, delivered_v1202 = 0, delivered_v1190 = 0, delivered_v1200 = 0 }
 V1201.counters = _c
 V1201._cell_active = false
 V1201.on = {}
@@ -146,51 +143,6 @@ local function _install_v1202()
    return 'the scarecrow trick draws for every crop as ACE does and kills only the tricked player\'s crops'
 end
 
--- V-1203 -----------------------------------------------------------------------------------------------------------
-local function _install_v1203()
-   local P = radiant.mods.require('stonehearth_ace.components.herbalist_planter.herbalist_planter_component')
-   assert(type(P) == 'table', 'HerbalistPlanterComponent missing')
-   assert(rawget(P, '_aoc_v1203') == nil, 'already patched')
-   local live = rawget(P, '_create_products')
-   _need(live, 'herbalist_planter_component.lua', 492, 527, '_create_products')
-   rawset(P, '_aoc_v1203', true)
-   rawset(P, '_create_products', function(self, harvester, product_uri, quantity, loot_table_data)
-      if harvester == nil or MPGate.latched() or type(quantity) ~= 'number' or self._storage == nil then
-         return live(self, harvester, product_uri, quantity, loot_table_data)
-      end
-      _c.harvests = _c.harvests + 1
-      if loot_table_data == nil then
-         return live(self, harvester, product_uri, quantity, loot_table_data)
-      end
-      -- the clip at :509 is the only reader of self._storage in the body and runs after the primary products went out,
-      -- so it is read there: for a hand harvest it sees an empty storage of at least `quantity` slots
-      local storage = self._storage
-      local clipped = false
-      self._storage = setmetatable({
-            get_capacity = function() return math.max(storage:get_capacity(), quantity) end,
-            get_num_items = function()
-               if storage:get_capacity() - storage:get_num_items() < quantity then clipped = true end
-               return 0
-            end },
-         { __index = function(_, k)
-              local v = storage[k]
-              if type(v) == 'function' then return function(_, ...) return v(storage, ...) end end
-              return v
-           end })
-      local ok, r = pcall(live, self, harvester, product_uri, quantity, loot_table_data)
-      self._storage = storage
-      if not ok then
-         error(r, 0)
-      end
-      if clipped then
-         _c.harvests_unclipped = _c.harvests_unclipped + 1
-         _receipt('v1203', 'a herbalist\'s hand harvest rolled all its extra products although the planter\'s storage was short of room (ACE: clipped to the free slots)')
-      end
-      return r
-   end)
-   return 'a herbalist\'s hand harvest rolls its extra products whatever the planter holds; passive output still fits the storage'
-end
-
 -- V-1190 -----------------------------------------------------------------------------------------------------------
 local function _install_v1190()
    local H = radiant.mods.require('stonehearth_ace.ai.actions.combat.execute_heal_action')
@@ -271,7 +223,6 @@ end
 local FIXES = {
    { key = 'v1201_fix', fn = _install_v1201 },
    { key = 'v1202_fix', fn = _install_v1202 },
-   { key = 'v1203_fix', fn = _install_v1203 },
    { key = 'v1190_fix', fn = _install_v1190 },
    { key = 'v1200_fix', fn = _install_v1200 },
 }

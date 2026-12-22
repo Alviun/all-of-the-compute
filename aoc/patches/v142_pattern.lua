@@ -163,7 +163,7 @@ V142._enqueue = _enqueue
 local function _install()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v142_pattern'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v142_pattern'), require('lib.ace_version').why('v142_pattern'))
 
    local PXZ = radiant.mods.require('stonehearth_ace.services.client.selection.pattern_xz_region_selector')
    assert(type(PXZ) == 'table', 'PatternXZRegionSelector saknas')

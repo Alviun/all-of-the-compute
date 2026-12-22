@@ -156,6 +156,27 @@ function AP.check_pin(fn, pin)
    return true
 end
 
+-- A slot another mod wrapped before AOC with a wrapper lib/reseat.lua lists (Autoharvest's cancel_current_task, V-076
+-- off at 29 of 103 installs on 1.0.0): the pin holds when the function in the wrapper's backup field is the pinned
+-- one, as the fix itself re-seats there (RS.resolve). Off with reseat_fix=false (RS.known answers nil). Answers the
+-- mod or nil.
+local function _under_wrapper(fn, pin)
+   local okR, RS = pcall(function() local m = require('lib.reseat'); return m end)
+   if not okR or type(RS) ~= 'table' or type(RS.known) ~= 'function' then return nil end
+   local holder = _require(pin[1])
+   local head = tostring(pin[2]):match('^([%w_]+)%.')
+   if head and type(holder) == 'table' then holder = rawget(holder, head) end
+   if type(holder) ~= 'table' then return nil end
+   for _ = 1, 3 do
+      local w = RS.known(fn)
+      if not w or w.own_table then return nil end
+      fn = rawget(holder, w.backup)
+      if fn == nil then fn = holder[w.backup] end
+      if AP.check_pin(fn, pin) then return w.mod end
+   end
+   return nil
+end
+
 local function _pins()
    local d = _load_data()
    return type(d.pins) == 'table' and d.pins or {}
@@ -279,6 +300,14 @@ function AP.allowed(name, version, known)
       for i, pin in ipairs(pins) do
          AP.counters.checked = AP.counters.checked + 1
          local ok, why = AP.check_pin(o[i], pin)
+         if not ok then
+            local mod = _under_wrapper(o[i], pin)
+            if mod then
+               ok = true
+               AP.counters.under_wrapper = (AP.counters.under_wrapper or 0) + 1
+               log:always('ACEPIN %s: %s holds under %s\'s wrapper', name, tostring(pin[2]), mod)
+            end
+         end
          if not ok then reason = why; break end
       end
    end

@@ -34,6 +34,13 @@
    NEAR_HOLD blocks outside a real view plane (or behind the camera) is held too; a held one wakes within NEAR_WAKE.
    A camera that moves (a report with another pose) has the 48 blocks back at once; figures without a known
    stonehearth:entity_radius up to NEAR_RADIUS (large or unknown rigs) keep them always.
+   Slow motion (Codex G-1523, 2026-12-17; control bit mods.aoc.v1119_nearmove=false): while the camera moves slowly and
+   evenly, the same near rule holds with the wider margins MOVE_HOLD/MOVE_WAKE. Slow is two report steps in a row, each
+   within MOVE_GAP_S of the one before, with the same field of view and at most MOVE_MAX blocks and MOVE_TURN of the left
+   and up vectors per step (a moving camera is reported about every 200 ms; every report is a step, also two that reach
+   the server in one frame); a jump, a fast turn, a zoom, a gap or the first step after a stop gives the 48 blocks back.
+   The same field of view: its tangents within MOVE_FOV of each other, relative (the client measures them from its
+   projection at every report, and a moving camera's two measurements differ by up to about 3e-6).
 
    Only entities with an AI (or ai_packs), not the fish V-1116 rests. An entity with a running effect that was started
    before this module could record it is left alone until that effect has ended.
@@ -83,7 +90,8 @@ local _judged_at = nil
 local _polls = 0
 local _c = { candidates = 0, in_world = 0, held = 0, holds = 0, releases = 0, taken = 0, put_back = 0, judges = 0,
              unknown = 0, stale = 0, saves = 0, faults = 0, delivered = 0, mp = 0, left_in_list = 0, deferred = 0,
-             near_held = 0, near_still = 0, interp_off = 0, interp_back = 0, interp_held = 0, interp_delivered = 0 }
+             near_held = 0, near_still = 0, near_moving = 0, move_judges = 0, move_held = 0,
+             interp_off = 0, interp_back = 0, interp_held = 0, interp_delivered = 0 }
 V.counters = _c
 V._cell_active = false
 V.defer = true   -- CR-903 (Codex G-1442 #1); v1119_defer=false (diagnosis): a held figure's new effect is made and taken out
@@ -94,7 +102,15 @@ V.PRUNE_POLLS = 30   -- dead candidates go at least this often (polls, one a sec
 V.NEAR_WAKE = 14
 V.NEAR_STILL_S = 2
 V.NEAR_RADIUS = 1.5
+V.near_move = true   -- Codex G-1523; v1119_nearmove=false (diagnosis): a moving camera shows everything within 48 again
+V.MOVE_HOLD = 24
+V.MOVE_WAKE = 20
+V.MOVE_MAX = 9       -- blocks per report step (about 200 ms)
+V.MOVE_TURN = 0.18   -- change of the left or up vector per report step
+V.MOVE_GAP_S = 0.5   -- a report later than this after the one before is no continuous motion
+V.MOVE_FOV = 1e-3    -- relative change of the field of view's tangents that is still the same view
 local _pose = nil   -- the last reported camera pose and since when it has been reported unchanged
+local _mv = nil     -- the last report the motion rule saw, the run of slow steps and its verdict
 
 V._deps = {
    all = function() return _radiant.sim.get_all_entities() end,
@@ -437,11 +453,37 @@ function V._still(cam)
    end
    return cam.at - _pose.since >= V.NEAR_STILL_S
 end
-function V._reset_pose() _pose = nil end
+function V._reset_pose() _pose = nil; _mv = nil end
+
+-- whether the camera moves slowly and evenly: two report steps in a row, each within MOVE_GAP_S, the same field of view,
+-- at most MOVE_MAX blocks and MOVE_TURN of the left and up vectors per step (one verdict per report, keyed by the report
+-- itself). The steps are not scaled by the server's time: it stamps a report with its frame time, which puts reports the
+-- client sent 200 ms apart anywhere from 0 to a frame or two apart; the gap is only a continuity guard.
+function V._slow(cam)
+   local p = _mv
+   if p and p.cam == cam then return p.slow end
+   local run, slow = 0, false
+   if p and cam.lx and cam.ux and p.lx and p.ux then
+      local dt = cam.at - p.at
+      if dt >= 0 and dt <= V.MOVE_GAP_S and cam.tx and cam.ty and p.tx and p.ty and p.tx > 0 and p.ty > 0
+         and math.abs(cam.tx - p.tx) <= V.MOVE_FOV * p.tx and math.abs(cam.ty - p.ty) <= V.MOVE_FOV * p.ty then
+         local dist = math.sqrt((cam.x - p.x) ^ 2 + (cam.y - p.y) ^ 2 + (cam.z - p.z) ^ 2)
+         local turn = math.sqrt((cam.lx - p.lx) ^ 2 + (cam.ly - p.ly) ^ 2 + (cam.lz - p.lz) ^ 2)
+         local tilt = math.sqrt((cam.ux - p.ux) ^ 2 + (cam.uy - p.uy) ^ 2 + (cam.uz - p.uz) ^ 2)
+         if dist <= V.MOVE_MAX and turn <= V.MOVE_TURN and tilt <= V.MOVE_TURN then
+            run = p.run + 1
+            slow = run >= 2
+         end
+      end
+   end
+   _mv = { cam = cam, x = cam.x, y = cam.y, z = cam.z, lx = cam.lx, ly = cam.ly, lz = cam.lz, ux = cam.ux, uy = cam.uy,
+           uz = cam.uz, tx = cam.tx, ty = cam.ty, at = cam.at, run = run, slow = slow }
+   return slow
+end
 
 -- a figure V-1112's rule shows only because it is near: outside the widened screen as well, and its centre more than
 -- the margin outside a real view plane or behind the camera (the margin: NEAR_HOLD to hold, NEAR_WAKE to stay held)
-function V._near_out(cam, dx, dy, dz, held, near, hide, show)
+function V._near_out(cam, dx, dy, dz, held, near, hide, show, hold_m, wake_m)
    if dx * dx + dy * dy + dz * dz > near * near then return false end
    local z = dx * cam.fx + dy * cam.fy + dz * cam.fz
    local a = math.abs(dx * cam.lx + dy * cam.ly + dz * cam.lz)
@@ -450,7 +492,7 @@ function V._near_out(cam, dx, dy, dz, held, near, hide, show)
       local m = held and show or hide
       if a / (z * cam.tx) <= m and b / (z * cam.ty) <= m then return false end
    end
-   local margin = held and V.NEAR_WAKE or V.NEAR_HOLD
+   local margin = held and (wake_m or V.NEAR_WAKE) or (hold_m or V.NEAR_HOLD)
    if z < -margin then return true end
    return a > z * cam.tx + margin * math.sqrt(1 + cam.tx * cam.tx) or b > z * cam.ty + margin * math.sqrt(1 + cam.ty * cam.ty)
 end
@@ -470,6 +512,10 @@ function V.judge(cam)
    local view = V._deps.view()
    -- the near rule once per judge: a still camera with a frustum, V-1112's own distances
    local still = V.near and V._has_frustum(cam, view) and V._still(cam) or false
+   -- slow motion (Codex G-1523): the same rule with the wider margins
+   local moving = (not still) and V.near and V.near_move and V._has_frustum(cam, view) and V._slow(cam) or false
+   local hold_m, wake_m = V.NEAR_HOLD, V.NEAR_WAKE
+   if moving then hold_m, wake_m = V.MOVE_HOLD, V.MOVE_WAKE end
    local near, hide, show = view.SCREEN_NEAR or 48, view.SCREEN_HIDE or 1.6, view.SCREEN_SHOW or 1.4
    local near_held = 0
    local tick = V._deps.now()
@@ -486,7 +532,7 @@ function V.judge(cam)
       end
       local dx, dy, dz = px - cam.x, py - cam.y, pz - cam.z
       local seen = V._in_view(cam, dx, dy, dz, c.held, view)
-      if seen and still and _small(c) and V._near_out(cam, dx, dy, dz, c.held, near, hide, show) then
+      if seen and (still or moving) and _small(c) and V._near_out(cam, dx, dy, dz, c.held, near, hide, show, hold_m, wake_m) then
          seen = false
          near_held = near_held + 1
       end
@@ -499,10 +545,16 @@ function V.judge(cam)
    _c.in_world = in_world
    _c.near_held = near_held
    _c.near_still = still and 1 or 0
+   _c.near_moving = moving and 1 or 0
+   if moving then
+      _c.move_judges = _c.move_judges + 1
+      _c.move_held = _c.move_held + near_held
+   end
 end
 
-function V.scan()
-   for _, e in pairs(V._deps.all()) do
+-- list: the entity list to walk (radiant:game_loaded passes the shared one, V-1622); a fresh one otherwise
+function V.scan(list)
+   for _, e in pairs(list or V._deps.all()) do
       pcall(V._consider, e)
    end
 end
@@ -642,6 +694,8 @@ function V.on_camera()
       return
    end
    local cam = _camera()
+   -- every report is a motion step, also one that reaches the server in the frame of the one before (not judged then)
+   if cam and V.near and V.near_move then V._slow(cam) end
    if cam and cam.at ~= _judged_at then
       _judged_at = cam.at
       V.judge(cam)
@@ -662,7 +716,7 @@ end
 
 -- a loaded game brings its entities without post_create
 function V.on_game_loaded()
-   if _on and not MPGate.latched() then V.scan() end
+   if _on and not MPGate.latched() then V.scan(LoadPhase.load_entities(V._deps.all)) end
 end
 
 function V.state()
@@ -688,6 +742,7 @@ function V.active() return _on end
 
 function V._reset()
    _on, _installed, _armed, _cls, _cand, _by_mgr, _judged_at, _polls = false, false, false, nil, {}, {}, nil, 0
+   _mv = nil
    for k in pairs(_c) do _c[k] = 0 end
 end
 
@@ -740,6 +795,9 @@ function V.install(ctx)
    V.near = radiant.util.get_config('v1119_near', true) ~= false
    log:always('PATCH v1119_near %s', V.near and 'INSTALLED (with the camera still, a figure near it but well outside the view is held too)'
       or 'SKIPPED (diagnosis bit mods.aoc.v1119_near=false: everything within 48 blocks of the camera is shown)')
+   V.near_move = radiant.util.get_config('v1119_nearmove', true) ~= false
+   log:always('PATCH v1119_nearmove %s', (V.near and V.near_move) and 'INSTALLED (with the camera moving slowly and evenly, a figure near it but well outside the view is held too, with wider margins)'
+      or 'SKIPPED (diagnosis bit mods.aoc.v1119_nearmove=false or the near rule off: a moving camera shows everything within 48 blocks)')
    log:always('PATCH v1545_fix SKIPPED (withdrawn in the 0.99.9 hotfix: a figure that came back into view was drawn at its old place)')
 end
 

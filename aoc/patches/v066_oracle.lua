@@ -230,7 +230,7 @@ end
 local function _oracle()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present (vanilla mode)')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v066_oracle'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v066_oracle'), require('lib.ace_version').why('v066_oracle'))
    local JIC = require 'stonehearth.services.server.job.job_info_controller'
    assert(type(JIC) == 'table', 'JobInfoController is missing')
    assert(type(JIC._build_craftable_recipe_list) == 'function',

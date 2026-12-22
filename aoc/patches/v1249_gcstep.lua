@@ -13,6 +13,11 @@
    In the first minutes after the load the thread was 95 % busy with almost no leftover time, the heap swung 40 %
    with the engine's own step, and with the small step it peaked higher (1 087 MB against 861).
 
+   Since 1.1.0 the small step is 70 (Alviun 2026-12-16, chosen with Codex from a search over 40..100 on two towns at
+   speed 1 and 3, G-1501..G-1513): with little leftover time 59 and below let the heap climb to a trip and paid it back
+   in loops of 100 ms and more, 60..70 held; 70 keeps a margin over that limit for slower PCs and gave nearly all of the
+   gain (in-work collection 8.3 % of the work at 100, 6.4 % at 70, Rhekholm at speed 3; 6.5 % -> 3.1 % at 40, speed 1).
+
    So the small step is only used while the heap is steady. A watch reads the heap every POLL_MS and keeps the last
    RING readings (a minute). The small step is set when the highest of them is within STABLE_PCT of the lowest; it
    is put back when a reading stands TRIP_PCT above the lowest, and then the engine's value stays for a hold that
@@ -44,7 +49,10 @@ local _c = { applied = 0, restored = 0, polls = 0, trips = 0, overridden = 0, of
 V.counters = _c
 V._cell_active = false
 
-V.STEPMUL = 100
+V.STEPMUL = 70
+-- the multiplier the engine sets; a step below 100 is only taken over from this value (G-1501:
+-- never lower a multiplier another mod or a player set)
+V.ENGINE_STEPMUL = 400
 V.POLL_MS = 2000
 V.RING = 30
 V.STABLE_PCT = 12
@@ -121,12 +129,13 @@ end
 local function _set_small(heap)
    if _small_set then return true end
    local prev = V._deps.gc('setstepmul', V.STEPMUL)
-   if type(prev) ~= 'number' or prev <= V.STEPMUL then
-      -- nothing to gain, or not readable: leave what was there and stand down
+   if type(prev) ~= 'number' or prev <= V.STEPMUL or (V.STEPMUL < 100 and prev ~= V.ENGINE_STEPMUL) then
+      -- nothing to gain, not readable, or (below 100) not the engine's own value: leave what was there and stand down
       if type(prev) == 'number' then V._deps.gc('setstepmul', prev) end
       _latched_off = true
       _c.off = _c.off + 1
-      log:always('V1249 OFF for this session: the step multiplier found is %s, not above %d', tostring(prev), V.STEPMUL)
+      log:always('V1249 OFF for this session: the step multiplier found is %s, not %s %d', tostring(prev),
+         V.STEPMUL < 100 and 'the game\'s own, needed below' or 'above', V.STEPMUL)
       return false
    end
    _stock = prev
@@ -264,6 +273,25 @@ end
 
 function V.mode() return _mode end
 
+-- the small multiplier at run time, 40..399 (G-1501's windows of 100 against 40 in one session): while the small step
+-- is in effect and still the one set here it is changed in place (the band top, trips, holds and the MP latch stay);
+-- otherwise the next set uses it. Below 100 only when the value found at the set was the engine's own.
+function V.set_stepmul(n)
+   n = math.floor(tonumber(n) or 0)
+   if n < 40 or n > 399 then return false end
+   if _small_set then
+      if n < 100 and _stock ~= V.ENGINE_STEPMUL then return false end
+      local prev = V._deps.gc('setstepmul', n)
+      if prev ~= V.STEPMUL then
+         -- not ours any more: leave it (the next poll stands down)
+         V._deps.gc('setstepmul', prev)
+         return false
+      end
+   end
+   V.STEPMUL = n
+   return true
+end
+
 -- the trip's reference at run time ('top' or 'low'): the A/B windows of the two rules in one session
 function V.set_trip_ref(ref)
    assert(ref == 'top' or ref == 'low', 'trip reference is top or low')
@@ -297,7 +325,7 @@ function V._reset()
    _ring_clear()
    _win = { polls = 0 }
    for k in pairs(_c) do _c[k] = 0 end
-   V.STEPMUL, V.TRIP_PCT, V.STABLE_PCT = 100, 20, 12
+   V.STEPMUL, V.TRIP_PCT, V.STABLE_PCT = 70, 20, 12
    V.moving, V.MOVING_TRIP_PCT, _anchor = false, 50, nil
    V.trip_ref, _band_top = 'top', nil
 end

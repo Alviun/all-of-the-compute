@@ -7,7 +7,7 @@ local _installed = false
 local function _install()
    assert(rawget(_G, 'stonehearth_ace'), 'ACE not present')
    local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v138_fieldnodes'), 'ACE version mismatch')
+   assert(info and require('lib.ace_version').known(info.version, 'v138_fieldnodes'), require('lib.ace_version').why('v138_fieldnodes'))
 
    local ZR = radiant.mods.require('stonehearth.renderers.zone_renderer')
    assert(type(ZR) == 'table', 'ZoneRenderer saknas')
