@@ -44,8 +44,8 @@ Here the mod name identifies the **content being requested**, not necessarily th
 
 | Mod | What could not be loaded | Installs | Hits | Last seen |
 |---|---|---:|---:|---|
-| [`gobbo`][gobbo] | `weapons:steel_sword`, `weapons:bone_sword`, `upgrades:bronze_beast_tamer_claw` and 34 more products<br>Recipes of the blacksmith, `firefly_oresmith` and `swamp_goblins` crafters make items these games’ copy of `gobbo` did not have. All are present in the copy checked on 19 December, so another version or load order is likely | 3 | 314 | 22 Dec |
-| [`swamp_goblins`][swamp_goblins] | `jobs:worker`, `jobs:warrior`, `kingdoms:warrior_hearth` and nine more jobs and kingdom entries<br>Loading saved games’ jobs. Even `jobs:worker` is missing, so the saves probably come from games that had the mod | 3 | 84 | 20 Dec |
+| [`gobbo`][gobbo], asked for by [`cy_firefly_plus`][cy_firefly_plus] | `weapons:steel_sword`, `weapons:bone_sword`, `upgrades:bronze_beast_tamer_claw` and 34 more products<br>Firefly+ (`cy_firefly_plus`) adds recipes that make `gobbo` items and lists `gobbo` as required, but most of these games ran without it. Not a fault in `gobbo`: with both mods on, the recipes load. The hits are one per recipe and load | 3 | 314 | 22 Dec |
+| [`swamp_goblins`][swamp_goblins] | `jobs:worker`, `jobs:warrior`, `kingdoms:warrior_hearth` and nine more jobs and kingdom entries<br>Loading saved games made with the mod after it was switched off | 3 | 84 | 20 Dec |
 | [`swamp_goblins`][swamp_goblins] | `jobs:npc:baby`<br>Loading a job | 3 | 22 | 21 Dec |
 | [`cm`][cm] | `build:brushes:pattern:wood_blended_diagonal`<br>A building template needs Clan Muramasa | 3 | 14 | 14 Dec |
 | [`miner_prof`][miner_prof] | `jobs:miner`<br>Loading a job | 3 | 11 | 21 Dec |
@@ -78,6 +78,7 @@ Here the mod name identifies the **content being requested**, not necessarily th
 [cy_build_expansion]: https://steamcommunity.com/sharedfiles/filedetails/?id=3766836432
 [cy_editor]: https://steamcommunity.com/sharedfiles/filedetails/?id=3786991888
 [cy_enemy_expansion]: https://steamcommunity.com/sharedfiles/filedetails/?id=3695309202
+[cy_firefly_plus]: https://steamcommunity.com/sharedfiles/filedetails/?id=3778485076
 [cy_furnitures]: https://steamcommunity.com/sharedfiles/filedetails/?id=3677669187
 [cy_kmt]: https://steamcommunity.com/sharedfiles/filedetails/?id=3669074083
 [gobbo]: https://steamcommunity.com/sharedfiles/filedetails/?id=1865245283
