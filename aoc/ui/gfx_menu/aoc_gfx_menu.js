@@ -7,13 +7,14 @@
 // draws a new layout over them and writes each choice into the control that owns it, at once, as a click on that
 // control would. Nothing is written to the config before OK. Opening the page changes one control at most: a
 // draw distance saved between the steps of 100 is set to the nearest step (see snapDraw).
-// Layout (order and wording decided on the plan page of 2026-11-22, measurements in
-// research/GRAPHICS_SETTINGS_CODE_2026-11-22.md): Display (the resolution dropdown of resolution_setting.js, which
-// lives in this tab, fullscreen, vertical sync); Shadows (AOC shadows / the game's own / off) and Lamps and
-// fires (10 / 50 / 100 / 250) as the two rows that change the frame most; Ambient occlusion, Anti-aliasing and Draw
-// distance; Skip off-screen figures; the field of view; a collapsed Troubleshooting part with the fallback renderer
-// (the light limit is set to 1 while it is on) and the speech bubble icons. Presets: Best look, Performance, Custom,
-// with AOC's own recommendation per graphics card (the game's card list ends at the GTX 900 series).
+// Layout: one heading per thing the player sees (2026-12-23, C-1206/G-1618; the measurements are in
+// research/GRAPHICS_SETTINGS_CODE_2026-11-22.md). Display (the resolution dropdown of resolution_setting.js, which
+// lives in this tab, fullscreen, vertical sync); Shadows (AOC shadows / the game's own / off, and below it only the
+// choices the shadows in use have); Lamps and fires (10 / 50 / 100 / 250 lit, Faster lamps, Dark far lamps); Picture
+// (ambient occlusion, anti-aliasing, draw distance, off-screen figures, the field of view); a collapsed
+// Troubleshooting part with the fallback renderer (the light limit is set to 1 while it is on) and the speech bubble
+// icons. Presets: Best look, Performance, Custom, with AOC's own recommendation per graphics card (the game's card
+// list ends at the GTX 900 series).
 // The field of view is new: the engine keeps 45 degrees and puts it back at every Apply and window resize, so the
 // value is saved as mods.aoc.gfx_fov and set again through aoc:gfx_fov (call_handlers/gfx_call_handler.lua) after
 // OK, after a resize and when the game page loads. The slider moves in steps of 5 degrees; sliding shows the new view
@@ -43,16 +44,16 @@
       presetsTitle: 'Presets',
       preset: { best: 'Best look', perf: 'Performance', custom: 'Custom' },
       presetHint: {
-         best: 'AOC shadows, 100 lamps and fires, ambient occlusion and anti-aliasing on, draw distance 1000, the extra performance switches off.',
-         perf: 'For weak graphics cards: shadows and ambient occlusion off, draw distance 500, 50 lamps and fires, the extra performance switches on.',
+         best: 'AOC shadows, 100 lamps and fires, ambient occlusion and anti-aliasing on, draw distance 1000.',
+         perf: 'For weak graphics cards: shadows and ambient occlusion off, draw distance 500, 50 lamps and fires, off-screen figures skipped.',
          custom: 'Your own choices below.'
       },
-      groups: { display: 'Display', big: 'Biggest effect', picture: 'Picture quality', extra: 'Extra performance', camera: 'Camera', trouble: 'Troubleshooting' },
+      groups: { display: 'Display', shadows: 'Shadows', lamps: 'Lamps and fires', picture: 'Picture', trouble: 'Troubleshooting' },
       res: 'Resolution',
       full: 'Fullscreen',
       vsync: 'Vertical sync',
       vsyncHint: 'Holds the frame rate at your monitor\'s refresh rate.',
-      shadows: 'Shadows',
+      shadows: 'Shadow type',
       shadowMode: { aoc: 'AOC shadows', game: 'Game\'s own', off: 'Off' },
       shadowHint: {
          aoc: 'The sun, lamps and fires cast shadows. The fastest shadows.',
@@ -70,8 +71,7 @@
       gameDetail: 'Shadow detail',
       gameDetailHint: 'Sharper shadow edges at higher levels. Every level cost the same in our test.',
       lampShadows: 'Lamp shadows',
-      lights: 'Lamps and fires',
-      lightsSmall: 'How many can shine at once',
+      lights: 'Lit at the same time',
       lightStep: { 10: '10', 50: '50', 100: '100', 250: '250' },   // "250", not "All" (Alviun 2026-11-22)
       lightHint: {
          10: 'Only the 10 that light most of your view shine. Saves about 3 % in a town with hundreds of lit lamps, and most of them stay dark.',
@@ -253,8 +253,9 @@
       for (var name in PRESETS) {
          var p = PRESETS[name];
          var draw = Math.max(st.drawMin, Math.min(st.drawMax, p.draw));
-         // a switch the page does not have (no ACE row for it) is not part of the comparison
-         var extra = (!st.hasPerfShadows || st.effPerfShadows === p.extra) && (!st.hasNoFog || st.effNoFog === p.extra) && (!st.hasSkip || st.effSkip === p.extra);
+         // a switch the page does not have (no ACE row for it) is not part of the comparison, nor is Performance shadows
+         // while the game's own shadows are not the ones in use (it changes only those, and its row is hidden)
+         var extra = (!st.hasPerfShadows || st.shadowMode !== 'game' || st.effPerfShadows === p.extra) && (!st.hasNoFog || st.effNoFog === p.extra) && (!st.hasSkip || st.effSkip === p.extra);
          if (extra && st.shadowMode === (p.shadows ? mode : 'off') && st.lights === p.lights && st.ao === p.ao && st.aa === p.aa && st.draw === draw) { return name; }
       }
       return 'custom';
@@ -369,11 +370,14 @@
    // the window and keep their values: ACE's own Apply reads them.
    var MOVED = ['perf_preset', 'perf_shadows', 'perf_no_distance_fog', 'perf_offscreen_figures', 'shadows_classic_edges', 'perf_far_lamps', 'perf_lamp_particles', 'shadows_items'];
    function hideMoved(view) {
+      var before = counters.moved;
       for (var i = 0; i < MOVED.length; i++) {
          var e = one(view, '#opt__aoc__' + MOVED[i]);
          var r = e ? e.closest('.setting') : null;
          if (r && r.length && !r.hasClass('aocGfxMoved')) { r.addClass('aocGfxMoved'); counters.moved++; }
       }
+      // their box on the Gameplay tab goes with them (setting_groups.js)
+      if (counters.moved !== before && window.AOCSettingGroups && AOCSettingGroups.refresh) { AOCSettingGroups.refresh(); }
    }
    // AOC's older "Graphics performance" list is not a choice on this page. A saved Max optimization or Game look
    // keeps working as it did; the first time the player changes one of the three switches or picks a preset, the
@@ -450,8 +454,10 @@
       // the tab ends above the window's OK and Cancel, which otherwise lie over a long tab's last rows
       '#settings .settingsDiv .window #graphicsTab.aocGfxOn { bottom: 166px; }',
       '#aocGfx { padding: 0 6px 16px 0; }',
-      '.aocGfxPointer { margin: 4px 0 12px 0; padding: 8px 10px; border: 1px solid #000; background: rgba(0,0,0,0.13); }',
-      '.aocGfxPointer button { margin: 6px 0 0 0; display: block; }',
+      '.aocGfxPointer { margin: 8px 0 0 2px; }',
+      // a border, not text-decoration: the game's black edge around text is drawn around an underline as well
+      '.aocGfxPointer .aocGfxPointerBtn { color: #7fd0ff; border-bottom: 1px solid; cursor: pointer; }',
+      '.aocGfxPointer .aocGfxPointerBtn:hover { color: #fff; }',
       // The look is the game's own: text inherits the window's font, group titles are its h3 (header font and colour),
       // names are its labels, small grey text is its graphics card line (#gfxCardSetting), and every group stands in
       // a bordered box as the game's own tab does (.settingsBorder: a black line, 10 px inside), one row per setting
@@ -460,8 +466,7 @@
       '#aocGfx .aocGfxBox { border: 1px solid #000; background: rgba(0,0,0,0.13); padding: 2px 14px; margin: 6px 0 0 0; }',
       '#aocGfx .aocGfxRow { position: relative; padding: 12px 0 13px 0; }',
       '#aocGfx .aocGfxRow + .aocGfxRow { border-top: 1px solid rgba(0,0,0,0.38); }',
-      '#aocGfx .aocGfxSub { margin: 10px 0 0 12px; padding: 2px 0 2px 16px; border-left: 3px solid rgba(0,0,0,0.38); }',
-      '#aocGfx .aocGfxSub .aocGfxPart + .aocGfxPart { margin-top: 10px; }',
+      '#aocGfx .aocGfxSub .aocGfxRow { border-top: 1px solid rgba(0,0,0,0.38); }',
       '#aocGfx .aocGfxLine { position: relative; min-height: 32px; }',
       '#aocGfx .aocGfxCard { color: #a8a8a8; font-size: 12px; line-height: 18px; margin: 0 0 8px 0; }',
       '#aocGfx .aocGfxCard b { color: #fff; font-weight: normal; }',
@@ -490,6 +495,7 @@
       '#aocGfx button.aocGfxBtn { min-width: 0; font-size: 14px; padding: 2px 12px; }',
       // the resolution list: ACE's own selector (the game's "well" frame) where the page has it, a plain one otherwise
       '#aocGfx .aocGfxResHolder { display: inline-block; vertical-align: top; }',
+      '#aocGfx #aocGfxResRow label.aocGfxName { padding-top: 13px; }',
       '#aocGfx .aocGfxResHolder .custom-select { width: 300px; }',
       '#aocGfx select.aocGfxSelect { background: #222; color: #eee; border: 1px solid #555; padding: 2px 6px; font-size: 14px; margin-top: 5px; }',
       '#aocGfx #aocGfxPreset .opt[data-rec="1"] label:after { content: " \\2605"; color: #ffc000; }',
@@ -500,7 +506,6 @@
       '#aocGfx .aocGfxFoot, #aocGfx label.aocGfxName small, #aocGfx .aocGfxMark, #aocGfx .aocGfxState, #aocGfx .aocGfxRecLine { display: none !important; }',
       '#aocGfx .aocGfxRow { padding: 7px 0 8px 0; }',
       '#aocGfx .aocGfxCard { margin: 0 0 4px 0; }',
-      '#aocGfx .aocGfxSub { margin-top: 6px; }',
       '#aocGfx h3.aocGfxGroup { margin-top: 16px; }',
       '#aocGfx .aocGfxTipped { cursor: default; }',
       '#aocGfx .aocGfxGone { display: none !important; }',
@@ -590,6 +595,10 @@
       var tab = one(view, '#graphicsTab');
       if (!tab) { return false; }
       ensureStyle();
+      // the resolution row stands there from the first picture: its control is made from the same answer of the engine
+      view._aocGfxRender = null;
+      try { if (o && o.xres && typeof view._aocSyncResolutionControl === 'function') { view._aocSyncResolutionControl(o); } } catch (eR) { fault('resolution row', eR); }
+      view._aocGfxRender = function () { render(view); };
       tab.find('#aocGfx').remove();
       var S = view._aocGfx = view._aocGfx || {};
       S.card = (o && o.gfx_card_renderer) || S.card || '';
@@ -638,24 +647,23 @@
       full.box.on('change', changed(function () { setBox(view, '#opt_enableFullscreen', $(this).is(':checked')); }));
       vs.box.on('change', changed(function () { setBox(view, '#opt_enableVsync', $(this).is(':checked')); }));
 
-      // Biggest effect: shadows, lamps and fires
-      var bBig = box(), r2 = row(2);
+      // Shadows: which ones, then only the choices those have
+      var bShadows = box(), r2 = row(2);
       r2.append(div('aocGfxLine').append(named(T.shadows))
          .append(seg('aocGfxShadows', [{ v: 'aoc', label: T.shadowMode.aoc }, { v: 'game', label: T.shadowMode.game }, { v: 'off', label: T.shadowMode.off }])));
       r2.append(foot(2, 'CPU', div('aocGfxHint').attr('id', 'aocGfxShadowsHint')));
       r2.on('change', '#aocGfxShadows input', changed(function () { setShadowMode(view, $(this).val()); }));
 
       var subAoc = div('aocGfxSub').attr('id', 'aocGfxSubAoc'), classic = check('aocGfxClassic', T.classic);
-      subAoc.append(div('aocGfxPart')
+      subAoc.append(div('aocGfxRow')
          .append(div('aocGfxLine').append(named(T.aocDetail))
             .append(seg('aocGfxAocDetail', [{ v: 1, label: AOC_DETAIL[1] }, { v: 2, label: AOC_DETAIL[2] }, { v: 3, label: AOC_DETAIL[3] }])))
          .append(foot(null, null, div('aocGfxHint', T.aocDetailHint))));
-      subAoc.append(div('aocGfxPart').attr('id', 'aocGfxClassicRow').append(classic.wrap).append(foot(null, null, div('aocGfxHint', T.classicHint))));
       // V-1260: two switches that also work together (Alviun via Codex G-1499); both off is All
       var itNear = check('aocGfxItemsNear', T.itemsNear), itTop = check('aocGfxItemsTop', T.itemsTop);
-      subAoc.append(div('aocGfxPart').attr('id', 'aocGfxItemsNearRow').append(itNear.wrap).append(foot(2, 'CPU', div('aocGfxHint', T.itemsNearHint))));
-      subAoc.append(div('aocGfxPart').attr('id', 'aocGfxItemsTopRow').append(itTop.wrap).append(foot(2, 'CPU', div('aocGfxHint', T.itemsTopHint))));
-      r2.append(subAoc);
+      subAoc.append(div('aocGfxRow').attr('id', 'aocGfxItemsNearRow').append(itNear.wrap).append(foot(2, 'CPU', div('aocGfxHint', T.itemsNearHint))));
+      subAoc.append(div('aocGfxRow').attr('id', 'aocGfxItemsTopRow').append(itTop.wrap).append(foot(2, 'CPU', div('aocGfxHint', T.itemsTopHint))));
+      subAoc.append(div('aocGfxRow').attr('id', 'aocGfxClassicRow').append(classic.wrap).append(foot(null, null, div('aocGfxHint', T.classicHint))));
       var itemsKey = function () {
          var n = itNear.box.is(':checked'), t = itTop.box.is(':checked');
          return n ? (t ? 'near_top' : 'near') : (t ? 'top' : 'off');
@@ -666,25 +674,37 @@
       classic.box.on('change', changed(function () { setBox(view, '#opt__aoc__shadows_classic_edges', $(this).is(':checked')); }));
 
       var subGame = div('aocGfxSub').attr('id', 'aocGfxSubGame'), gd = $('<div>').attr('id', 'aocGfxGameDetail'), lampSh = check('aocGfxLampShadows', T.lampShadows);
-      subGame.append(div('aocGfxPart')
+      subGame.append(div('aocGfxRow')
          .append(div('aocGfxLine').append(named(T.gameDetail)).append($('<span>').addClass('aocGfxSlide').append(gd))
             .append($('<span>').addClass('aocGfxOut').attr('id', 'aocGfxGameDetailOut')))
          .append(foot(null, null, div('aocGfxHint', T.gameDetailHint))));
-      subGame.append(div('aocGfxPart').append(lampSh.wrap));
-      r2.append(subGame);
+      subGame.append(div('aocGfxRow').append(lampSh.wrap));
+      // the number of the sun's shadow maps: AOC shadows draw the sun without them (v1003_hshadow.lua switches the
+      // game's Light stage off), so the choice stands here only
+      var ps = check('aocGfxPerfShadows', T.perfShadows);
+      subGame.append(div('aocGfxRow').attr('id', 'aocGfxPerfShadowsRow').append(ps.wrap).append(foot(1, 'CPU', div('aocGfxHint', T.perfShadowsHint))));
+      ps.box.on('change', changed(function () { setExtra(view, '#opt__aoc__perf_shadows', $(this).is(':checked')); }));
       gd.slider({ min: 1, max: 5, step: 1, value: 3, slide: function (ev, ui) {
          try { setDetail(view, ui.value); counters.changes++; gameCustom(view); root.find('#aocGfxGameDetailOut').text(ui.value); } catch (e) { fault('shadow detail', e); }
       }, stop: function () { render(view); } });
       lampSh.box.on('change', changed(function () { setLampShadows(view, $(this).is(':checked')); }));
+      root.append(group(T.groups.shadows)).append(bShadows.append(r2).append(subAoc).append(subGame));
 
-      var r3 = row(3);
-      r3.append(div('aocGfxLine').append(named(T.lights, T.lightsSmall))
+      // Lamps and fires: how many shine, and AOC's two switches for them (each its own, not part of the presets)
+      var bLamps = box(), r3 = row(3);
+      r3.append(div('aocGfxLine').append(named(T.lights))
          .append(seg('aocGfxLights', [{ v: 10, label: T.lightStep[10] }, { v: 50, label: T.lightStep[50] }, { v: 100, label: T.lightStep[100] }, { v: 250, label: T.lightStep[250] }])));
       r3.append(foot(3, 'CPU', div('aocGfxHint').attr('id', 'aocGfxLightsHint')));
       r3.on('change', '#aocGfxLights input', changed(function () { setLights(view, parseInt($(this).val(), 10)); }));
-      root.append(group(T.groups.big)).append(bBig.append(r2).append(r3));
+      var lp = check('aocGfxLampParts', T.lampParts);   // V-1309
+      var rp = div('aocGfxRow').attr('id', 'aocGfxLampPartsRow').append(lp.wrap).append(foot(2, 'GPU', div('aocGfxHint', T.lampPartsHint)));
+      var fl = check('aocGfxFarLamps', T.farLamps);     // V-1303
+      var rl = div('aocGfxRow').attr('id', 'aocGfxFarLampsRow').append(fl.wrap).append(foot(2, 'CPU', div('aocGfxHint', T.farLampsHint)));
+      lp.box.on('change', changed(function () { setBox(view, '#opt__aoc__perf_lamp_particles', $(this).is(':checked')); }));
+      fl.box.on('change', changed(function () { setBox(view, '#opt__aoc__perf_far_lamps', $(this).is(':checked')); }));
+      root.append(group(T.groups.lamps)).append(bLamps.append(r3).append(rp).append(rl));
 
-      // Picture quality
+      // Picture
       var bPicture = box(), r4 = row(4), ao = check('aocGfxAo', T.ao), r5 = row(5), aa = check('aocGfxAa', T.aa), r6 = row(6), dd = $('<div>').attr('id', 'aocGfxDraw');
       r4.append(ao.wrap).append(foot(1, 'GPU', div('aocGfxHint').attr('id', 'aocGfxAoHint')));
       ao.box.on('change', changed(function () { setBox(view, '#opt_enableSsao', $(this).is(':checked')); }));
@@ -698,41 +718,29 @@
          try { setDraw(view, ui.value); counters.changes++; gameCustom(view); root.find('#aocGfxDrawOut').text(ui.value); } catch (e) { fault('draw distance', e); }
       }, stop: function () { render(view); } });
 
-      // Extra performance
-      // AOC's own frame-rate switches (ACE's rows for them, hidden under Gameplay); the preset row at the top sets them
-      var ps = check('aocGfxPerfShadows', T.perfShadows), nf = check('aocGfxNoFog', T.noFog);
-      var rs = div('aocGfxRow').attr('id', 'aocGfxPerfShadowsRow').append(ps.wrap).append(foot(1, 'CPU', div('aocGfxHint').attr('id', 'aocGfxPerfShadowsHint')));
-      var rf = div('aocGfxRow').attr('id', 'aocGfxNoFogRow').append(nf.wrap).append(foot(1, 'CPU', div('aocGfxHint').attr('id', 'aocGfxNoFogHint')));
-      var r7 = row(7).attr('id', 'aocGfxSkipRow'), skip = check('aocGfxSkip', T.skip);
-      r7.append(skip.wrap).append(foot(1, 'CPU', div('aocGfxHint').attr('id', 'aocGfxSkipHint')));
-      // V-1303: on its own switch, not part of the presets
-      var fl = check('aocGfxFarLamps', T.farLamps);
-      var rl = div('aocGfxRow').attr('id', 'aocGfxFarLampsRow').append(fl.wrap).append(foot(2, 'CPU', div('aocGfxHint').attr('id', 'aocGfxFarLampsHint')));
-      // V-1309: on its own switch, not part of the presets
-      var lp = check('aocGfxLampParts', T.lampParts);
-      var rp = div('aocGfxRow').attr('id', 'aocGfxLampPartsRow').append(lp.wrap).append(foot(2, 'GPU', div('aocGfxHint').attr('id', 'aocGfxLampPartsHint')));
-      root.append(group(T.groups.extra).attr('id', 'aocGfxExtraGroup')).append(box().attr('id', 'aocGfxExtraBox').append(rs).append(rf).append(r7).append(rl).append(rp));
-      fl.box.on('change', changed(function () { setBox(view, '#opt__aoc__perf_far_lamps', $(this).is(':checked')); }));
-      lp.box.on('change', changed(function () { setBox(view, '#opt__aoc__perf_lamp_particles', $(this).is(':checked')); }));
-      ps.box.on('change', changed(function () { setExtra(view, '#opt__aoc__perf_shadows', $(this).is(':checked')); }));
+      // AOC's own switches for what is drawn (ACE's rows for them, hidden under Gameplay); the presets set them
+      var nf = check('aocGfxNoFog', T.noFog), skip = check('aocGfxSkip', T.skip);
+      var rf = div('aocGfxRow').attr('id', 'aocGfxNoFogRow').append(nf.wrap).append(foot(1, 'CPU', div('aocGfxHint', T.noFogHint)));
+      var r7 = row(7).attr('id', 'aocGfxSkipRow').append(skip.wrap).append(foot(1, 'CPU', div('aocGfxHint', T.skipHint)));
       nf.box.on('change', changed(function () { setExtra(view, '#opt__aoc__perf_no_distance_fog', $(this).is(':checked')); }));
       skip.box.on('change', changed(function () { setExtra(view, '#opt__aoc__perf_offscreen_figures', $(this).is(':checked')); }));
 
-      // Camera: the field of view, alone and last
+      // the field of view, last; the way back to 45 shows only when it is another value
       var r8 = row(8), fv = $('<div>').attr('id', 'aocGfxFov');
       var mark = $('<span>').addClass('aocGfxMark').text(T.fovMark)
          .css('left', (100 * (FOV_DEFAULT - FOV_MIN) / (FOV_MAX - FOV_MIN)) + '%');
       r8.append(div('aocGfxLine').append($('<label>').addClass('aocGfxName wide').text(T.fov))
          .append($('<span>').addClass('aocGfxSlide').append(fv).append(mark))
          .append($('<span>').addClass('aocGfxOut').attr('id', 'aocGfxFovOut')));
-      r8.append(div('aocGfxLine').append($('<span>').addClass('aocGfxState').attr('id', 'aocGfxFovState'))
+      r8.append(div('aocGfxLine').attr('id', 'aocGfxFovBack').append($('<span>').addClass('aocGfxState').attr('id', 'aocGfxFovState'))
          .append($('<button>').attr({ type: 'button', id: 'aocGfxFovReset' }).addClass('aocGfxBtn').text(T.fovReset)));
       r8.append(foot(null, null, div('aocGfxHint', T.fovHint)));
-      root.append(group(T.groups.camera)).append(box().append(r8));
+      bPicture.append(rf).append(r7).append(r8);
       var showFov = function (v) {
          S.fov = clampFov(v);
          root.find('#aocGfxFovOut').text(S.fov + '°');
          root.find('#aocGfxFovState').text(S.fov === FOV_DEFAULT ? T.fovDefault : fill(T.fovChanged, S.fov));
+         root.find('#aocGfxFovBack').toggleClass('aocGfxGone', S.fov === FOV_DEFAULT);
       };
       fv.slider({ min: FOV_MIN, max: FOV_MAX, step: FOV_STEP, value: FOV_DEFAULT, slide: function (ev, ui) {
          try { showFov(ui.value); callFov(S.fov, 'slider'); counters.changes++; } catch (e) { fault('field of view', e); }
@@ -897,30 +905,24 @@
          }
          root.find('#aocGfxDrawOut').text(st.draw);
 
-         var anyExtra = st.hasSkip || st.hasPerfShadows || st.hasNoFog || st.hasFarLamps || st.hasLampParts;
-         gone('#aocGfxExtraGroup', !anyExtra);
-         gone('#aocGfxExtraBox', !anyExtra);
          gone('#aocGfxPerfShadowsRow', !st.hasPerfShadows);
          box('aocGfxPerfShadows', st.effPerfShadows);
-         root.find('#aocGfxPerfShadowsHint').text(T.perfShadowsHint);
          gone('#aocGfxNoFogRow', !st.hasNoFog);
          box('aocGfxNoFog', st.effNoFog);
-         root.find('#aocGfxNoFogHint').text(T.noFogHint);
          hideMoved(view);
+         gameplayPointer(view);
          gone('#aocGfxSkipRow', !st.hasSkip);
          box('aocGfxSkip', st.effSkip);
-         root.find('#aocGfxSkipHint').text(T.skipHint);
          gone('#aocGfxFarLampsRow', !st.hasFarLamps);
          box('aocGfxFarLamps', st.farLamps);
-         root.find('#aocGfxFarLampsHint').text(T.farLampsHint);
          gone('#aocGfxLampPartsRow', !st.hasLampParts);
          box('aocGfxLampParts', st.lampParts);
-         root.find('#aocGfxLampPartsHint').text(T.lampPartsHint);
 
          var fv = root.find('#aocGfxFov');
          if (fv.hasClass('ui-slider') && fv.slider('value') !== st.fov) { fv.slider('value', st.fov); }
          root.find('#aocGfxFovOut').text(st.fov + '°');
          root.find('#aocGfxFovState').text(st.fov === FOV_DEFAULT ? T.fovDefault : fill(T.fovChanged, st.fov));
+         gone('#aocGfxFovBack', st.fov === FOV_DEFAULT);
 
          box('aocGfxFallback', st.fallback);
          off('#aocGfxFallback', st.fallbackForced);
@@ -961,29 +963,28 @@
       }
    }
 
-   // The Gameplay tab (ACE's modded settings) lists AOC's few gameplay options; the rest of AOC's settings that players
-   // look for (shadows, lamps and fires, off-screen figures, the field of view) are on the Graphics tab, which this page
-   // draws. A line at the top of AOC's section says so, with a button that opens that tab (the tab's own click).
+   // A line at the top of AOC's section on the Gameplay tab says where the picture options are, with a link that opens the
+   // Graphics tab (the tab's own click). Placed from the drawn page, as the moved rows are hidden, so it stands there
+   // whichever way the section was built (ACE's own code or V-349's), and once.
    function tr(key, en) {
       try { var t = i18n.t(key); if (typeof t === 'string' && t !== '' && t !== key && t.indexOf('gfx_pointer') < 0) { return t; } } catch (e) {}
       return en;
    }
-   function gameplayPointer(view, r) {
-      if (!r || !r.section || !r.section.prepend) { return; }
-      var note = $('<div class="aocGfxPointer">');
-      note.append($('<span>').text(tr('aoc:settings.gfx_pointer.text',
-         'More AOC settings are on the Graphics tab: shadows, lamps and fires, figures out of view and the field of view.')));
-      note.append($('<button class="aocGfxPointerBtn">').text(tr('aoc:settings.gfx_pointer.button', 'Open the Graphics tab')).on('click', function (e) {
-         if (e && e.preventDefault) { e.preventDefault(); }
+   function gameplayPointer(view) {
+      var row = one(view, '#gameplayTab .modSettings [id^="opt__aoc__"]');
+      var sec = row ? row.closest('.modSettings') : null;
+      if (!sec || !sec.length || sec.children('.aocGfxPointer').length) { return false; }
+      // the words in [ ] are the link; a translation without them gets the whole line as one
+      var text = tr('aoc:settings.gfx_pointer.text', 'Shadows, lamps and draw distance are on the [Graphics] tab.');
+      var m = /^([^\[]*)\[([^\]]+)\](.*)$/.exec(text) || [text, '', text, ''];
+      var link = $('<span class="aocGfxPointerBtn">').text(m[2]).on('click', function () {
          view.$('.tab[tabPage="graphicsTab"]').click();
-         var g = view.$('#aocGfx');
-         if (g.length && g[0].scrollIntoView) { g[0].scrollIntoView(); }
-      }));
-      r.section.prepend(note);
-      // ACE gives a section with a dropdown a fixed height (settings.js:1229); the line needs room in it
-      var h = r.section[0] && r.section[0].style && r.section[0].style.height;
-      if (h) { r.section.height(parseInt(h, 10) + 52); }
+         var g = view.$('#graphicsTab');
+         if (g.length) { g[0].scrollTop = 0; }
+      });
+      sec.prepend($('<div class="aocGfxPointer">').append(document.createTextNode(m[1]), link, document.createTextNode(m[3])));
       counters.pointer = (counters.pointer || 0) + 1;
+      return true;
    }
    api.gameplayPointer = gameplayPointer;
 
@@ -1033,15 +1034,6 @@
             return this._super.apply(this, arguments);
          }
       });
-      if (typeof proto._createGameplayDivForMod === 'function') {
-         W.reopen({
-            _createGameplayDivForMod: function (mod, settings) {
-               var r = this._super.apply(this, arguments);
-               if (mod === 'aoc') { try { gameplayPointer(this, r); } catch (e) { fault('gameplay pointer', e); } }
-               return r;
-            }
-         });
-      }
       W.proto();   // flush the lazy reopen
       counters.installed = 1;
       counters.install_state = 'installed';

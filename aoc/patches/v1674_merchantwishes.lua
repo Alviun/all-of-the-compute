@@ -1,0 +1,90 @@
+--[[
+   V-1674 A merchant's wish that names nothing (gate v1674_fix, default on; kill switch mods.aoc.v1674_fix=false; server;
+   MPGate first; ACE only).
+
+   ACE's merchants pay more for the things they look for, and the shop window lists those wishes with a picture
+   (ace_shop.lua:243-273, shop_bulletin_dialog.js:262-320). A wish is an item's name or a kind of material, and the window
+   leaves out a kind it has no name for. Eighteen wishes in the shipped data (data/mercantile/merchants) name nothing:
+     - six give an item's name as if it were a kind (the sapling pot of the three lumber merchants, the water planter of the
+       three fishers). Nothing is of that kind, so the wish is neither shown nor paid;
+     - twelve look for "raw_food vegetable leafy", "savory" or "hearty" (general goods, two holiday merchants), where every
+       other wish and ACE's own list of names has "food_container raw_food vegetable ...". They do pay two to three and a
+       half times the price, but the player is never told.
+   Each of them still takes one of the merchant's four to six wishes.
+
+   Fix: when the merchants are read, those five spellings are written as the rest of ACE's data writes them. Every leafy,
+   savory and hearty vegetable in ACE is a food container, so what they pay for stays the same.
+]]
+
+local MPGate = require 'lib.mp_gate'
+
+local V = {}
+local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1674'))
+local PATH = 'stonehearth_ace.services.server.mercantile.mercantile_service'
+local _installed = false
+local _c = { mended = 0, faults = 0, delivered = 0 }
+V.counters = _c
+
+V.WISHES = {
+   ['stonehearth_ace:planters:pot:sapling'] = { uri = 'stonehearth_ace:planters:pot:sapling' },
+   ['stonehearth_ace:planters:water'] = { uri = 'stonehearth_ace:planters:water' },
+   ['raw_food vegetable leafy'] = { material = 'food_container raw_food vegetable leafy' },
+   ['raw_food vegetable savory'] = { material = 'food_container raw_food vegetable savory' },
+   ['raw_food vegetable hearty'] = { material = 'food_container raw_food vegetable hearty' },
+}
+
+-- merchants: the service's own deep copies, never the shared data files
+function V._mend(merchants)
+   local n = 0
+   for _, merchant in pairs(merchants or {}) do
+      local options = merchant.shoptions
+      for _, wish in ipairs(options and options.wanted_items or {}) do
+         local right = not wish.uri and wish.material and V.WISHES[wish.material]
+         if right then
+            wish.uri, wish.material = right.uri, right.material
+            n = n + 1
+         end
+      end
+   end
+   _c.mended = _c.mended + n
+   if n > 0 and _c.delivered == 0 then
+      _c.delivered = 1
+      log:always('V1674 DELIVERED #1 merchants\' wishes that named nothing: %d corrected', n)
+   end
+   return n
+end
+
+local function mend(service)
+   if MPGate.latched() then return end
+   local ok = pcall(V._mend, service._all_merchants)
+   if not ok then _c.faults = _c.faults + 1 end
+end
+
+function V._install(Service, live)
+   local orig = Service._load_merchant_data
+   assert(type(orig) == 'function' and rawget(Service, '_aoc_v1674') == nil, '_load_merchant_data missing or already patched')
+   Service._aoc_v1674 = true
+   Service._load_merchant_data = function(self, ...)
+      orig(self, ...)
+      mend(self)
+   end
+   if live and live._all_merchants then mend(live) end   -- a loaded town has read its merchants already
+end
+
+function V.install(ctx)
+   if _installed or ctx ~= 'server' then return end
+   _installed = true
+   if radiant.util.get_config('v1674_fix', true) == false then
+      log:always('PATCH v1674_fix SKIPPED (kill switch mods.aoc.v1674_fix=false)')
+      return
+   end
+   local ok, err = pcall(function()
+      local ace = rawget(_G, 'stonehearth_ace')
+      V._install(radiant.mods.require(PATH), ace and ace.mercantile)
+   end)
+   if ok then pcall(function() require('lib.perf_counters').register('v1674', _c) end) end
+   log:always('PATCH v1674_fix %s', ok and 'INSTALLED (merchants\' wishes that named nothing are corrected)' or ('SKIPPED err=' .. tostring(err)))
+end
+
+return V
+-- All Of The Compute (AOC) (c) Alviun. zlib license (LICENSE.txt); parts from Stonehearth ACE and Stonehearth keep their own terms (NOTICE.txt). This notice may not be removed or altered from any source distribution. aoc-file fb053c8e

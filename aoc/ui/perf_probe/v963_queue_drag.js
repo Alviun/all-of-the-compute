@@ -21,6 +21,10 @@
 // Proven in the game (c305, tools/cells/v963.ps1, a real drag while the carpenter worked): without the fix the view
 // cancelled the drag when the list updated and the order kept its place; with it the updates waited and the server
 // moved the order.
+// A drop in the same place (CX-38, Codex 2026-12-22; seen twice in the game, 9 orders and 8 rows): ACE's stop handler
+// returns before it forgets the dragged row (:3032-3036), and the next update of the list takes that row away, since it
+// believes Ember has drawn a new one (:3204-3215). After ACE's stop has run, a row that lies in its queue again and is
+// still remembered is forgotten here. A real move is forgotten by ACE itself; a row in the bin stays as ACE wants it.
 // Not covered: a change of the job's own record (a promotion, a recipe unlock) reads the order list again through a
 // new trace, which is not kept back, so a drag at that moment is still cancelled.
 // Bounded receipt: one `V963 DELIVERED #1` row the first time a drag ends with an update kept back.
@@ -31,7 +35,7 @@
    // waiting: the records of ended drags whose kept-back update has not been flushed yet (at most one per deferred)
    var S = { held: null, timer: null, MAX_HOLD_MS: 20000, FLUSH_MS: 400, delivered: false, cell_active: false,
              waiting: [],
-             counters: { holds: 0, kept: 0, flushed: 0, superseded: 0, timeouts: 0, no_view: 0, no_trace: 0, carried: 0 } };
+             counters: { holds: 0, kept: 0, flushed: 0, superseded: 0, timeouts: 0, no_view: 0, no_trace: 0, carried: 0, settled: 0 } };
    window._aocV963 = S;
 
    function jslog(msg) {
@@ -153,6 +157,12 @@
    }
    S.release = release;
 
+   function settle(v, item) {
+      if (!v || !item || v.is_sorting !== item || !$(item).closest('.orders').length) { return; }
+      v.is_sorting = null;
+      S.counters.settled = S.counters.settled + 1;
+   }
+
    function install() {
       $(document).off('sortstart.aocV963 sortstop.aocV963')
          .on('sortstart.aocV963', function (e) {
@@ -163,9 +173,14 @@
                if (typeof uri === 'string' && uri) { hold(uri); }
             } catch (err) {}
          })
-         .on('sortstop.aocV963', function () {
-            // after ACE's own stop handler, which sends the move to the server
-            setTimeout(release, 0);
+         .on('sortstop.aocV963', function (e, ui) {
+            var item = ui && ui.item && ui.item[0], v = null;
+            try { v = item ? viewOf(e.target) : null; } catch (err) {}
+            // after ACE's own stop handler, which sends the move to the server (jQuery UI fires this event before it)
+            setTimeout(function () {
+               try { settle(v, item); } catch (err) {}
+               release();
+            }, 0);
          });
       jslog(TAG + ' INSTALLED (order list updates wait while an order is dragged in the workshop queue)');
    }

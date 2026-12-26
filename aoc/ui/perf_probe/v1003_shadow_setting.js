@@ -205,7 +205,7 @@
                anchor.after(div);
                box.on('change', function () {
                   self._aocV1003Mode(self._aocV1003On());
-                  // the same switch's row in Gameplay > Single AOC fixes follows (it writes first on OK, G-1331)
+                  // the same switch's row in Gameplay > Individual fixes follows (it writes first on OK, G-1331)
                   try {
                      var A = window.AOCAdvancedSettings;
                      if (A && typeof A.chooseFrom === 'function') { A.chooseFrom('v1003_fix', box.is(':checked')); }

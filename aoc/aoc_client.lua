@@ -232,6 +232,9 @@ if _patches_enabled() then pcall(function() require('patches.v1542_stallwatch').
 -- V-174 / V-230: two clears that the next pass overwrites are left out of the HQ pipeline (the pipeline file holds them in
 -- stages off by default); this puts them back for a kill switch or the baseline mode, and prints its own rows.
 require('patches.v230_clears').install('client')
+-- V-229: the anti-aliasing keeps its edges in bytes instead of floats (the HQ pipeline file); this draws the game's own
+-- stage again for a kill switch or the baseline mode, and prints its own rows.
+require('patches.v229_smaaedges').install('client')
 -- V-1347: a vine whose drawn faces did not change keeps its face models (kill switch mods.aoc.v1347_fix=false; ACE).
 if _patches_enabled() then pcall(function() require('patches.v1347_vinekeep').install('client') end) end
 -- V-140: a remote player's unchanged box selection and ghost are not rebuilt (kill switch mods.aoc.v140_fix=false; MP).
@@ -295,6 +298,7 @@ radiant.events.listen_once(radiant, 'stonehearth_ace:client:required_loaded', fu
    require('patches.v729_partyhilight').install('client')   -- V-729 a destroyed party renderer releases its own hilights, the editor forgets a removed selection (client-local); default on (kill switch v729_fix=false).
    require('patches.v896_modelskeep').install('client')   -- V-896 named extra models with unchanged build inputs keep their nodes (client-local); default on (kill switch v896_fix=false).
    require('patches.v562_firstping').install('client')   -- V-562 the first ping after an empty signal snapshot is shown (client-local); default on (kill switch v562_fix=false).
+   require('patches.v1713_pinghandoff').install('client')   -- V-1713 a new ping keeps its arrow when the one before it runs out (client-local; after V-110's part of the same service); default on (kill switch v1713_fix=false).
    require('patches.v662_skylabel').install('client')   -- V-662 the snow and chilly rain skies dim through the afternoon instead of jumping at 20:00 (client-local); default on (Alviun 2026-11-03; kill switch v662_fix=false).
    require('patches.v1003_hshadow').install('client')   -- V-1003 AOC shadows: sun, lamps and fires shadowed from the height map, no engine shadow maps (client-local render stages); off by default in 0.96.4, on since 0.96.5 (Alviun 2026-11-08; kill switch v1003_fix=false).
    require('patches.v1256_lod0').install('client')   -- V-1256 the scene drawn once at LOD 0 instead of in two LOD slices and a cross-fade pass (client-local render stages; needs ACE and the deferred renderer); default on (kill switch v1256_fix=false).
@@ -390,6 +394,7 @@ V1209Census.install('client')   -- V-1209 census of StockpileRenderer:_update ti
    require('patches.v993_weatheranchor').install('client')   -- V-993 the camera weather anchor is not moved to the place it already stands (ACE _on_weather_changed + radiant move_to_absolute); kill switch v993_fix=false.
    require('patches.aoc_weather').install('client')   -- AOC weather: rain, snow, blizzards, thunderstorms and hail by one GPU pass instead of particles (wraps _on_weather_changed after V-993, which pins the original body); kill switch gpu_weather=false
    require('patches.v999_camerapan').install('client')   -- V-999 no keyboard-pan vector math on frames without a pan key (stock camera controller); kill switch v999_fix=false.
+   require('patches.v1647_camera').install('client')   -- V-1647 the player's camera settings (lowest angle, inverted mouse, screen edges); over V-999; kill switch v1647_fix=false.
    require('patches.v1000_ladderorigin').install('client')   -- V-1000 a ladder rebuild scales its origin once (stock ladder renderer); kill switch v1000_fix=false.
    require('patches.v1118_terrainpalette').install('client')   -- V-1118 the first season palette after a load meshes the ground in one frame (stock seasons render service); kill switch v1118_fix=false.
    require('patches.v1154_painthover').install('client')   -- V-1154 the paint tool leaves an unchanged hover preview as it is, for at most 250 ms (stock PaintTool); opt-in v1154_fix=true, off by default (a candidate: the stall is not reproduced).
@@ -416,6 +421,7 @@ radiant.events.listen_once(radiant, 'radiant:required_loaded', function()
       require('patches.v676_fog2target').install('client')   -- Stock SkyRenderer; ACE not required.
       V110Client.install('client')
       V120Client.install('client')
+      require('patches.v1713_pinghandoff').install('client')   -- V-1713 stock client service; ACE not required.
       require('patches.thought_icon_guard').install('client')   -- Stock renderer; ACE not required.
       require('patches.v728_cosmeticready').install('client')   -- Stock renderer; ACE not required.
       V220Client.install('client')

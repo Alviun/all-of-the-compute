@@ -59,6 +59,13 @@
    direction, the view and the light limit are exactly what they were at the last ranking (a still camera ranked the
    same list once a second); showing, hiding and the budgeted node builds still run every tick. One collection builds
    each distinct emitter rotation once (the same facing and track angles gave the same quaternion for every lamp).
+   2026-12-25 (Alviun: lamps in a house blink when he zooms in and out fast): the lights were chosen once a second only.
+   A camera that flew into a light kept that light's outside node, which draws nothing from within (its back faces are
+   culled), so the lamp was dark until the next second; on the way out the lights that came into the picture waited as
+   long. Now V.follow looks every frame while the camera moves: a light is given its inside node before the camera
+   reaches it (that node is right from any place), the lights are ranked every MOVE_MS (at once after a jump, as
+   behind a long frame), those just outside the picture take the places left under the limit, and a lit light keeps its place against one that is hardly larger. A still
+   camera costs one comparison. mods.aoc.v1310_follow=false: once a second, as before.
 ]]
 local V = {}
 local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1309c'))
@@ -90,9 +97,17 @@ local _c = { builds = 0, emitters = 0, parts = 0, missing = 0, unmapped = 0, fau
              cells_built = 0, cells_kept = 0, cells_dropped = 0, same_set = 0, empty_held = 0,
              refreshes = 0, refresh_us_max = 0, scans = 0, scan_us_max = 0, collects = 0, collect_us_max = 0,
              rank_us_max = 0, chg_new = 0, chg_gone = 0, chg_effect = 0, chg_presence = 0, chg_moved = 0, scan_unplaced = 0,
-             areas_built = 0, area_deferred = 0, pending_us_max = 0, keepers = 0, deltas_built = 0, consolidated = 0 }
+             areas_built = 0, area_deferred = 0, pending_us_max = 0, keepers = 0, deltas_built = 0, consolidated = 0,
+             follows = 0, turned = 0, follow_us = 0, follow_us_max = 0 }
 local _snap, _snap_n = nil, 0   -- the last scan: sid -> { alias, own lights, x, y, z, facing } (V.scan)
 V.RANK_MS = 1000
+V.MOVE_MS = 100            -- the lights are ranked this often while the camera moves
+V.JUMP = 8                  -- blocks in one frame after which the ranking does not wait; V.JUMP_TURN the same for the view
+V.JUMP_TURN = 0.25
+V.WIDE = 1.25              -- while following: the picture and this share around it
+V.KEEP_LIT = 1.15          -- while following: a lit light counts as this much larger
+V.NEAR_IN = 48             -- blocks from a light's reach within which its inside node is built ahead
+V._follow_on = true        -- mods.aoc.v1310_follow, read at install
 V.BUILD_BUDGET_US = 3000   -- realtime per tick for building new volume nodes
 -- key -> { l = light, out = node (camera outside: depth tested, back faces culled), inn = node (camera inside: no depth
 -- test, front faces culled), shown = nil | 'o' | 'i' }
@@ -187,6 +202,11 @@ V._deps = {
    end,
    render_entity = function(e) return _radiant.client.get_render_entity(e) end,
    realtime = function() return radiant.get_realtime() * 1000 end,
+   pose = function()
+      local c = _radiant.renderer.get_camera()
+      return c:get_position(), c:get_forward()
+   end,
+   frame = function(fn) return _radiant.client.trace_render_frame():on_frame_start('aoc v1310 follow', fn) end,
    now_us = _now_us,
    create_node = function(mesh, material)
       local node = _radiant.client.create_mesh_node(RenderRootNode, mesh)
@@ -493,6 +513,7 @@ function V.rank(lights, cam, fwd, n, view)
       th, tv = view.th, view.tv
       kh, kv = math.sqrt(1 + th * th), math.sqrt(1 + tv * tv)   -- a sphere touches a side plane at r / cos
    end
+   local wide = V._follow_on and V.WIDE or nil
    for i = 1, #lights do
       local l = lights[i]
       local dx, dy, dz = l[1] - cx, l[2] - cy, l[3] - cz
@@ -502,18 +523,22 @@ function V.rank(lights, cam, fwd, n, view)
       if d2 <= r * r then
          keep[#keep + 1] = { l, 1e9 }   -- the camera within the light's reach
       elseif along > -r then
-         local inside
+         local inside, near
          if view then
-            local x = dx * lx + dy * ly + dz * lz
-            local y = dx * ux + dy * uy + dz * uz
-            inside = math.abs(x) <= th * along + r * kh and math.abs(y) <= tv * along + r * kv
+            local x = math.abs(dx * lx + dy * ly + dz * lz)
+            local y = math.abs(dx * ux + dy * uy + dz * uz)
+            inside = x <= th * along + r * kh and y <= tv * along + r * kv
+            near = not inside and wide and x <= wide * (th * along + r * kh) and y <= wide * (tv * along + r * kv)
          else
             local side2 = d2 - along * along
             local reach = tan * (along > 0 and along or 0) + r * 1.5
             inside = side2 <= reach * reach
          end
-         if inside then
-            keep[#keep + 1] = { l, r / (along > r and along or r) }
+         if inside or near then
+            local size = r / (along > r and along or r)
+            local rec = wide and l.key and _vol[l.key]
+            if rec and rec.shown then size = size * V.KEEP_LIT end
+            keep[#keep + 1] = { l, near and size * 1e-4 or size }   -- those in the picture first
          end
       end
    end
@@ -571,7 +596,12 @@ end
 local VOL_MAT = { o = 'materials/aoc_lamp_vol.material.json', i = 'materials/aoc_lamp_vol_in.material.json' }
 
 local function _vol_key(l)
-   return string.format('%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f', l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[8])
+   local k = l.key   -- a light is never written after V.collect made it
+   if not k then
+      k = string.format('%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f', l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[8])
+      l.key = k
+   end
+   return k
 end
 
 local function _destroy_rec(rec)
@@ -644,6 +674,11 @@ local function _hide(rec)
    _c.vol_hides = _c.vol_hides + 1
 end
 
+-- the distance from its lamp within which a light is drawn by its inside node; _lead: how far the camera may get before
+-- the next look
+local _lead = 0
+local function _in_reach(l) return l[5] * ICO_SCALE * 1.1 + _lead end
+
 -- the ranked lights shown, every other light hidden; new nodes within the tick's budget (ranked first)
 function V.show_volumes(list, cam, t0)
    local now = V._deps.now_us
@@ -651,16 +686,20 @@ function V.show_volumes(list, cam, t0)
       local ok, t = pcall(now)
       return not (ok and t0 and t) or (t - t0) < V.BUILD_BUDGET_US
    end
-   local want = {}
+   local want, near = {}, nil
    for _, l in ipairs(list) do
       local k = _vol_key(l)
       local dx, dy, dz = l[1] - cam.x, l[2] - cam.y, l[3] - cam.z
-      local inside = math.sqrt(dx * dx + dy * dy + dz * dz) <= l[5] * ICO_SCALE * 1.1
-      want[k] = inside and 'i' or 'o'
+      local away = math.sqrt(dx * dx + dy * dy + dz * dz) - _in_reach(l)
+      want[k] = away <= 0 and 'i' or 'o'
       if not _vol[k] then _vol[k] = { l = l } end
+      if V._follow_on and away > 0 and away <= V.NEAR_IN and not _vol[k].inn then
+         near = near or {}
+         near[#near + 1] = _vol[k]
+      end
    end
    for k, rec in pairs(_vol) do
-      if rec.shown and rec.shown ~= want[k] then _hide(rec) end
+      if rec.shown and (not want[k] or (not V._follow_on and rec.shown ~= want[k])) then _hide(rec) end
    end
    local shown = 0
    for _, l in ipairs(list) do
@@ -672,6 +711,7 @@ function V.show_volumes(list, cam, t0)
          _show(rec, side)
          shown = shown + 1
       else
+         if rec.shown then shown = shown + 1 end   -- its other node stays until this one is built
          _c.vol_deferred = _c.vol_deferred + 1
       end
    end
@@ -680,6 +720,11 @@ function V.show_volumes(list, cam, t0)
       local rec = _vol[_vol_list[_vol_next]]
       if rec and not rec.out then _build(rec, 'o') end
       _vol_next = _vol_next + 1
+   end
+   -- then the inside nodes of the lights the camera is not far from
+   for i = 1, near and #near or 0 do
+      if not budget_left() then break end
+      _build(near[i], 'i')
    end
    return shown
 end
@@ -771,6 +816,7 @@ local function _same_inputs(a, b)
    return true
 end
 function V._forget_rank() _rank_lights, _rank_list = nil, nil end
+local _ranked_at = nil      -- realtime of the last ranking
 
 function V.refresh_lights()
    local pipeline = false
@@ -783,6 +829,7 @@ function V.refresh_lights()
    end
    local okt, t0 = pcall(V._deps.now_us)
    if not okt then t0 = nil end
+   _ranked_at = V._deps.realtime()
    local okc, cam, fwd, left = pcall(V._deps.camera)
    if not (okc and cam and fwd) then return end
    local view = nil
@@ -812,6 +859,62 @@ function V.refresh_lights()
    if okn and t0 and t1 and t1 - t0 > _c.vol_tick_us_max then _c.vol_tick_us_max = t1 - t0 end
    if okn and t0 and t1 then _b('rank_us', t1 - t0) end
 end
+
+-- every frame, after the camera's own step. `at` is the place and direction last acted on, so that a slow drift adds up
+-- and the camera's endless last thousandths do not count
+local _at, _due = nil, false
+function V.follow()
+   if #_lights == 0 or not _rank_list or not V._follow_on then _at, _lead = nil, 0; return end
+   local p, f = V._deps.pose()
+   local a = _at
+   local step, turn = 0, 0
+   if a then
+      local dx, dy, dz = p.x - a[1], p.y - a[2], p.z - a[3]
+      step = math.sqrt(dx * dx + dy * dy + dz * dz)
+      turn = math.abs(f.x - a[4]) + math.abs(f.y - a[5]) + math.abs(f.z - a[6])
+      if step < 0.05 and turn < 0.002 then
+         _lead = 0
+         if _due and V._deps.realtime() - (_ranked_at or 0) >= V.MOVE_MS then   -- the camera has stopped: once more
+            _due = false
+            V.refresh_lights()
+         end
+         return
+      end
+   else
+      a = {}
+      _at = a
+   end
+   a[1], a[2], a[3], a[4], a[5], a[6] = p.x, p.y, p.z, f.x, f.y, f.z
+   _c.follows = _c.follows + 1
+   local t0 = _us()
+   _lead = 1 + 2 * step
+   for _, l in ipairs(_rank_list) do
+      local rec = _vol[_vol_key(l)]
+      if rec and rec.shown == 'o' then
+         local dx, dy, dz = l[1] - p.x, l[2] - p.y, l[3] - p.z
+         local reach = _in_reach(l)
+         if dx * dx + dy * dy + dz * dz <= reach * reach then
+            local t = _us()
+            if rec.inn or not t0 or not t or t - t0 < V.BUILD_BUDGET_US then
+               if not rec.inn then _build(rec, 'i'); _c.vol_builds = _c.vol_builds + 1 end
+               _show(rec, 'i')
+               _c.turned = _c.turned + 1
+            end
+         end
+      end
+   end
+   _due = true
+   if step >= V.JUMP or turn >= V.JUMP_TURN or V._deps.realtime() - (_ranked_at or 0) >= V.MOVE_MS then
+      _due = false
+      V.refresh_lights()
+   end
+   _took(t0, 'follow_us_max')
+   local t1 = _us()
+   if t0 and t1 then _c.follow_us = _c.follow_us + (t1 - t0) end
+end
+-- tests and the cell lampzoom: the pool, and the lights ranked last
+function V._vol_for_tests() return _vol, _rank_list end
+function V._lights_for_tests(lights) _lights = lights end
 
 V._last_per = {}
 -- an emitter's particle seed and phase (0..255 each) from its place: the same emitter looks the same in every build
@@ -1253,6 +1356,7 @@ function V.state()
             chg_new = _c.chg_new, chg_gone = _c.chg_gone, chg_effect = _c.chg_effect, chg_presence = _c.chg_presence,
             chg_moved = _c.chg_moved, scan_unplaced = _c.scan_unplaced,
             areas_built = _c.areas_built, area_deferred = _c.area_deferred, pending_us_max = _c.pending_us_max,
+            follows = _c.follows, turned = _c.turned, follow_us = _c.follow_us, follow_us_max = _c.follow_us_max,
             fx_started = _c.fx_started, fx_stopped = _c.fx_stopped }
 end
 
@@ -1274,6 +1378,7 @@ function V.install(ctx)
    _installed = true
    V._keep_on = radiant.util.get_config('v1309_keep_materials', true) ~= false
    V._deltas_on = radiant.util.get_config('v1309_area_deltas', true) ~= false
+   V._follow_on = radiant.util.get_config('v1310_follow', true) ~= false
    _radiant.call('aoc:v1309_get_store'):done(function(r)
       if r and r.store then
          if not pcall(V._attach, r.store) then _c.faults = _c.faults + 1 end
@@ -1285,6 +1390,12 @@ function V.install(ctx)
    V._deps.interval('aoc v1310 rank', V.RANK_MS, function()
       if not pcall(V.refresh_lights) then _c.faults = _c.faults + 1 end
    end)
+   if V._follow_on then
+      local ok, trace = pcall(V._deps.frame, function()
+         if not pcall(V.follow) then _c.faults = _c.faults + 1 end
+      end)
+      if ok then V._frame = trace else V._follow_on = false; _c.faults = _c.faults + 1 end
+   end
    -- the queued area rebuilds, a budget's worth per tick; nothing to do most of the time
    V._deps.interval('aoc v1309 areas', V.PENDING_MS, function()
       if next(_pending) or _delta_cells > 0 then

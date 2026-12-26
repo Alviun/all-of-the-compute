@@ -4907,6 +4907,32 @@ function CELL.lampview(arg)
    out.kinds = #list
    return out
 end
+-- Session soak (tools/cells/soak.ps1): what a town holds, so that a slower frame an hour later can be set against more
+-- of something. Harness only, reads only.
+function CELL.soak_counts(arg)
+   local out = { entities = 0, mobs = 0, items = 0, fixtures = 0, plants = 0, effects = 0, citizens = 0, kb = math.floor(collectgarbage('count')) }
+   for _, e in pairs(_radiant.sim.get_all_entities()) do
+      out.entities = out.entities + 1
+      if e:get_component('stonehearth:ai') then
+         out.mobs = out.mobs + 1
+      elseif e:get_component('stonehearth:plant') or e:get_component('stonehearth:renewable_resource_node') then
+         out.plants = out.plants + 1
+      elseif e:get_component('item') then
+         out.items = out.items + 1
+      elseif e:get_component('stonehearth:entity_forms') then
+         out.fixtures = out.fixtures + 1
+      end
+      if e:get_component('effect_list') then
+         out.effects = out.effects + 1
+      end
+   end
+   local pop = stonehearth.population:get_population('player_1')
+   out.citizens = pop and pop:get_citizen_count() or -1
+   local d = stonehearth.calendar:get_time_and_date()
+   out.day = stonehearth.calendar:get_elapsed_days()
+   out.hour = d.hour
+   return out
+end
 function CELL.v662_now(arg)
    local d = stonehearth.calendar:get_time_and_date()
    return { hour = d.hour, minute = d.minute, second = d.second }

@@ -1,5 +1,5 @@
 (window._aocUiEntries = window._aocUiEntries || []).push('v1534_civ_move');
-// V-1534 Move orders for every hearthling (player toggle civilian_move_orders, default off; kill switch
+// V-1534 Move any hearthling, not only soldiers (player toggle civilian_move_orders, default off; kill switch
 // mods.aoc.v1534_fix=false; client page, ACE). ACE's unit frame shows its Move/Attack/Defend/Cancel row only for a
 // combat class or a party (unit_frame.js _updateCombatTools :940-954) and gives an order only while that row is shown
 // (_callCombatCommand :957-961). Both through the class's own reopen, bodies pinned (normalized FNV-1a 32 + length):

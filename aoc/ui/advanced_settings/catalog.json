@@ -5,12 +5,12 @@
   {
    "key": "path",
    "name": "Pathfinding & movement",
-   "count": 29
+   "count": 30
   },
   {
    "key": "haul",
    "name": "Hauling, storage & restocking",
-   "count": 68
+   "count": 69
   },
   {
    "key": "craft",
@@ -20,42 +20,42 @@
   {
    "key": "farm",
    "name": "Farming, animals & nature",
-   "count": 74
+   "count": 75
   },
   {
    "key": "build",
    "name": "Building & construction",
-   "count": 111
+   "count": 112
   },
   {
    "key": "combat",
    "name": "Combat, health & buffs",
-   "count": 95
+   "count": 100
   },
   {
    "key": "world",
    "name": "Water, weather & world",
-   "count": 77
+   "count": 78
   },
   {
    "key": "quest",
    "name": "Quests, merchants & events",
-   "count": 72
+   "count": 75
   },
   {
    "key": "ui",
    "name": "Interface & visuals",
-   "count": 210
+   "count": 223
   },
   {
    "key": "ai",
    "name": "AI & task scheduling",
-   "count": 64
+   "count": 67
   },
   {
    "key": "core",
    "name": "Engine, memory & saves",
-   "count": 106
+   "count": 107
   }
  ],
  "entries": [
@@ -704,8 +704,8 @@
    "key": "v071_owner_fix",
    "id": "V-071",
    "group": "haul",
-   "name": "Storage tracker owner check",
-   "desc": "Keeps a storage tracker while something still uses it.",
+   "name": "Lists of removed containers",
+   "desc": "Every container, and everyone with a backpack, has a list of what it holds. The game never threw that list away when the container was removed or its owner died or left, so more and more of them kept reacting to every item made. They now go away with their owner.",
    "default": true
   },
   {
@@ -1037,6 +1037,14 @@
    "group": "ui",
    "name": "Back and forward between maps",
    "desc": "When you choose where to settle, the dice replaced the map and there was no way to get an earlier one back. Two arrows beside the dice now go back and forward between the maps you have had, with the same seed and, with Extra Map Options, the same map options.",
+   "default": true
+  },
+  {
+   "key": "v1735_fix",
+   "id": "V-1735",
+   "group": "ui",
+   "name": "Saved crews keep rerolled hearthlings",
+   "desc": "With ACE you can save your starting crew. If you rolled the dice for one hearthling or changed their gender first, the saved crew could still hold the one from before. It now holds the five you see.",
    "default": true
   },
   {
@@ -1832,6 +1840,14 @@
    "group": "craft",
    "name": "Gold coins in recipes",
    "desc": "With ACE's auto-queue recipe dependencies off, a crafter collects the required gold once instead of repeatedly fetching the full amount. Also applies to saved orders.",
+   "default": true
+  },
+  {
+   "key": "v1714_fix",
+   "id": "V-1714",
+   "group": "core",
+   "name": "Script errors while a hearthling thinks no longer close the game",
+   "desc": "A script error at the moment the game itself lets a hearthling think over what to do next closed the whole game at once, without a message and without naming the error in the log. Now the error is reported like any other, that thought is dropped and the game goes on. Nothing changes as long as there is no such error.",
    "default": true
   },
   {
@@ -4495,7 +4511,7 @@
    "id": "V-949",
    "group": "quest",
    "name": "Seasonal events per world",
-   "desc": "Adds \"Seasonal events (this world)\" to this AOC section in a game: for Candledark, Frostfeast and Firstbloom the host chooses Follow ACE, Allow year-round or Block new starts. Saved with the world. Off removes the part and every choice.",
+   "desc": "Adds \"Seasonal events (this world)\" to this AOC section in a game: for Candledark, Frostfeast and Firstbloom the host chooses As in ACE, Allow year-round or Block new starts. Saved with the world. Off removes the part and every choice.",
    "default": true
   },
   {
@@ -4790,7 +4806,7 @@
    "key": "ui_clock_fix",
    "id": "",
    "group": "ui",
-   "name": "Digital clock support",
+   "name": "Clock options",
    "desc": "Lets the optional Digital clock setting show 24-hour time in the clock tooltip; turning this off also turns that option off.",
    "default": true
   },
@@ -5042,6 +5058,14 @@
    "group": "ui",
    "name": "Skip autosaves when nothing changed",
    "desc": "The game's autosave runs on a timer even while the game is paused and untouched, and every save stops the game for a few seconds. With this on, an autosave is skipped when the game has stood still and you have pressed no key or mouse button since the last save. As soon as the game runs or you do anything, it saves as usual. Single player only.",
+   "default": true
+  },
+  {
+   "key": "autosave_fight_wait",
+   "id": "V-1290",
+   "group": "ui",
+   "name": "Autosave waits for the fight to end",
+   "desc": "Every autosave stops the game for a few seconds, also in the middle of a fight. An autosave that is due while your town is fighting now waits until the blows stop, two minutes at the most. Saving by hand is not changed.",
    "default": true
   },
   {
@@ -5777,8 +5801,8 @@
    "key": "v1599_fix",
    "id": "V-1599",
    "group": "ai",
-   "name": "Eat food that spoils first option",
-   "desc": "Enables the separate Eat food that spoils first option. That option is on by default: among equal portions in a storage, hearthlings take the one that spoils first. Turning this switch off leaves ACE in control regardless of that option.",
+   "name": "Eat food that spoils first",
+   "desc": "Among equal portions of the same dish in a storage, hearthlings take the one that spoils first. What they like and which storage they go to stay the same. ACE takes the first one it finds, whichever spoils first.",
    "default": true
   },
   {
@@ -6675,6 +6699,14 @@
    "default": true
   },
   {
+   "key": "v229_fix",
+   "id": "V-229",
+   "group": "ui",
+   "name": "Anti-aliasing with less work for the graphics card",
+   "desc": "With the high-quality renderer and anti-aliasing on, the edges found in the picture are only yes or no, but were stored as four decimal numbers for every pixel. They are now stored in a quarter of the space, which is faster to read; the picture is exactly the same.",
+   "default": true
+  },
+  {
    "key": "v230_fix",
    "id": "V-230",
    "group": "ui",
@@ -6831,7 +6863,7 @@
    "id": "V-572",
    "group": "core",
    "name": "Trace fault isolation",
-   "desc": "An error in one window receiving game data no longer stops other subscribers from getting their updates.",
+   "desc": "An error in one window receiving game data no longer stops the other windows from getting theirs, and an error in the answer to one click no longer freezes the whole interface.",
    "default": true
   },
   {
@@ -6871,7 +6903,7 @@
    "id": "V-1393",
    "group": "ui",
    "name": "Workshop closes its queue listeners",
-   "desc": "ACE's workshop window left one listener on the page for every craft queue it built, and each kept the closed window in memory. A closed window now removes its own; other open windows keep theirs.",
+   "desc": "ACE's workshop window left one listener on the page for every craft queue it built, and each kept the closed window in memory. A closed window now removes its own; other open windows keep theirs. The arrows of the queue also start one scroll for each press instead of one for every time the list has been drawn, and stop when the window is hidden.",
    "default": true
   },
   {
@@ -7198,8 +7230,8 @@
    "key": "v1534_fix",
    "id": "V-1534",
    "group": "ai",
-   "name": "Move orders for every hearthling option",
-   "desc": "Supports the \"Move orders for every hearthling\" setting (on by default: hearthlings without a combat job get Move and Cancel, and Move on a town banner keeps them there); turning this off removes those buttons whatever the setting says.",
+   "name": "Move any hearthling, not only soldiers",
+   "desc": "Supports the \"Move any hearthling, not only soldiers\" setting (on by default: hearthlings without a combat job get Move and Cancel, and Move on a town banner keeps them there); turning this off removes those buttons whatever the setting says.",
    "default": true
   },
   {
@@ -7216,6 +7248,30 @@
    "group": "world",
    "name": "Whiteout and meteor shower warnings go away",
    "desc": "ACE posts the whiteout and meteor shower warning to every player but only took one of them away when the weather ended, so with two or more players the others kept a stale warning (and a single player's list kept a dead entry). The warning now leaves every player's list when the weather stops. Runs in multiplayer too unless the host switches off AOC fixes in multiplayer.",
+   "default": true
+  },
+  {
+   "key": "v1711_fix",
+   "id": "V-1711",
+   "group": "ai",
+   "name": "Gather is remembered for each town",
+   "desc": "In multiplayer with ACE, a hearthling lent to another town keeps its own work choices for each town, except Gather: switching it off or on there also changed it at home. Gather is now remembered for each town like the others.",
+   "default": true
+  },
+  {
+   "key": "v1715_fix",
+   "id": "V-1715",
+   "group": "ui",
+   "name": "What a hearthling is doing says what it is",
+   "desc": "The text in the citizen list and on the selected hearthling was wrong or left over for a few tasks. Tilling a new field said planting crop and now says plowing field. Fetching better equipment and going to destroy something you marked with Destroy kept the text from before, often idle, and now have their own. With ACE, making a simple well or a crude bed better says upgrading instead of transforming. What hearthlings do is not changed.",
+   "default": true
+  },
+  {
+   "key": "v1713_fix",
+   "id": "V-1713",
+   "group": "ui",
+   "name": "A new map ping keeps its arrow",
+   "desc": "In multiplayer, a map ping that came just as the one before it ran out was seen and heard, but the arrow at the edge of the screen that points to it was missing. The arrow now shows for every ping. Client only.",
    "default": true
   },
   {
@@ -7579,6 +7635,14 @@
    "default": true
   },
   {
+   "key": "v1712_fix",
+   "id": "V-1712",
+   "group": "quest",
+   "name": "The Orc War's camp leaves when the whole town is knocked out",
+   "desc": "With ACE, the Orc War is meant to clear its camp and begin that stage again when every hearthling in the town is down. Instead it stopped with a script error, and the camp, the orcs and the raids all stayed. Now the camp, its orcs and their raiders leave, and a new camp comes later. A camp you have already beaten is not touched, and what you took from it stays yours.",
+   "default": true
+  },
+  {
    "key": "v1624_fix",
    "id": "V-1624",
    "group": "quest",
@@ -7600,6 +7664,222 @@
    "group": "ai",
    "name": "Removed clerics keep no training behind",
    "desc": "With ACE, removing a healing cleric of levels 1 to 4 (for example the starting hearthling you did not pick) gave a script error and left part of its training behind. The training is now ended and the rest is removed cleanly.",
+   "default": true
+  },
+  {
+   "key": "v1646_fix",
+   "id": "V-1646",
+   "group": "combat",
+   "name": "Settings: slow down when something happens",
+   "desc": "Makes the settings \"When a fight starts\", \"When a hearthling goes down\", \"When an alarm arrives\" and \"While you build\" on the Gameplay tab work: the game goes to normal speed or pauses at that moment, or while the building editor is open. Off there unless you choose otherwise.",
+   "default": true
+  },
+  {
+   "key": "v1647_fix",
+   "id": "V-1647",
+   "group": "ui",
+   "name": "Camera closer to the ground, and its settings",
+   "desc": "The camera zooms in twice as close and tilts lower than the game lets it, and near the ground it stays above land and water. Also runs the two camera settings on the Gameplay tab: inverted mouse turning, and moving it at the edges of the screen.",
+   "default": true
+  },
+  {
+   "key": "v1648_fix",
+   "id": "V-1648",
+   "group": "combat",
+   "name": "Cleric armor, weakening effects and the Last Stand potion do what they say",
+   "desc": "With ACE, the cleric's Blessed Regalia and Heroes' Legacy promise 10% and 12% better healing, but gave nothing: the percentage was taken of zero. They now heal that much more. The Potion of Last Stand also gives the extra damage it promises, which a misspelled name took away. Effects that weaken fighters had the same fault and now count too, such as the cleric's weakening aura, poison and cold weather.",
+   "default": true
+  },
+  {
+   "key": "v1649_fix",
+   "id": "V-1649",
+   "group": "combat",
+   "name": "Energy tonics keep hearthlings awake longer",
+   "desc": "The Energy Tonic promises less sleepiness, but it changed a value that nothing reads any more, so it did nothing. A waking hour now makes the hearthling half as sleepy as usual while the tonic lasts. With ACE the same goes for the Enhanced Energy Tonic (40%) and for the gold thread worker outfit, whose wearer can work 10% longer before needing to sleep. Aftereffects that promise more sleepiness count too.",
+   "default": true
+  },
+  {
+   "key": "v1651_fix",
+   "id": "V-1651",
+   "group": "ui",
+   "name": "Lighter character sheet and job tree",
+   "desc": "The character sheet and the job tree made a separate page object for every perk of every job, thousands of them once both had been open, and kept them for the session. The perks of a job are now drawn as one group. What you see is the same.",
+   "default": true
+  },
+  {
+   "key": "v1652_fix",
+   "id": "V-1652",
+   "group": "ui",
+   "name": "Perk tooltips built only where they are shown",
+   "desc": "Choosing a job in the job tree rebuilt the tooltips of every perk of every job, and the character sheet attached all its perk tooltips twice at every update. Only the tooltips that can be shown are built now, so choosing a job answers faster.",
+   "default": true
+  },
+  {
+   "key": "v1653_fix",
+   "id": "V-1653",
+   "group": "ui",
+   "name": "Recipes of the selected workshop get their frame",
+   "desc": "ACE's setting \"Show Selected Workshop Crafting\" is meant to frame the recipes the selected workshop can make. The frame was drawn on the wrong element and the marks went away with every new recipe list, so nothing showed. It works now for those who turn the setting on.",
+   "default": true
+  },
+  {
+   "key": "v1654_fix",
+   "id": "V-1654",
+   "group": "combat",
+   "name": "Enemy healers heal between fights",
+   "desc": "Healers among other peoples and monsters, such as ACE's Entling Mage, heal a hurt friend who is not in a fight. Before, ACE asked their town for a kind of worker that only a player's town has, so nobody was healed and the error log filled up.",
+   "default": true
+  },
+  {
+   "key": "v1655_fix",
+   "id": "V-1655",
+   "group": "combat",
+   "name": "The largest undead goblin raid comes when it should",
+   "desc": "ACE's fifth raid of undead goblins carried the fourth one's name in its data. At the highest danger the day it was drawn had no raid, and at the danger below it could come in the fourth one's place. Each now comes at its own danger.",
+   "default": true
+  },
+  {
+   "key": "v1656_fix",
+   "id": "V-1656",
+   "group": "ui",
+   "name": "Hidden effects are hidden",
+   "desc": "ACE's 23-hour rest after Divine Extension is meant to be hidden, but stood among the hearthling's effects without a name or a picture. It is now hidden; the rest itself works as before.",
+   "default": true
+  },
+  {
+   "key": "v1676_fix",
+   "id": "V-1676",
+   "group": "ui",
+   "name": "A closed notice no longer blocks the ones after it",
+   "desc": "Closing a notice at the top of the screen with a right-click removed the picture but left the notice standing in the queue, so no new notice was shown until the game itself took the old one away. Now the next one comes as it should.",
+   "default": true
+  },
+  {
+   "key": "v1675_fix",
+   "id": "V-1675",
+   "group": "ai",
+   "name": "Snow lovers also love sunny snow days",
+   "desc": "With ACE, a hearthling with the Chionophile trait is much happier on cold and snowy days than others. Two names in the trait's list were turned around, so a sunny day with snow gave them no more joy than anybody else. Now it does.",
+   "default": true
+  },
+  {
+   "key": "v1674_fix",
+   "id": "V-1674",
+   "group": "world",
+   "name": "Every wish of a visiting merchant is shown",
+   "desc": "With ACE, visiting merchants pay more for the things they look for, and the shop window shows them. Eighteen of those wishes were spelled so that the window left them out: general goods merchants paid two to three times the price for leafy, savory and hearty vegetables without telling you, and lumber merchants and fishers looked for sapling pots and water planters that nobody could sell them. Now they are shown and paid like the rest.",
+   "default": true
+  },
+  {
+   "key": "v1673_fix",
+   "id": "V-1673",
+   "group": "ai",
+   "name": "A drink already in hand is drunk",
+   "desc": "With ACE, a hearthling who was interrupted between fetching a drink and drinking it threw the cup away and fetched another, because a cup in hand always got the lowest mark. The log filled with \"nil drink quality\", and the same hearthlings could go on like that for a long time. Now they drink what they hold.",
+   "default": true
+  },
+  {
+   "key": "v1672_fix",
+   "id": "V-1672",
+   "group": "haul",
+   "name": "Things reserved by someone who is gone can be used again",
+   "desc": "Goods offered in a trade and the wood of a fire pit are reserved until further notice, and that is saved with the town. If the one who held the reservation was gone when you saved, the thing looked free after the load, but everyone who tried to take it stopped at a script error, so nobody could ever carry it away. Now it can be taken like anything else.",
+   "default": true
+  },
+  {
+   "key": "v1657_fix",
+   "id": "V-1657",
+   "group": "farm",
+   "name": "Young animals without a pasture grow up",
+   "desc": "A lamb, calf or chick that still wore the tag of a pasture that is gone stopped growing for good: ACE asked the missing pasture and the growth ended in a script error at every try. It now grows up like any other animal, and a shepherd can fetch it again.",
+   "default": true
+  },
+  {
+   "key": "v1682_fix",
+   "id": "V-1682",
+   "group": "ui",
+   "name": "Closed item lists no longer stay in memory",
+   "desc": "The item list in crates, stockpiles, shops and trades kept a handler for the right mouse button after it was closed (with ACE one for the search box too), and through it the whole closed window stayed in memory until you closed the game. Now it is let go.",
+   "default": true
+  },
+  {
+   "key": "v1734_fix",
+   "id": "V-1734",
+   "group": "ui",
+   "name": "System settings: language list and a word on the profile button",
+   "desc": "The language on the System tab is an ordinary list instead of a button that opened a list of one, with a line on where other languages come from. A line under Collect profile says what it does.",
+   "default": true
+  },
+  {
+   "key": "v1692_fix",
+   "id": "V-1692",
+   "group": "farm",
+   "name": "The field window says whether the crop is in season",
+   "desc": "ACE works out whether the chosen crop is in its season right now, but the field window had no place for it, so a field that grew slowly out of season gave no reason. The season stands among the current conditions again, with ACE's own icon, colour and text. ACE only.",
+   "default": true
+  },
+  {
+   "key": "v1699_fix",
+   "id": "V-1699",
+   "group": "path",
+   "name": "Walking where a chandelier hung",
+   "desc": "Hearthlings keep out of the space under a chandelier let down on its chain, and around a chimney. When the extension was removed, or the piece picked up, they went on walking around the empty spot, and it followed the piece to its next place. The spot is now free again, also in saves where it was left behind. ACE only.",
+   "default": true
+  },
+  {
+   "key": "v1693_fix",
+   "id": "V-1693",
+   "group": "haul",
+   "name": "Storage filters that took nothing",
+   "desc": "Fourteen boxes in the filters of input crates, counters and gear racks, such as wolf pelt, wild honey, cooking oil and the scepters, asked for a word their own item does not carry, so a crate set to one of them stayed empty. The item now passes its own box. ACE only.",
+   "default": true
+  },
+  {
+   "key": "v1665_fix",
+   "id": "V-1665",
+   "group": "core",
+   "name": "Automatic saves you want to keep are kept",
+   "desc": "With ACE's \"Maximum Auto Save Files\", the oldest automatic saves were removed even if you had given one a name of your own, and a few minutes in one town removed the last automatic save of another. An automatic save you rename is now never removed by the limit, and neither is the newest one of each other town. You can still delete them yourself.",
+   "default": true
+  },
+  {
+   "key": "v1664_fix",
+   "id": "V-1664",
+   "group": "build",
+   "name": "The list in the building window follows the stock",
+   "desc": "When the last door, lamp or decoration of a kind was used, the building window went on offering it, and the \"in stock\" filter stopped half-way. The list was also drawn again from scratch at every change in stock, which took time in a big town and removed the mark on the item you had chosen. Now what is gone disappears, and only what changed is drawn again.",
+   "default": true
+  },
+  {
+   "key": "v1677_fix",
+   "id": "V-1677",
+   "group": "quest",
+   "name": "Change the difficulty of a running town",
+   "desc": "The town overview shows the difficulty you began with, and the game never lets you change it. Click it there to choose another: Peaceful, Gentle, Normal or Hard. It counts from then on and is saved with the town. On Peaceful no new raids or monsters come, but those already in the world stay; go back to a harder level and the raids go on from where they were. Only in a town that nobody else plays or has played in. Nothing changes until you do.",
+   "default": true
+  },
+  {
+   "key": "v1658_fix",
+   "id": "V-1658",
+   "group": "quest",
+   "name": "Visitors leave after a save is loaded",
+   "desc": "The visiting kittens, summoned monsters such as spiderlings and tornados, and a travelling trader's shop notice are meant to leave after a while. If the game was saved and loaded while they were there, they stayed for good. They now leave at the hour they should have, also in older saves.",
+   "default": true
+  },
+  {
+   "key": "v1659_fix",
+   "id": "V-1659",
+   "group": "world",
+   "name": "One missing piece of water no longer stops all water",
+   "desc": "The game keeps a list of every lake, pond and stream. If one of them had been removed in an unusual way it stayed on the list, also in the save, and from then on no water on the whole map flowed, fell, dried up or was pumped, with an error at every step. The missing one is now taken off the list and the rest of the water runs again, also in older saves.",
+   "default": true
+  },
+  {
+   "key": "v1660_fix",
+   "id": "V-1660",
+   "group": "quest",
+   "name": "A town without its hearth or banner can still be upgraded",
+   "desc": "The step that upgrades the town looks for the camp hearth, the camp banner or the shrine it replaces. If that thing was gone, the upgrade you had chosen never happened and the town could not be upgraded again. The town's own hearth or banner is now used, and if it is gone a new one is set down near the middle of the town and the upgrade goes on.",
    "default": true
   },
   {
@@ -7825,46 +8105,6 @@
    "group": "quest",
    "name": "Orc camps get all their groups (without ACE)",
    "desc": "Without ACE, restores missing orcs in three camps: one footman each in the green and warchief's camps and four in the purple camp. These camps become stronger. ACE uses its own camps.",
-   "default": true
-  },
-  {
-   "key": "v1657_fix",
-   "id": "V-1657",
-   "group": "farm",
-   "name": "Young animals without a pasture grow up",
-   "desc": "A lamb, calf or chick that still wore the tag of a pasture that is gone stopped growing for good: ACE asked the missing pasture and the growth ended in a script error at every try. It now grows up like any other animal, and a shepherd can fetch it again.",
-   "default": true
-  },
-  {
-   "key": "v1659_fix",
-   "id": "V-1659",
-   "group": "world",
-   "name": "One missing piece of water no longer stops all water",
-   "desc": "The game keeps a list of every lake, pond and stream. If one of them had been removed in an unusual way it stayed on the list, also in the save, and from then on no water on the whole map flowed, fell, dried up or was pumped, with an error at every step. The missing one is now taken off the list and the rest of the water runs again, also in older saves.",
-   "default": true
-  },
-  {
-   "key": "v1660_fix",
-   "id": "V-1660",
-   "group": "quest",
-   "name": "A town without its hearth or banner can still be upgraded",
-   "desc": "The step that upgrades the town looks for the camp hearth, the camp banner or the shrine it replaces. If that thing was gone, the upgrade you had chosen never happened and the town could not be upgraded again. The town's own hearth or banner is now used, and if it is gone a new one is set down near the middle of the town and the upgrade goes on.",
-   "default": true
-  },
-  {
-   "key": "v1665_fix",
-   "id": "V-1665",
-   "group": "core",
-   "name": "Automatic saves you want to keep are kept",
-   "desc": "With ACE's \"Maximum Auto Save Files\", the oldest automatic saves were removed even if you had given one a name of your own, and a few minutes in one town removed the last automatic save of another. An automatic save you rename is now never removed by the limit, and neither is the newest one of each other town. You can still delete them yourself.",
-   "default": true
-  },
-  {
-   "key": "v1672_fix",
-   "id": "V-1672",
-   "group": "haul",
-   "name": "Things reserved by someone who is gone can be used again",
-   "desc": "Goods offered in a trade and the wood of a fire pit are reserved until further notice, and that is saved with the town. If the one who held the reservation was gone when you saved, the thing looked free after the load, but everyone who tried to take it stopped at a script error, so nobody could ever carry it away. Now it can be taken like anything else.",
    "default": true
   }
  ]

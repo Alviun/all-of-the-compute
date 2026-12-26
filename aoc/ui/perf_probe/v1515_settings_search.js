@@ -9,7 +9,9 @@
 // AOC's own layout (#aocGfx, which hides the game's graphics rows) is searched by its rows (div.aocGfxRow) and group
 // headings the same way; a row that was not shown before the search (a moved game row, a layout row that does not
 // apply) is neither counted nor touched. AOC's own
-// "Single AOC fixes" list gets the same words (its own filter) and is opened when a fix matches. The key bindings are
+// "Individual fixes" list gets the same words (its own filter) and says how many fixes match; it opens by itself only for
+// a fix's own number (V-1234), and goes when none matches. Troubleshooting on Graphics is unfolded while a row in it
+// matches. Each search starts at the top of the page. The key bindings are
 // built for the search when the Controls tab was never opened (the view's own _updateControlsTabPage, as a click on
 // the tab would). An empty field puts back every row, header, tab label and the tab that was open; no setting value is
 // read or written, so OK and Cancel are unchanged. ES5.
@@ -23,8 +25,11 @@
    var _opened = [];      // [panel, its display before] for every collapsed mod section this search opened
    var _tabs = [];        // [tab element, its html before]
    var _prevTab = null;   // the tab that was open when the search moved to another
-   var _aocOpened = false;
+   var _aocWas = null;    // whether AOC's fix list was open before the search
+   var _byId = false;     // the search opened it for a fix's own number
+   var _unfold = null;    // [box, heading] of Troubleshooting on the Graphics tab while the search holds it open
    var _timer = null;
+   var _pendingKeys = false;
 
    function jslog(msg) {
       try { console.log(msg); } catch (e) {}
@@ -88,6 +93,7 @@
          tb[0].style.position = tb[3];
       }
       _tabs = [];
+      if (_unfold) { $(_unfold[0]).addClass('aocGfxGone'); $(_unfold[1]).removeClass('open'); _unfold = null; }
    }
    function settingsView(root) {
       var views = window.Ember && Ember.View && Ember.View.views;
@@ -97,7 +103,8 @@
       return null;
    }
 
-   // AOC's own fix list (advanced_settings.js): its field gets the words, its part opens when a fix matches
+   // AOC's own fix list (advanced_settings.js): its field gets the words; it says how many match and stays closed, unless
+   // the words are one fix's own number. An empty search puts it back as it was
    function aocList(q, words) {
       var M = window.AOCAdvancedSettings, block = document.getElementById('aocAdvancedBlock');
       if (!M || !block) { return 0; }
@@ -117,29 +124,45 @@
       var head = block.querySelector('.aocAdvHead');
       var body = head && head.nextSibling;
       var open = !!(body && body.style.display !== 'none');
-      if (n > 0 && !open && head) { head.click(); _aocOpened = true; }
-      if (!words.length && _aocOpened && open && head) { head.click(); _aocOpened = false; }
+      if (words.length) {
+         if (_aocWas === null) { _aocWas = open; }
+         var id = n > 0 && typeof M.isFixId === 'function' && M.isFixId(q);
+         if (head && id && !open) { head.click(); _byId = true; }
+         else if (!id && _byId) { if (head && open) { head.click(); } _byId = false; }
+      } else {
+         if (_aocWas !== null && _aocWas !== open && head) { head.click(); }
+         _aocWas = null;
+         _byId = false;
+      }
       return n;
    }
 
-   api.apply = function (q) {
+   api.apply = function (q, recheck) {
       var root = document.getElementById('settings');
       if (!root) { return; }
       putBack();
       var words = api.words(q);
       api.query = q;
+      _pendingKeys = false;
       var aocHits = aocList(q, words);
       if (!words.length) {
          if (_prevTab && document.body.contains(_prevTab)) { $(_prevTab).click(); }
          _prevTab = null;
          return;
       }
-      if (api.cell_active) { api.counters.cell++; } else { api.counters.searches++; }
+      if (!recheck) {
+         if (api.cell_active) { api.counters.cell++; } else { api.counters.searches++; }
+      }
       // the key bindings are built only when the Controls tab is first opened (V-166 makes that lazy too)
       var keys = document.getElementById('keyBindings');
       if (keys && !keys.querySelector('.bindingEntry')) {
          var v = settingsView(root);
-         if (v) { try { v._updateControlsTabPage(); } catch (e) { api.counters.faults++; } }
+         // Absence of rows does NOT mean unbuilt. Stock and ACE wait on
+         // getPrettyKeyComboNames; the builder also binds click handlers.
+         if (v && typeof v._aocEnsureControls === 'function') {
+            try { v._aocEnsureControls(); } catch (e) { api.counters.faults++; }
+         }
+         _pendingKeys = !keys.querySelector('.bindingEntry');
       }
       var first = null, activeHas = false;
       $(root).find('#tabs .tab').each(function () {
@@ -147,19 +170,27 @@
          if (!page) { return; }
          var n = 0;
          var acc = page.querySelector('#modSettingsAccordion');
+         var part = document.getElementById('aocAdvancedBlock');
+         var fold = page.querySelector('#aocGfxTrouble');
+         if (fold && $(fold).hasClass('aocGfxGone')) {
+            _unfold = [fold, fold.previousElementSibling];
+            $(fold).removeClass('aocGfxGone');
+            $(_unfold[1]).addClass('open');
+         }
          var rows = page.querySelectorAll(ROWS);
          for (var i = 0; i < rows.length; i++) {
             var row = rows[i];
-            if ($(row).closest('#aocAdvancedBlock').length) { continue; }   // AOC's list filters itself
+            if (part && part.contains(row)) { continue; }   // AOC's list filters itself
             if (!shownBefore(row, page)) { continue; }
             if (api.matches(api.rowText(row), words)) { n++; } else { hide(row); }
          }
-         // AOC's graphics layout: boxes of rows, most under a group heading (the top box has none). A box with no row
-         // left is hidden with its heading, so no empty frame stays; a heading that matches keeps its whole box
-         var boxes = page.querySelectorAll('#aocGfx .aocGfxBox');
+         // AOC's boxes of rows, on Graphics and in its part of Gameplay (setting_groups.js), most under a heading (the top
+         // one on Graphics has none). A box with no row left is hidden with its heading, so no empty frame stays; a
+         // heading that matches keeps its whole box
+         var boxes = page.querySelectorAll('#aocGfx .aocGfxBox, #modSettingsAccordion .aocSetBox');
          for (var gi = 0; gi < boxes.length; gi++) {
             var gbox = boxes[gi], head = gbox.previousElementSibling;
-            if (!(head && head.tagName === 'H3' && (' ' + head.className + ' ').indexOf(' aocGfxGroup ') >= 0)) { head = null; }
+            if (!(head && head.tagName === 'H3' && /(^| )(aocGfxGroup|aocSetGroup)( |$)/.test(head.className))) { head = null; }
             if (!shownBefore(gbox, page)) { continue; }
             if (head && api.matches(head.textContent, words)) {
                for (var y = _hidden.length - 1; y >= 0; y--) {
@@ -167,23 +198,26 @@
                }
                continue;
             }
-            var left = 0, grows = gbox.querySelectorAll('.aocGfxRow');
+            var left = 0, grows = gbox.querySelectorAll('.aocGfxRow, .setting');
             for (var gr = 0; gr < grows.length; gr++) { if (grows[gr].style.display !== 'none' && shownBefore(grows[gr], page)) { left++; } }
             if (!left) { if (head) { hide(head); } hide(gbox); }
          }
          if (acc) {
+            // the line that points to Graphics is no match, and neither is a fix list without one
+            hide(acc.querySelector('.aocGfxPointer'));
+            if (!aocHits) { hide(part); }
             var heads = acc.querySelectorAll('h3.modHeader'), open = -1;
             for (var h = 0; h < heads.length; h++) {
                var sec = heads[h].nextElementSibling;
                if (!sec) { continue; }
                var titleHit = api.matches(heads[h].textContent, words);
                var visible = 0, secRows = sec.querySelectorAll('.setting');
-               for (var r = 0; r < secRows.length; r++) { if (secRows[r].style.display !== 'none') { visible++; } }
+               for (var r = 0; r < secRows.length; r++) { if (secRows[r].style.display !== 'none' && shownBefore(secRows[r], page)) { visible++; } }
                var aocHere = sec.querySelector('#aocAdvancedBlock') && aocHits > 0;
                if (titleHit) {
                   // a mod whose title matches keeps all its rows
                   for (var x = _hidden.length - 1; x >= 0; x--) {
-                     if (sec.contains(_hidden[x][0])) { _hidden[x][0].style.display = _hidden[x][1]; n++; _hidden.splice(x, 1); }
+                     if (sec.contains(_hidden[x][0])) { if ($(_hidden[x][0]).hasClass('setting')) { n++; } _hidden[x][0].style.display = _hidden[x][1]; _hidden.splice(x, 1); }
                   }
                }
                if (!titleHit && !visible && !aocHere) { hide(heads[h]); hide(sec); }
@@ -222,6 +256,7 @@
          if (!_prevTab) { _prevTab = $(root).find('#tabs .tab.active')[0] || null; }
          $(first).click();
       }
+      if (!recheck) { $(root).find('.tabPage').scrollTop(0); }
       if (api.counters.delivered === 0 && !api.cell_active) {
          api.counters.delivered = 1;
          jslog('[aoc] V1515 DELIVERED #1 the Settings search filtered every tab');
@@ -247,7 +282,10 @@
       field.oninput = function () {
          var q = field.value || '';
          clearTimeout(_timer);
-         _timer = setTimeout(function () { try { api.apply(q); } catch (e) { api.counters.faults++; } }, 150);
+         _timer = setTimeout(function () {
+            if (document.getElementById(FIELD_ID) !== field || field.value !== q) { return; }
+            try { api.apply(q); } catch (e) { api.counters.faults++; }
+         }, 150);
       };
       // typing must not reach the game's hotkeys
       field.onkeydown = function (e) { if (e && e.stopPropagation) { e.stopPropagation(); } };
@@ -262,14 +300,20 @@
          win.insertBefore(field, win.firstChild);
       }
       api.query = '';
-      _prevTab = null; _aocOpened = false; _hidden = []; _opened = []; _tabs = [];
+      _pendingKeys = false;
+      _prevTab = null; _aocWas = null; _byId = false; _unfold = null; _hidden = []; _opened = []; _tabs = [];
    }
 
    function poll() {
       try {
          var root = document.getElementById('settings');
          if (!root || root.offsetWidth === 0) { return; }
-         if (!document.getElementById(FIELD_ID)) { build(root); }
+         var field = root.querySelector('#' + FIELD_ID);
+         if (!field) { build(root); }
+         else if (_pendingKeys && api.query && field.value === api.query &&
+                  root.querySelector('#keyBindings .bindingEntry')) {
+            api.apply(api.query, true);
+         }
       } catch (e) {
          api.counters.faults++;
          if (api.counters.faults <= 3) { jslog(TAG + ' FAULT ' + errText(e)); }

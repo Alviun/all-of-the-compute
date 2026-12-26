@@ -1,6 +1,6 @@
 # All Of The Compute (AOC)
 
-**Current release build: 1.1.0**
+**Current release build: 1.2.0**
 
 Performance, stability and quality-of-life fixes for Stonehearth and ACE, made by Alviun. Built and tested with
 Stonehearth release-949 and ACE 0.9.6.23b. Keep backups of important saves.
@@ -27,11 +27,28 @@ ACE is optional. If you play without it, fixes for ACE code stay off.
 
 ## Settings
 
-Open **Settings → Gameplay → All Of The Compute (AOC)**. Visual options are on the **Graphics** tab.
-Optional rules stay off until you enable them.
+AOC's choices are in two places in the Settings window:
 
-With ACE, open **Single AOC fixes** to look up a fix by name, topic or ID (for example, `V-821`).
-Hover over its name to see what it changes. A tick means the fix is enabled in your settings. If it says
+- **Graphics**: shadows, lamps, draw distance and field of view. AOC shadows need ACE.
+- **Gameplay → All Of The Compute (AOC)**: everything else. This list needs ACE; without it the game has no place
+  for a mod's own settings, and AOC keeps its defaults.
+
+Hover over a name to see what it does; the last line says what it is by default and whether the host decides.
+
+A few settings do more than fits there:
+
+- **Move any hearthling, not only soldiers**: a hearthling with an order walks the ordinary way and runs from enemies.
+  One told to stay at the banner or a safety standard has a "!" over its head, still eats, sleeps and joins
+  celebrations, and comes back to the spot afterwards.
+- **Miners finish digging before hauling**: a miner goes on while the zone has blocks left and one was mined in
+  the last five minutes, for at most half an hour. Then the stone is carried to the building.
+- **Shepherds tend their animals first**: strays wait until the pastures are full. An animal that wanders out and
+  back is left alone; one that stays out for two hours is fetched.
+- **Shorter dragon sight**: the dragons' own sight is put back while the game saves, so the save works without AOC.
+  **Quiet flies** does the same with the flies' sound.
+
+At the end of the list, open **Individual fixes (troubleshooting)** to look up a fix by name, topic or ID (for
+example, `V-821`). Hover over its name to see what it changes. A tick means the fix is enabled in your settings. If it says
 **not active**, check the reason next to it. Some fixes need ACE, a particular version of the game code,
 or a single-player game. Server status is available only after a world loads.
 
@@ -54,7 +71,7 @@ such as Mod Repairer. Mods that change the same game code as AOC (Steady Hearth,
 Effective Hearth and Gomgom's Stonehearth Optimizer) are named as not compatible; AOC never turns them off for you.
 
 If an ACE update or another mod changes a function that a version-sensitive fix expects, AOC can skip that fix.
-Check **Single AOC fixes** for its status.
+Check **Individual fixes (troubleshooting)** for its status.
 
 AOC also corrects a few game data files directly (such as sound names in some effects and the male zombie's
 animations) and uses its own copy of the loading page. These stay active while AOC is enabled.
@@ -73,8 +90,9 @@ When another mod overrides the same file, mod load order decides which one is us
 On the title screen AOC asks once whether you want to send short technical reports to its developer. Nothing is sent
 unless you choose Yes. **What exactly is sent?** lists every item, and **Show a report** shows the exact report before
 you decide. Save, town and hearthling names, Steam and Windows names, and files from your computer are never sent.
-Turn it on or off at any time under Settings → Gameplay → All Of The Compute (AOC). Turning it off stops sending at once
-and, while online, deletes everything your installation sent.
+With ACE, turn it on or off at any time under Settings → Gameplay → All Of The Compute (AOC). Turning it off stops
+sending at once and, while online, deletes everything your installation sent. Without ACE that list is not there: set
+`diag_share` to `false` under `mods` → `aoc` in `user_settings.json` in the game folder.
 
 ## Reporting problems
 

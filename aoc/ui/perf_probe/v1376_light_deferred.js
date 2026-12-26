@@ -36,11 +36,12 @@
    function errText(e) { try { return String((e && e.message) || e); } catch (e2) { return '?'; } }
 
    // jQuery.Callbacks("once memory") or ("memory"), the parts a Deferred uses
+   var EMPTY = Object.freeze([]), START = Object.freeze([S_STATE, S_OTHER, S_LOCK]);
    function List(owner, once, st) {
       this.d = owner;
       this.st = st;   // 'resolved' | 'rejected' for done/fail; undefined for progress
-      this.list = st ? [S_STATE, S_OTHER, S_LOCK] : [];
-      this.stack = !once && [];
+      this.list = st ? START : EMPTY;
+      this.stack = !once && EMPTY;
       this.memory = undefined;
       this.fired = undefined;
       this.firing = undefined;
@@ -74,7 +75,7 @@
                this.fire(this.stack.shift());
             }
          } else if (this.memory) {
-            this.list = [];
+            this.list = EMPTY;
          } else {
             this.disable();
          }
@@ -85,7 +86,13 @@
       jQuery.each(args, function (_, arg) {
          var type = jQuery.type(arg);
          if (type === 'function') {
-            self.list.push(arg);
+            if (self.list === START) {
+               self.list = [S_STATE, S_OTHER, S_LOCK, arg];
+            } else if (self.list === EMPTY) {
+               self.list = [arg];
+            } else {
+               self.list.push(arg);
+            }
          } else if (arg && arg.length && type !== 'string') {
             self.push(arg);
          }
@@ -118,6 +125,7 @@
          args = args || [];
          args = [context, args.slice ? args.slice() : args];
          if (this.firing) {
+            if (this.stack === EMPTY) { this.stack = []; }
             this.stack.push(args);
          } else {
             this.fire(args);

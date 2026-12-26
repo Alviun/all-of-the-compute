@@ -25,6 +25,11 @@
 // exactly one next poll. Both prototypes are module-local in object.js and are reached through
 // the first live tracer/trace in radiant._tracerMap. One bounded `V572 DELIVERED #1` receipt
 // the first time a natural fault is isolated.
+//  3. The page's three receivers of server replies (object.js:140-169: a reply to a radiant.call that the server
+//     answers later) carry the same fault: a throwing done/fail/progress callback of ONE call escapes into the poll's
+//     batch loop, and the page never asks for events again -- every number, window and click stands still until the
+//     game is restarted. Each receiver runs inside a try; the error is thrown again on its own a moment later, so it
+//     reaches the console and window.onerror exactly as before. `V572 DELIVERED #2` the first time.
 (function () {
    var TAG = 'PATCH v572_trace_fault_isolation';
    // console.log too: the fix-status tap (fix_status_tap.js) reads the rows and receipts there, for the settings page
@@ -35,7 +40,7 @@
       try { radiant.call('radiant:browser_log', msg); } catch (e) {}
    }
    var MAX_OWNER_ROWS = 40;
-   var state = { installed: false, wraps: 0, verb_wraps: 0, swept: 0, faults: 0, callback_faults: 0, verb_faults: 0, owner_rows: 0, protect_recoveries: 0, cell_faults: 0, unprintable_errors: 0, reporter_faults: 0, delivered: 0, skipped: null };
+   var state = { installed: false, wraps: 0, verb_wraps: 0, swept: 0, faults: 0, callback_faults: 0, verb_faults: 0, owner_rows: 0, protect_recoveries: 0, cell_faults: 0, unprintable_errors: 0, reporter_faults: 0, delivered: 0, replies: 0, reply_faults: 0, skipped: null };
    var ownerRows = {};
    window._aocV572 = { state: state, cell_active: false };
 
@@ -163,6 +168,38 @@
       }
    }
 
+   // Layer 3: the receivers as jQuery holds them, found by their own source.
+   var FORWARD_TOKENS = ['self._pendingCalls[o.call_id]', "'radiant_call_progress':d.notify", "'radiant_call_done':d.resolve", "'radiant_call_fail':d.reject", 'f(o.data)'];
+   var FINISH_TOKENS = ['foward_fn(e,o)', 'delete self._pendingCalls[o.call_id]'];
+   function protectReplies() {
+      var held = jQuery._data(window.top, 'events') || {}, found = [];
+      ['radiant_call_progress', 'radiant_call_done', 'radiant_call_fail'].forEach(function (type) {
+         (held[type] || []).forEach(function (h) {
+            if (h && typeof h.handler === 'function' && tokensInOrder(normalise(h.handler.toString()), type === 'radiant_call_progress' ? FORWARD_TOKENS : FINISH_TOKENS)) { found.push({ h: h, last: type !== 'radiant_call_progress' }); }
+         });
+      });
+      if (found.length !== 3) { return found.length + ' of 3 reply receivers known'; }
+      found.forEach(function (f) {
+         var h = f.h, orig = h.handler;
+         h.handler = function (e, o) {
+            try {
+               return orig.apply(this, arguments);
+            } catch (err) {
+               state.reply_faults++;
+               setTimeout(function () { throw err; }, 0);
+               // the last receiver takes the call off the page's list after it has answered (object.js:164-165): run for
+               // a type that no answer has, it does only that
+               if (f.last) { try { orig.call(this, { type: 'aoc_v572_done' }, o); } catch (e2) {} }
+               if (state.reply_faults === 1 && !window._aocV572.cell_active) {
+                  jslog('V572 DELIVERED #2 (a throwing callback of a server reply no longer stops the page: ' + safeStr(e && e.type, '?') + ' err=' + describe(err) + ')');
+               }
+            }
+         };
+         state.replies++;
+      });
+      return 'ok';
+   }
+
    function install() {
       if (typeof radiant === 'undefined' || !radiant._tracerMap) { return 'radiant._tracerMap missing'; }
       var tracer = null, trace = null;
@@ -227,7 +264,9 @@
                }
                if (r !== 'ok') { state.skipped = r; jslog(TAG + ' SKIPPED (' + r + ')'); return; }
                state.installed = true;
-               jslog(TAG + ' INSTALLED (trace subscriber faults isolated at the callback and trace layers, swept=' + state.swept + '; _protectTraceList recovers in finally; client-local)');
+               var replies;
+               try { replies = protectReplies(); } catch (e2) { replies = 'threw: ' + e2; }
+               jslog(TAG + ' INSTALLED (trace subscriber faults isolated at the callback and trace layers, swept=' + state.swept + '; _protectTraceList recovers in finally; server replies: ' + replies + '; client-local)');
             }
             tick();
          }).fail(function () { jslog(TAG + ' SKIPPED (config request failed -- fail-closed)'); });

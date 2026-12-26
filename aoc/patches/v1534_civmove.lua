@@ -1,5 +1,5 @@
 --[[
-   V-1534 Move orders for every hearthling (player toggle civilian_move_orders, default ON by Alviun's word 2026-12-06,
+   V-1534 Move any hearthling, not only soldiers (player toggle civilian_move_orders, default ON by Alviun's word 2026-12-06,
    «så vi kan ha på allt detta på default»; off = the game; kill switch mods.aoc.v1534_fix=false; server, ACE).
 
    Soldiers already have Move: the unit frame's button opens a location selector (combat_commands_service.lua:271-320)

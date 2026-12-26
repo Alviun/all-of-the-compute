@@ -209,16 +209,22 @@
       var newModelUpdated = function () {
          var self = this;
          var uri = self.get('uri');
+         // Do not invalidate the only callback when the same model re-notifies.
+         if (uri && self._uri == uri && self._moodTrace) {
+            return;
+         }
          self._sperfMoodGen = (self._sperfMoodGen || 0) + 1;
          var gen = self._sperfMoodGen;
+         // A previous entity's trace must not satisfy this entity's fast path.
+         if (self._moodTrace) {
+            try { self._moodTrace.destroy(); } catch (e) {}
+            self._moodTrace = null;
+         }
+         self._uri = uri || null;
          if (!uri) {
-            self._uri = null;
+            self.set('moodData', null);
             return;
          }
-         if (self._uri == uri && self._moodTrace) {
-            return;
-         }
-         self._uri = uri;
 
          var cache = self._sperfMoodCache;
          if (!cache || Object.keys(cache).length > 64) {
@@ -252,6 +258,9 @@
          }
          var attempts = 0;
          var fetchStore = function () {
+            if (self.isDestroying || self.isDestroyed || gen !== self._sperfMoodGen || self.get('uri') != uri) {
+               return;
+            }
             attempts++;
             radiant.call('stonehearth:get_mood_datastore', uri)
                .done(function (response) {
@@ -266,8 +275,9 @@
                   c[uri].store = response.mood_datastore;
                   startTrace(response.mood_datastore);
                })
-               .fail(function () {
-                  if (self.isDestroying || self.isDestroyed || gen !== self._sperfMoodGen) {
+               .fail(function (err) {
+                  // the game's answer for a thing without a mood; it arrives as { result: text }
+                  if ((err && err.result || err) === 'no mood datastore' || self.isDestroying || self.isDestroyed || gen !== self._sperfMoodGen) {
                      return;
                   }
                   if (attempts < 2) {

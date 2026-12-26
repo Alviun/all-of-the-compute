@@ -21,6 +21,12 @@
    Otherwise the stock destroy runs and counts only when confirmed (listener and sub-controller gone). A throw retries
    on the next tick; after 3 throws, or a destroy that returns unconfirmed, the entry is parked in _debt with its
    reason and kept referenced -- never counted released, never retried in a loop. Batches of 64 per tick.
+
+   An owner that goes away: neither Storage:destroy (storage_component.lua:267-315, ACE :166-192) nor QuestStorage:destroy
+   (quest_storage_component.lua:64-68) destroys its tracker, so every removed crate and everybody with a backpack who
+   dies or leaves (hearthlings, travellers, goblins) left one listening for item qualities until the next load (measured:
+   40 for 40 such owners). The tracker is now destroyed after the owner's own cleanup, unless a live AutoCraft holds it.
+   The kill switch covers both halves; v071_gone=false turns off this half alone.
 ]]
 
 local V071F = {}
@@ -40,7 +46,8 @@ V071F.PINS = PINS
 local _installed = false
 local _c = { retired = 0, same = 0, detached = 0, not_tracker = 0, dup = 0, kept_owner = 0, kept_autocraft = 0,
              kept_shared_ctrl = 0, already_gone = 0, destroyed = 0, destroy_throw = 0, failed = 0, unconfirmed = 0,
-             unknown_ticks = 0, parked_unknown = 0, drifted = 0, drains = 0, pending = 0, debt = 0, mp = 0, delivered = 0, receipt_err = 0 }
+             unknown_ticks = 0, parked_unknown = 0, drifted = 0, drains = 0, pending = 0, debt = 0, mp = 0, delivered = 0, receipt_err = 0,
+             gone = 0, gone_kept = 0, gone_failed = 0, gone_delivered = 0 }
 V071F.counters = _c
 
 local _pending = {}                                        -- { t = tracker, kind = 'storage'|'quest', tries = n }
@@ -260,6 +267,33 @@ local function _drain()
 end
 V071F._drain = _drain
 
+-- the owner's own destroy exactly once, then its tracker; a throw of the owner's destroy propagates as before
+function V071F._make_gone(old, kind)
+   return function(self, ...)
+      if MPGate.latched() then _c.mp = _c.mp + 1; return old(self, ...) end
+      local t = nil
+      pcall(function() t = self._sv.item_tracker end)
+      old(self, ...)
+      if t == nil or _gone(t) then return end
+      local held = false
+      if not pcall(function()
+         for comp in pairs(_autocraft) do
+            if rawequal(comp._sv.ingredient_tracker, t) or rawequal(comp._sv.output_tracker, t) then held = true end
+         end
+      end) then held = true end
+      if held or not _is_tracker(t) then _c.gone_kept = _c.gone_kept + 1; return end
+      if pcall(function() t:destroy() end) and _confirmed(t) then
+         _c.gone = _c.gone + 1
+         if _c.gone_delivered == 0 and not V071F._cell_active then
+            _c.gone_delivered = 1
+            pcall(function() log:always('V071 DELIVERED #2 the inventory tracker of a %s that went away was destroyed with it', kind) end)
+         end
+      else
+         _c.gone_failed = _c.gone_failed + 1
+      end
+   end
+end
+
 -- V-131 (default on since 0.88.0) wraps the InventoryTracker destroy slot with its own listener cleanup and calls the
 -- original exactly once, so the stock teardown this module relies on still runs. Accept exactly that wrapper (by
 -- identity) and return the original under it for the stock pin; anything else stays foreign.
@@ -322,14 +356,27 @@ local function _install()
       _autocraft[self] = true
       return ac_activate(self, ...)
    end
+   local gone = {}   -- { class, slot, the function there, ours }
+   if radiant.util.get_config('v071_gone', true) ~= false then
+      for _, e in ipairs({ { SC, 'storage' }, { QS, 'quest storage' } }) do
+         local slot = type(rawget(e[1], '__user_destroy')) == 'function' and '__user_destroy' or 'destroy'
+         local old = rawget(e[1], slot)
+         assert(type(old) == 'function', e[2] .. ' destroy missing')
+         gone[#gone + 1] = { e[1], slot, old, V071F._make_gone(old, e[2]) }
+      end
+   end
    local ok, err = pcall(function()
       IT, BIT = ITc, BITc
+      for _, g in ipairs(gone) do g[1][g[2]] = g[4] end
       SC[sr_field] = w_sr
       QS.restore = w_qr
       AC.activate = w_ac
       if V071F._fault_after_wrap then error('injected install fault') end   -- test seam only
    end)
    if not ok then
+      for _, g in ipairs(gone) do
+         if rawequal(rawget(g[1], g[2]), g[4]) then g[1][g[2]] = g[3] end
+      end
       if rawequal(rawget(SC, sr_field), w_sr) then SC[sr_field] = sr end
       if rawequal(rawget(QS, 'restore'), w_qr) then QS.restore = qr end
       if rawequal(rawget(AC, 'activate'), w_ac) then AC.activate = ac_activate end
@@ -360,15 +407,15 @@ function V071F.install(ctx)
       return
    end
    local ok, err = pcall(_install)
-   log:always('PATCH v071_owner_fix %s', ok and ('INSTALLED (replaced Storage/QuestStorage trackers destroyed after load unless an owner or AutoCraft holds them or their controller; unknown/failed/unconfirmed kept as debt; sp-only' .. tostring(V071F.where or '') .. ')')
+   log:always('PATCH v071_owner_fix %s', ok and ('INSTALLED (Storage/QuestStorage trackers replaced on load, and those of an owner that goes away, are destroyed unless an owner or AutoCraft holds them or their controller; unknown/failed/unconfirmed kept as debt; sp-only' .. tostring(V071F.where or '') .. ')')
       or ('SKIPPED err=' .. tostring(err)))
    if ok then
       pcall(function() require('lib.perf_counters').register('v071_owner_fix', _c) end)
       V071F._row_timer = require('lib.telemetry_gate').enabled() and radiant.set_realtime_interval('v071 owner row', 30000, function()
-         log:always('V071FIX retired=%d same=%d detached=%d not_tracker=%d dup=%d kept_owner=%d kept_autocraft=%d kept_shared_ctrl=%d already_gone=%d destroyed=%d destroy_throw=%d failed=%d unconfirmed=%d unknown_ticks=%d parked_unknown=%d drifted=%d debt=%d drains=%d pending=%d delivered=%d',
+         log:always('V071FIX retired=%d same=%d detached=%d not_tracker=%d dup=%d kept_owner=%d kept_autocraft=%d kept_shared_ctrl=%d already_gone=%d destroyed=%d destroy_throw=%d failed=%d unconfirmed=%d unknown_ticks=%d parked_unknown=%d drifted=%d debt=%d drains=%d pending=%d delivered=%d gone=%d gone_kept=%d gone_failed=%d',
             _c.retired, _c.same, _c.detached, _c.not_tracker, _c.dup, _c.kept_owner, _c.kept_autocraft, _c.kept_shared_ctrl,
             _c.already_gone, _c.destroyed, _c.destroy_throw, _c.failed, _c.unconfirmed, _c.unknown_ticks, _c.parked_unknown, _c.drifted,
-            _c.debt, _c.drains, _c.pending, _c.delivered)
+            _c.debt, _c.drains, _c.pending, _c.delivered, _c.gone, _c.gone_kept, _c.gone_failed)
       end) or nil
    end
 end

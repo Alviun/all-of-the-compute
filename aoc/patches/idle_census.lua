@@ -672,7 +672,7 @@ local function _sample()
                seen = seen + 1
                local id = e:get_id()
                local ai = e:get_component('stonehearth:ai')
-               local key = ai and ai._sv and ai._sv.status_text_key or nil
+               local key = ai and ai:get_status_text_key() or nil
                local jc = e:get_component('stonehearth:job')
                local job = _short(jc and jc.get_job_uri and jc:get_job_uri() or nil)
                local J = _jobs[job]
@@ -931,7 +931,7 @@ local function _mv_sample()
                any = true
                local id = e:get_id()
                local ai = e:get_component('stonehearth:ai')
-               local key = _short(ai and ai._sv and ai._sv.status_text_key or nil)
+               local key = _short(ai and ai:get_status_text_key() or nil)
                local loc = radiant.entities.get_world_grid_location(e)
                local last = _mvlast[id]
                if loc and last then
@@ -1199,7 +1199,7 @@ local function _hw_sample()
          local key = 'gone'
          if q.ex and q.ex:is_valid() then
             local ai = q.ex:get_component('stonehearth:ai')
-            key = _short(ai and ai._sv and ai._sv.status_text_key or nil):match('([^%.:]+)$') or 'none'
+            key = _short(ai and ai:get_status_text_key() or nil):match('([^%.:]+)$') or 'none'
          end
          _hw_bump(_hw.after, q.what, key)
          if q.far then _hw_bump(_hw.after_far, q.what, key) end

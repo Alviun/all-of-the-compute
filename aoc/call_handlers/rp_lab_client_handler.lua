@@ -195,6 +195,17 @@ function RpLabClientHandler:rp_water_pass(session, response, mode)
    response:resolve(ok and out or { ok_n = 0, err = tostring(out) })
 end
 
+-- V-229's state (its kill switch draws the game's own anti-aliasing stage again).
+function RpLabClientHandler:rp_smaa(session, response)
+   if radiant.util.get_config('drive_rpc', false) ~= true then
+      response:resolve({ ok_n = 0, err = 'drive_rpc off' })
+      return
+   end
+   local ok, out = pcall(function() return require('patches.v229_smaaedges').state() end)
+   if ok then out.ok_n = 1 end
+   response:resolve(ok and out or { ok_n = 0, err = tostring(out) })
+end
+
 -- Height-map shadow research: keeps the engine's shadow maps off for the sky's celestial lights (the sun's PSSM
 -- cascades) while omni lights keep theirs. Stock SkyRenderer:_update switches shadows back on for the most important
 -- celestial on every update, so the instance's _update is wrapped once; `on` 1 restores stock behaviour at the next

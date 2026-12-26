@@ -1,7 +1,8 @@
 (window._aocUiEntries = window._aocUiEntries || []).push('seasonal_events');
 // V-949 Seasonal events (server kill switch mods.aoc.v949_fix=false): a part of AOC's section in Settings > Gameplay,
-// built by AOC Advanced Settings and shown only in a game whose server has the feature. One row per ACE seasonal event
-// with this world's choice (Follow ACE, Allow year-round, Block new starts) and where the story is. The host's OK saves
+// built by AOC Advanced Settings and shown only in a game whose server has the feature, in a box of its own before
+// Multiplayer and diagnostics (setting_groups.js). One row per ACE seasonal event
+// with this world's choice (As in ACE, Allow year-round, Block new starts) and where the story is. The host's OK saves
 // a changed choice with the world; Cancel or closing drops it. Other players see the choices without a menu.
 // The menu is ACE's own list selector (App.guiHelper.createCustomSelector, as ACE's settings rows): the game's browser
 // does not open a native <select> list and draws it unstyled (players' report against 0.98.5). Without that helper
@@ -15,7 +16,7 @@
    window.AOCSeasonalEvents = S;
 
    S.MODES = [
-      { key: 'follow_ace', name: 'Follow ACE' },
+      { key: 'follow_ace', name: 'As in ACE' },
       { key: 'year_round', name: 'Allow year-round' },
       { key: 'block_new', name: 'Block new starts' }
    ];
@@ -98,7 +99,7 @@
 
    // laid out as ACE's list rows (settings.less .list-setting: the name on the left, the menu on the right)
    function row(ev, isHost) {
-      var r = el('div', 'margin-left: 18px; padding: 2px 0;');
+      var r = el('div');
       r.className = 'setting list-setting';
       var label = el('span', null, ev.name);
       label.className = 'list-label';
@@ -116,9 +117,11 @@
    // removeChild left 12 bindings per window, 48 after four openings); kept by reference, because a window that was
    // detached first is no longer found by id
    S.block = null;
+   var _tipped = null;   // the heading, when it carries a tooltip: the plugin's own data goes before the element
    function drop() {
       var b = S.block || document.getElementById(BLOCK_ID);
       S.block = null;
+      if (_tipped) { try { $(_tipped).tooltipster('destroy'); } catch (e0) {} _tipped = null; }
       if (!b) { return; }
       if (typeof $ === 'function') {
          try { $(b).remove(); return; } catch (e) {}
@@ -126,23 +129,42 @@
       if (b.parentNode) { b.parentNode.removeChild(b); }
    }
 
+   var TITLE = 'Seasonal events (this world)';
+   // what the three choices mean: the heading's tooltip
+   function explain(head, isHost) {
+      // the game's tooltip draws <b> black on its black ground
+      function b(t) { return '<span style="color:#ffe05e">' + t + '</span>'; }
+      var text = b('As in ACE') + ': ACE\'s own season.<br>' + b('Allow year-round') + ': the event can start at any time of year. ' +
+         'It still needs town tier 2, and Firstbloom also the heirbloom crop; a town that already knows some of ' +
+         'Firstbloom\'s recipes does not get it.<br>' + b('Block new starts') + ': an event that has not begun stays away; ' +
+         'one already underway continues.<br><br>' +
+         (isHost ? 'Saved with this world.' : 'Only the host can change these.');
+      try {
+         var $h = $(head);
+         if (typeof $h.tooltipster === 'function' && App.tooltipHelper && App.tooltipHelper.createTooltip) {
+            $h.tooltipster({ content: $(App.tooltipHelper.createTooltip(TITLE, text, '')) });
+            _tipped = head;
+            return;
+         }
+      } catch (e) {}
+      head.title = text.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
+   }
+
    S.render = function (sec, st) {
       drop();
-      // room under the last row for its open list (three entries), inside the part's own height, so the window can
-      // scroll to it (ACE leaves the same room under its own lists: settings.js, newSection.height)
-      var block = el('div', 'margin-top: 8px; padding-bottom: 160px;');
+      var G = window.AOCSettingGroups, styled = !!(G && G.heading && G.box);
+      var block = el('div');
       block.id = BLOCK_ID;
-      block.appendChild(el('div', 'padding: 6px 0; font-weight: bold;', 'Seasonal events (this world)'));
-      block.appendChild(el('div', 'padding: 0 0 6px 6px; line-height: 1.35;',
-         'Choose how each ACE seasonal event behaves in this world. Follow ACE keeps ACE\'s own season. ' +
-         'Allow year-round makes the event available at any time of year; its usual requirements still apply ' +
-         '(town tier 2, and for Firstbloom the heirbloom crop) and its visitors arrive on the event\'s own schedule. ' +
-         'Firstbloom does not come to a town that already knows some of its recipes. Block new starts stops an event ' +
-         'that has not begun; a story already underway continues. ' +
-         (st.is_host ? 'OK saves the choice with this world.' : 'Only the host can change these.')));
+      var head = styled ? G.heading('seasonal', TITLE) : el('h3', null, TITLE);
+      var frame = styled ? G.box() : el('div');
+      block.appendChild(head);
+      block.appendChild(frame);
+      explain(head, st.is_host === true);
+      if (st.is_host !== true) { frame.appendChild(el('div', 'padding: 8px 0;', 'Only the host can change these.')); }
       var list = st.events || [];
-      for (var i = 0; i < list.length; i++) { block.appendChild(row(list[i], st.is_host === true)); }
-      sec.appendChild(block);
+      for (var i = 0; i < list.length; i++) { frame.appendChild(row(list[i], st.is_host === true)); }
+      var before = styled && G.anchor ? G.anchor(sec, 'shared') : null;
+      if (before) { sec.insertBefore(block, before); } else { sec.appendChild(block); }
       S.block = block;
       return block;
    };
@@ -185,12 +207,7 @@
       return n;
    };
 
-   var A = window.AOCAdvancedSettings;
-   if (A && A.extras) {
-      A.extras.push(S);
-      log('INSTALLED (part of AOC Advanced Settings; shown in a game)');
-   } else {
-      log('SKIPPED (AOC Advanced Settings not loaded)');
-   }
+   (window._aocSettingExtras = window._aocSettingExtras || []).push(S);   // whichever script runs first
+   log('INSTALLED (part of AOC Advanced Settings; shown in a game)');
 })();
 /* All Of The Compute (AOC) (c) Alviun. zlib license (LICENSE.txt); parts from Stonehearth ACE and Stonehearth keep their own terms (NOTICE.txt). This notice may not be removed or altered from any source distribution. aoc-file bc3037f5 */

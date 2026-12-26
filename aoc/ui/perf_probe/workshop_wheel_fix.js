@@ -140,6 +140,38 @@
       // queue: a rebuild of the same queue replaces it, and the view's teardown removes it and stops a running
       // scroll hold. Never a global off('.aceScrollHold'): other views keep theirs. A hidden view is not torn down.
       var C1393 = { owned: 0, replaced: 0, released: 0, delivered: 0 };
+      function buttons(q) {
+         var out = [];
+         q.find('.orderListUpBtn,.orderListDownBtn').each(function () {
+            out.push({ el: this, before: buttonFns(this) });
+         });
+         return out;
+      }
+      function buttonFns(el) {
+         var ev = $._data(el, 'events'), a = ev && ev.mousedown || [], out = [];
+         for (var i = 0; i < a.length; i++) {
+            if (a[i].namespace === 'aceScrollHold' && typeof a[i].handler === 'function') { out.push(a[i].handler); }
+         }
+         return out;
+      }
+      // Same V-1393 scope. Rebuilds can reuse all four button elements.
+      // Remember only the handler created here. Never touch another mod's
+      // handler, even in ACE's namespace or when one jQuery guid is shared.
+      var knownButtons = typeof WeakMap === 'function' ? new WeakMap() : null;
+      function commitButton(s) {
+         var el = s.el, list = buttonFns(el), fresh = [], prev = knownButtons.get(el), i;
+         for (i = 0; i < list.length; i++) {
+            if (s.before.indexOf(list[i]) < 0) { fresh.push(list[i]); }
+         }
+         if (fresh.length !== 1 || !/^function\(e\)\{e\.preventDefault\(\);self\._startScrollHold\(orderList,-?1\);\}$/.test(
+               String(fresh[0]).replace(/\s/g, ''))) { return; }
+         if (prev && s.before.indexOf(prev) >= 0 && list.indexOf(prev) >= 0 && prev.guid) {
+            var count = 0, all = $._data(el, 'events').mousedown;
+            for (i = 0; i < all.length; i++) { if (all[i].guid === prev.guid) { count++; } }
+            if (count === 1) { $(el).off('mousedown.aceScrollHold', prev); }
+         }
+         knownButtons.set(el, fresh[0]);
+      }
       var snapshotHold = function () {
          var out = [];
          var ev = $._data(document, 'events');
@@ -274,9 +306,12 @@
          } catch (eP) {}
          var view = this;
          var token = viewToken(view);
+         var down = [];
+         if (V1393 && view && knownButtons) { try { down = buttons(orderList); } catch (ignore) {} }
          var holdBefore = null;
          if (V1393 && view) { try { holdBefore = snapshotHold(); } catch (eH) { holdBefore = null; } }
          var ret = orig.apply(this, arguments);
+         try { down.forEach(commitButton); } catch (ignore) {}
          if (holdBefore) { try { ownHold(view, orderList, holdBefore); } catch (eO) {} }
          try {
             for (var p = 0; p < preSnapshots.length; p++) {
@@ -303,6 +338,21 @@
       };
       wrapped._sperfV182 = true;
       proto._buildOrderList = wrapped;
+      // Stop an abandoned ACE hold on a hidden queue. Only the matching
+      // ACE bodies, only V1393. Don't touch click suppression on mouseup.
+      var spin = proto._scrollContinuously, stop = proto._stopScrollHold;
+      function exact(fn, signature) {
+         return typeof fn === 'function' && Function.prototype.toString.call(fn).replace(/\s/g, '') === signature;
+      }
+      if (V1393 && exact(spin, 'function(){varself=this;if(!self._scrollHoldList||!self._scrollHoldDirection){return;}self._scrollOrderList(self._scrollHoldList,self._scrollHoldDirection*8);self._scrollHoldFrame=requestAnimationFrame(function(){self._scrollContinuously();});}') &&
+            exact(stop, 'function(){varself=this;if(self._scrollHoldTimer){clearTimeout(self._scrollHoldTimer);self._scrollHoldTimer=null;}if(self._scrollHoldFrame){cancelAnimationFrame(self._scrollHoldFrame);self._scrollHoldFrame=null;}self._scrollHoldDirection=0;self._scrollHoldList=null;}')) {
+         proto._scrollContinuously = function () {
+            if (this && this._stopScrollHold === stop && this.isVisible === false) {
+               return stop.call(this);
+            }
+            return spin.apply(this, arguments);
+         };
+      }
       // G-402 owned close-teardown: the middle-drag document handlers
       // must die with the view (ACE's close path never removes them).
       // F5 wipes window entirely; this covers close/rebuild.

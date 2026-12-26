@@ -288,7 +288,9 @@
             || um.indexOf("['happiness', 'food', 'shelter', 'safety']") < 0) {
          return '_updateMorale body is not the ACE consumer';
       }
-      var init = src(proto.init);
+      // V-1651 may stand outside the shipped init; it only sets the instance's template afterwards and names what it wraps
+      var start = proto.init, inner = start && (start.wrappedFunction || start)._aocWraps;
+      var init = src(inner || start);
       if (init.indexOf('_createJobDataArray') < 0 || init.indexOf('_createMoodBarTooltipTemplate') < 0) {
          return 'init body is not the ACE constructor';
       }

@@ -803,7 +803,10 @@
       }
       fadeInNextBlock();
 
-      this.$('.window').click(() => this._stopTextAnimation());
+      if (!this._aocV625Skip) {
+         this._aocV625Skip = () => this._stopTextAnimation();
+      }
+      this.$('.window').off('click.aocV625Skip', this._aocV625Skip).on('click.aocV625Skip', this._aocV625Skip);
    }/*V625:DIALOG:END*/;
 
    // ---- the two prototype slots ----------------------------------------------------------------------------------------

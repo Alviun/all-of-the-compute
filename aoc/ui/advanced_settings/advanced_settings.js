@@ -1,6 +1,6 @@
 (window._aocUiEntries = window._aocUiEntries || []).push('advanced_settings');
 // AOC Advanced Settings (kill switch mods.aoc.advanced_settings_ui=false). At the end of AOC's own section in Settings >
-// Gameplay (ACE's per-mod accordion, on the title screen and in a game) a collapsible "Single AOC fixes" part lists every
+// Gameplay (ACE's per-mod accordion, on the title screen and in a game) a collapsible "Individual fixes" part lists every
 // AOC fix (catalog.json, generated from the AOC canon; on by default unless an entry says "default": false, such as
 // V-1003 AOC shadows in 0.96.4) in collapsible groups, each fix a checkbox
 // like the other settings (input + label, the game's stylesheet draws the box through the label; the description is the
@@ -30,7 +30,9 @@
    M.values = {};      // key -> saved value: true (on) / false (off)
    M.pending = {};     // key -> value chosen in this settings window, written on OK
    M.writes = 0;
-   M.extras = [];      // other parts of AOC's section (seasonal events): build(sec), remove(), apply()
+   // other parts of AOC's section (seasonal events, headings): build(sec), remove(), apply(). The game runs page scripts in
+   // the order they arrive (app.js _loadJavaScript), so the list belongs to the page and whoever comes first makes it
+   M.extras = window._aocSettingExtras = window._aocSettingExtras || [];
    M.cfg = {};         // the mods.aoc subtree read with the values
    M.status = {};      // key -> { s: 'I' (installed) | 'S' (skipped), r: logged reason, side }
    M.statusSeen = { server: false, client: false, ui: false };
@@ -420,6 +422,13 @@
    // the number of fixes the part shows for a query, as renderGroups shows them
    M.countMatches = function (query) { return M.matchSet(query).n; };
 
+   // the query is one fix's own number (V-1515 opens the list for it)
+   M.isFixId = function (query) {
+      var q = String(query || '').trim().toLowerCase(), list = (M.catalog && M.catalog.entries) || [];
+      for (var i = 0; q && i < list.length; i++) { if (String(list[i].id || '').toLowerCase() === q) { return true; } }
+      return false;
+   };
+
    M.entryName = function (key) {
       var list = (M.catalog && M.catalog.entries) || [];
       for (var i = 0; i < list.length; i++) { if (list[i].key === key) { return list[i].name; } }
@@ -462,14 +471,21 @@
    M.V1361 = 1;   // this file releases the part when its window went first (read by tools/cells/uilife.ps1)
 
    var _state = { open: false, groups: {}, query: '' };
-   var _count = null, _groupsEl = null, _note = null;
+   var _count = null, _countAll = '', _groupsEl = null, _note = null;
 
+   // next to the part's name: how many fixes are on, or how many a search finds
+   function showCount() {
+      if (!_count) { return; }
+      var n = M.words(_state.query).length ? M.countMatches(_state.query) : -1;
+      _count.textContent = n < 0 ? _countAll : n + (n === 1 ? ' matching fix' : ' matching fixes');
+   }
    function refreshCount() {
       var sum = (_count || _note) ? M.inactiveSummary() : { n: 0, mods: [] };   // V-1446: once for the header and the note
       var off = sum.n;
       if (_count) {
          var total = (M.catalog && M.catalog.entries || []).length;
-         _count.textContent = M.countOn() + ' of ' + total + ' on' + (off ? ' · ' + off + ' not active' : '');
+         _countAll = M.countOn() + ' of ' + total + ' on' + (off ? ' · ' + off + ' not active' : '');
+         showCount();
       }
       if (_note) {
          var t = M.noteText(sum);
@@ -538,17 +554,19 @@
    }
 
    M.build = function (sec) {
-      var block = el('div', 'margin-top: 6px;');
+      // a closed heading at the end, as Troubleshooting on the Graphics tab; the same frame as the other parts when open
+      var G = window.AOCSettingGroups, TITLE = 'Individual fixes (troubleshooting)';
+      var block = el('div', 'padding-top: 20px;');   // padding: opened, the heading stays clear of the window's edge
       block.id = BLOCK_ID;
-      var head = el('div', 'cursor: pointer; padding: 6px 0; font-weight: bold;');
+      var head = el('div', 'cursor: pointer; padding: 0 0 6px 2px;');
       head.className = 'aocAdvHead';
-      var arrow = el('span', null, _state.open ? '\u25be ' : '\u25b8 ');
+      var arrow = el('span', 'color: #ffe05e; font-size: 20px;', _state.open ? '\u25be ' : '\u25b8 ');
       head.appendChild(arrow);
-      head.appendChild(el('span', null, 'Single AOC fixes  '));
-      _count = el('span', 'font-weight: normal;');
+      head.appendChild(el('h3', 'display: inline-block; margin: 0 10px 0 0; font-size: 20px;', G && G.text ? G.text('fixes', TITLE) : TITLE));
+      _count = el('span', 'color: #ccbe9a; font-size: 14px;');
       head.appendChild(_count);
       block.appendChild(head);
-      var body = el('div', _state.open ? '' : 'display: none;');
+      var body = el('div', 'border: 1px solid #000; background: rgba(0,0,0,0.13); padding: 8px 14px;' + (_state.open ? '' : ' display: none;'));
       body.appendChild(el('div', 'padding: 0 0 6px 6px; line-height: 1.35;',
          'Every AOC fix, grouped. Untick one to turn it off; the game then behaves as it does without that fix. ' +
          'OK saves the change, and it applies the next time you start or load a game. Hover a fix to see what it does.'));
@@ -559,7 +577,7 @@
       search.type = 'text';
       search.placeholder = 'Search fixes...';
       search.value = _state.query;
-      search.oninput = function () { _state.query = search.value || ''; renderGroups(); };
+      search.oninput = function () { _state.query = search.value || ''; renderGroups(); showCount(); };
       body.appendChild(search);
       _groupsEl = el('div');
       body.appendChild(_groupsEl);
@@ -568,7 +586,11 @@
          _state.open = !_state.open;
          arrow.textContent = _state.open ? '\u25be ' : '\u25b8 ';
          body.style.display = _state.open ? '' : 'none';
-         if (_state.open) { renderGroups(); }
+         if (_state.open) {
+            renderGroups();
+            // opened at the end of a long page: what was opened comes into view
+            if (block.scrollIntoView) { block.scrollIntoView(); }
+         }
       };
       // ACE gives a section with a dropdown a fixed height for the list's popup: keep it as a minimum, let the part grow
       var h = parseInt(sec.style && sec.style.height, 10);
@@ -705,7 +727,7 @@
             log('FAULT settings part: ' + e);
          }
       }, 500);
-      log('INSTALLED (Settings > Gameplay, AOC section: Single AOC fixes)');
+      log('INSTALLED (Settings > Gameplay, AOC section: Individual fixes)');
    }
    M._start = start;
 

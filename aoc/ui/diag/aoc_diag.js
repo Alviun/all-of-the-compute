@@ -365,9 +365,10 @@ $(document).ready(function () {
    // 1 on, 0 off, -1 not set (the default applies); a list row as its word, '' not set. Every row is reported
    // (tools/tests/diag_settings_rows.test.js keeps this list, the settings file and the receiver in step).
    var AOC_SETTINGS = ['ui_loading_music', 'ui_digital_clock', 'quiet_flies', 'perf_shadows', 'perf_offscreen_figures',
-      'perf_far_lamps', 'perf_lamp_particles', 'shadows_classic_edges', 'block_mining_golems', 'civilian_move_orders', 'eat_spoiling_food_first',
-      'miners_finish_sweep', 'mp_all_fixes', 'raid_pause_longer', 'shepherd_animals_first', 'shorter_dragon_sight', 'show_wild_game_sightings'];
-   var AOC_SETTING_LISTS = ['undergrowth_raids', 'shadows_items'];
+      'perf_far_lamps', 'perf_lamp_particles', 'shadows_classic_edges', 'block_mining_golems', 'civilian_move_orders',
+      'miners_finish_sweep', 'mp_all_fixes', 'raid_pause_longer', 'shepherd_animals_first', 'shorter_dragon_sight', 'show_wild_game_sightings', 'camera_edge_scroll'];
+   var AOC_SETTING_LISTS = ['undergrowth_raids', 'shadows_items', 'fight_speed',
+      'camera_invert', 'downed_speed', 'alert_speed', 'build_speed'];
    function aocSettingsOf(reply) {
       var t = (reply && reply['mods.aoc'] && typeof reply['mods.aoc'] === 'object') ? reply['mods.aoc'] : {};
       var out = { perf_preset: word(t.perf_preset || '', 20) };
@@ -642,11 +643,13 @@ $(document).ready(function () {
          var gr = groups[sig];
          if (!gr) {
             if (groupCount >= MAX_GROUPS * 4) { return; }
-            gr = groups[sig] = { side: side, msg: msg, stack: stack, n: 0, sent: 0, t: secs(), seq: ++groupSeq };
+            gr = groups[sig] = { side: side, msg: msg, stack: stack, n: 0, sent: 0, t: 0, seq: ++groupSeq };
             groupCount++;
             C.groups = groupCount;
          }
          gr.n++;
+         // error_inst links the last occurrence in this session, not the first one ever in the group.
+         gr.t = secs();
          lastErr = { sig: sig, at: Date.now() };
          scheduleFlush();
       } catch (x) { C.faults++; }
@@ -1098,6 +1101,12 @@ $(document).ready(function () {
          addPreview(view, text, 0);
       });
    }
+   // where the answer is changed later: ACE's list of settings, or the settings file in a game without ACE
+   function footKey(cb) {
+      cb('ask_foot');
+      getJson('/stonehearth_ace/version.json', function (v) { if (!v) { cb('ask_foot_no_ace'); } });
+   }
+   api.footKey = footKey;
    // The question stays short and personal; the full list is one click away under it (a long list of assurances up
    // front reads as a warning; the All the Consoles question, playStats.js, works this way). Then where to change it.
    function addDetails(view, n) {
@@ -1114,7 +1123,7 @@ $(document).ready(function () {
       var link = document.createElement('span');
       link.id = 'aocDiagMore';
       link.textContent = tr('more_link');
-      link.style.cssText = 'cursor: pointer; text-decoration: underline;';
+      link.style.cssText = 'cursor: pointer; border-bottom: 1px solid;';
       var list = document.createElement('ul');
       list.id = 'aocDiagList';
       list.style.cssText = 'display: none; margin: 8px 0 0 18px; padding: 0; text-align: left; font-size: 90%;';
@@ -1126,7 +1135,7 @@ $(document).ready(function () {
       }
       link.onclick = function () { list.style.display = list.style.display === 'none' ? 'block' : 'none'; };
       var foot = document.createElement('div');
-      foot.textContent = tr('ask_foot');
+      footKey(function (key) { foot.textContent = tr(key); });
       foot.style.cssText = 'margin-top: 10px; font-size: 90%; opacity: 0.75;';
       more.appendChild(link);
       more.appendChild(list);

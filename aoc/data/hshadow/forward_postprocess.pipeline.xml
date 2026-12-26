@@ -31,6 +31,11 @@
       <!-- 1 rgba8 buffer -->
       <RenderTarget id="BlendWeights" numColBufs="1" depthBufAlias="GBuffers" scale="1.0" format="RGBA8"/>
 
+      <!-- AOC V-229 (patches/v229_smaaedges.lua): the anti-aliasing's edges, 0 or 1, in RGBA8_Temp's bytes instead of the
+           four floats of RGBA8_DepthAlias_Temp, with the G-buffer's stencil that marks them. No buffer of its own; its
+           colour is not BlendWeights' (the weights are drawn while the edges are read). -->
+      <RenderTarget id="AocEdges" numColBufs="1" colBuf0="RGBA8_Temp[0]" depthBufAlias="GBuffers" />
+
       <GlobalRenderTarget id="FogOfWarRT" />
       <!-- AOC shadows (V-1003, hshadow). None of these depends on the screen size: the work is per map texel.
            The fine item map (top and bottom layers, 2048 square over a window around the camera's focus) and its
@@ -648,6 +653,28 @@
 
       <!-- This is active iff composite is inactive. -->
       <Stage id="FSAA">
+         <SwitchTarget target="AocEdges" />
+         <ClearTarget colBuf0="true" depthBuf="false" />
+         <BindBuffer sampler="colorTex" sourceRT="Final"/>
+         <DrawQuad material="materials/smaa.material.json" context="EDGE_DETECTION" />
+         <UnbindBuffers/>
+
+         <SwitchTarget target="BlendWeights" />
+         <ClearTarget colBuf0="true" depthBuf="false" />
+         <BindBuffer sampler="edgesTex" sourceRT="AocEdges" />
+         <DrawQuad material="materials/smaa.material.json" context="BLEND_WEIGHTS" />
+         <UnbindBuffers/>
+
+         <SwitchTarget target="" />
+         <BindBuffer sampler="blendTex" sourceRT="BlendWeights" />
+         <BindBuffer sampler="colorTex" sourceRT="Final" />
+         <DrawQuad material="materials/smaa.material.json" context="NEIGHBOUR_BLEND" />
+         <UnbindBuffers/>
+      </Stage>
+
+      <!-- AOC V-229's kill switch: the game's own FSAA stage, drawn in its place. It stands before Composite, so a frame
+           in which the engine has turned anti-aliasing off still ends with Composite's picture. -->
+      <Stage id="AocFsaaFloat" enabled="false">
          <SwitchTarget target="RGBA8_DepthAlias_Temp" />
          <ClearTarget colBuf0="true" depthBuf="false" />
          <BindBuffer sampler="colorTex" sourceRT="Final"/>

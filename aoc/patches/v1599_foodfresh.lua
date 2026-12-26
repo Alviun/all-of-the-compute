@@ -1,7 +1,7 @@
 --[[
-   V-1599 Player toggle eat_spoiling_food_first, "Eat food that spoils first" (Codex G-1455, Alviun's order 2026-12-14;
-   default ON on his word «ska va på by default om testerna visar att dem borde det»; off is ACE's choice; kill switch
-   mods.aoc.v1599_fix=false; server; ACE only; MPGate first).
+   V-1599 Hearthlings eat the food that spoils first (Codex G-1455, Alviun's order 2026-12-14; a setting until 2026-12-25,
+   when he took the choice away: everyone wants it on; kill switch mods.aoc.v1599_fix=false is ACE's choice; server; ACE
+   only; MPGate first).
 
    A hearthling that eats from storage first picks the storage (find_reachable_storage_containing_best_entity_type),
    then ACE's FindEntityTypeInStorage (monkey_patches/ace_find_entity_type_in_storage_action.lua:6-61) takes the first
@@ -9,7 +9,7 @@
    rating 1; the storage walks its cache in table order (ace_storage_component.lua:401-440). Two equal portions of the
    same dish are taken in that order, whichever spoils first.
 
-   Fix, with the toggle on (the default): EatingLib.make_food_rater's raters are remembered (weak keys). A FindEntityTypeInStorage
+   Fix: EatingLib.make_food_rater's raters are remembered (weak keys). A FindEntityTypeInStorage
    think whose rating_fn is such a rater gets a pass-through of its ai whose set_think_output looks once more through
    the same storage (eval_best_passing_item with the step's own filter, the walk ACE just made) for another portion of
    the same uri and item quality with the same rating, that this worker may take as ACE's step does (not
@@ -17,7 +17,7 @@
    for its id; the same uri in the same storage decays at the same rate, ace food_decay_service.lua:241-273). The one
    with the least decay left replaces ACE's pick; equal, unknown or missing decay keeps ACE's pick. The storage, the
    path to it, the rating, preferences, intolerances and reservations are ACE's. No other search is touched: a think
-   without a food rater, the toggle off or multiplayer runs ACE's step as it is.
+   without a food rater or multiplayer runs ACE's step as it is.
    Installed after V-1048, whose wrapper on the same start_thinking is pinned to ACE's body; V-1048's retry calls the
    body with the pass-through it was given, so a retried food search is judged the same way.
    Counters: thinks, swapped, kept, no_decay, candidates (extra portions looked at), us / us_max (time of the look).
@@ -35,12 +35,11 @@ local LIB = 'stonehearth.ai.lib.eating_lib'
 local _installed, _wrapped = false, false
 local _raters = setmetatable({}, { __mode = 'k' })
 local _c = { raters = 0, thinks = 0, swapped = 0, kept = 0, no_decay = 0, candidates = 0, us = 0, us_max = 0, mp = 0,
-             off = 0, faults = 0, delivered = 0 }
+             faults = 0, delivered = 0 }
 V.counters = _c
 V._cell_active = false
 V._raters = _raters
 
-V.enabled = function() return radiant.util.get_global_config('mods.aoc.eat_spoiling_food_first', true) ~= false end
 
 local function _now_us()
    local h = rawget(_G, '_host')
@@ -152,10 +151,6 @@ function V._wrap(start)
       if not (rf and _raters[rf]) then
          return start(self, ai, entity, args)
       end
-      if not V.enabled() then
-         _c.off = _c.off + 1
-         return start(self, ai, entity, args)
-      end
       _c.thinks = _c.thinks + 1
       return start(self, V._proxy(ai, entity, args), entity, args)
    end
@@ -183,7 +178,7 @@ function V._install(C, EL)
 end
 
 function V.state()
-   local out = { installed = _wrapped and 1 or 0, enabled = V.enabled() and 1 or 0 }
+   local out = { installed = _wrapped and 1 or 0 }
    for k, v in pairs(_c) do out[k] = v end
    return out
 end
@@ -202,8 +197,7 @@ function V.install(ctx)
    local ok, err = pcall(function() V._install(radiant.mods.require(CLASS), radiant.mods.require(LIB)) end)
    _wrapped = ok
    if ok then pcall(function() require('lib.perf_counters').register('v1599', _c) end) end
-   log:always('PATCH v1599_fix %s', ok and ('INSTALLED (eat_spoiling_food_first=' .. tostring(V.enabled())
-      .. ': among equal portions in the chosen storage the one that spoils first; MP keeps ACE)')
+   log:always('PATCH v1599_fix %s', ok and 'INSTALLED (among equal portions in the chosen storage the one that spoils first; MP keeps ACE)'
       or ('SKIPPED err=' .. tostring(err)))
 end
 

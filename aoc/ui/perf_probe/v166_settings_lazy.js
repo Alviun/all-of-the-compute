@@ -84,21 +84,24 @@
       view._sperfV166Gen = (view._sperfV166Gen || 0) + 1;
       var gen = view._sperfV166Gen;
       var armed = false;
-      view.$('.tab[tabPage="controlsTab"]').on('click.sperfV166', function () {
+      // A search may need the bindings before the first tab click. Both
+      // callers share this exact per-view one-shot, even before names arrive.
+      view._aocEnsureControls = function () {
          if (armed) { return; }
          armed = true;
          if (view.isDestroyed || view.isDestroying) { return; }
          if (view._sperfV166Gen !== gen) { return; }
-         orig.call(view);
-         // One bounded receipt per page at the first real delivery (the deferred
-         // Controls-tab build actually ran because the player opened the tab).
+         try { orig.call(view); } catch (e) { armed = false; throw e; }
+         // First real activation: Controls tab or Settings search.
          deliveries++;
          if (deliveries === 1) { jslog(TAG + ' DELIVERED #1 Controls tab built lazily on first activation'); }
-      });
+      };
+      view.$('.tab[tabPage="controlsTab"]').on('click.sperfV166', view._aocEnsureControls);
       return { mode: 'lazy', captured: 1, seed: seed };
    }
 
    function teardown(view) {
+      delete view._aocEnsureControls;
       view._sperfV166Gen = (view._sperfV166Gen || 0) + 1;
       try { view.$('.tab[tabPage="controlsTab"]').off('.sperfV166'); } catch (e) {}
    }

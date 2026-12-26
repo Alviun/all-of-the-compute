@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3783969029"><img alt="Steam Workshop" src="https://img.shields.io/badge/Steam%20Workshop-subscribe-1b2838?logo=steam"></a>
-  <a href="https://github.com/Alviun/all-of-the-compute/releases"><img alt="Version" src="https://img.shields.io/badge/version-1.1.0-3987e5"></a>
+  <a href="https://github.com/Alviun/all-of-the-compute/releases"><img alt="Version" src="https://img.shields.io/badge/version-1.2.0-3987e5"></a>
   <img alt="Stonehearth" src="https://img.shields.io/badge/Stonehearth-release--949-6c6045">
   <img alt="ACE" src="https://img.shields.io/badge/ACE-0.9.6.23b-6c6045">
   <a href="https://github.com/StonehearthACE-team/stonehearth_ace/commits/unstable-work/"><img alt="AOC reports with changes in ACE: 117" src="https://img.shields.io/badge/AOC%20reports%20with%20changes%20in%20ACE-117-2f8f5b"></a>
@@ -30,11 +30,14 @@ settings. It works with **ACE** (Stonehearth: Authentic Campaign Experience) and
   script errors caused by broken game data, and many more.
 - **AOC reports in ACE.** Of the 120 issues we've reported, 117 now have matching changes in ACE, including
   fixes on its development branch that aren't on Steam yet. We've confirmed full or partial fixes for 116 of them.
-- **New things to use:** work priorities, move orders for every hearthling, a rebuilt Graphics tab with AOC's own
-  shadows, a recommended town size, a mod conflict check, a loading bar that shows real progress and a map pick that
-  shows the land that will load.
+- **New things to use:** work priorities, move orders for any hearthling, a rebuilt Graphics tab with AOC's own
+  shadows, a camera that zooms in closer and tilts lower, a difficulty you can change in a running town (ACE), a
+  recommended town size, a mod conflict check, a loading bar that shows real progress and a map pick that shows the land
+  that will load.
 - **Optional savings and views, off by default:** cheaper item shadows, resting for pasture poyos far from the camera
   (ACE, single-player) and x-ray that keeps low turf huts visible.
+- **Optional controls, off by default:** the game slows down or pauses when a fight starts, a hearthling goes down, an
+  alarm comes or while you build (single-player), and the camera moves at the screen edges.
 - **Optional rules, off by default:** shepherds tend their animals before crafting, no golems from mining, lighter
   Undergrowth raids and a longer pause between random raids.
 

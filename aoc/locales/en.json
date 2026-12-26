@@ -69,24 +69,37 @@
       "sent_5": "Each report carries a random number made for this installation. Never sent are save, town or hearthling names, Steam or Windows names, or folders and files. Your IP address is not saved.",
       "sent_6": "Only Alviun reads the reports. They are stored with Cloudflare (cloudflare.com/privacypolicy) and keep their random number for 13 months, after that only the figures remain. Turning this off while online deletes everything this installation sent.",
       "ask_foot": "You can turn this on or off any time in Settings, Gameplay, AOC.",
+      "ask_foot_no_ace": "Without ACE this is not in Settings. To change it later, set diag_share under mods, aoc in user_settings.json in the game folder.",
       "preview_title": "A report as AOC would send it now",
       "preview_message": "This is the first report, made from your game right now. Error reports look the same, with the errors in place of the mod list."
    },
    "settings": {
+      "groups": {
+         "interface": "Interface and notices",
+         "sound": "Sound",
+         "camera": "Camera",
+         "time": "Game speed",
+         "work": "Work and daily life",
+         "danger": "Combat and raids",
+         "graphics": "Graphics",
+         "seasonal": "Seasonal events (this world)",
+         "shared": "Multiplayer and diagnostics",
+         "fixes": "Individual fixes (troubleshooting)",
+         "other": "Other"
+      },
       "gfx_pointer": {
-         "text": "More AOC settings are on the Graphics tab: shadows, lamps and fires, figures out of view and the field of view.",
-         "button": "Open the Graphics tab"
+         "text": "Shadows, lamps and draw distance are on the [Graphics] tab."
       },
       "auto_save_interval": {
          "60_minutes": "1 hour"
       },
       "ui_loading_music": {
          "name": "Loading screen music",
-         "description": "Play AOC's loading music on the loading screen. Volume follows your music and master volume settings."
+         "description": "Plays AOC's own music while a game loads. The volume follows your music and master volume.<br><br>Default: on."
       },
       "ui_digital_clock": {
          "name": "Digital clock",
-         "description": "When you hover over the sun/moon clock, show the time as a 24-hour digital clock (15:07) instead of AM/PM. Applies within half a minute of toggling."
+         "description": "Shows the time as 15:07 instead of AM/PM when you point at the sun and moon clock. A change can take half a minute to show.<br><br>Default: off."
       },
       "perf_preset": {
          "name": "Graphics performance",
@@ -132,47 +145,43 @@
       },
       "block_mining_golems": {
          "name": "Block mining golems",
-         "description": "Off by default: mining works as ACE made it. Turn it on and mining no longer digs up the little golems ACE added (stone, mud and ore golems). They appear right next to the miner, and in a remote mine the warning comes when the golem is already there, so the only safe answer is calling the whole town to safety. The mined items stay exactly the same. Raids, other enemies and other mods' finds are not affected. Only the host's setting counts. Applies from the next mined block."
-      },
-      "eat_spoiling_food_first": {
-         "name": "Eat food that spoils first",
-         "description": "On by default: a hearthling who takes food from a storage takes, among equal portions of the same dish there (same quality, same score for them), the one that spoils first. Turn it off and they take food as ACE does. Which storage they go to, their likes and dislikes and reservations stay as before. Only the host's setting counts. Applies from the next meal."
+         "description": "Mining no longer digs up the small stone, mud and ore golems that ACE added; they appear right next to the miner. What you mine stays the same, and so do raids and other enemies.<br><br>Default: off. In multiplayer the host decides."
       },
       "civilian_move_orders": {
-         "name": "Move orders for every hearthling",
-         "description": "On by default: every hearthling without a combat job gets the soldiers' Move and Cancel buttons; nothing changes until you give such an order. Turn it off and only soldiers take move orders, as in the game. Move sends the hearthling to the spot you click; unlike a soldier it walks the ordinary way and runs from enemies, then goes back to work. Click the town banner or a safety standard with Move and the hearthling stays there, like the town alert for one hearthling, with a \"!\" thought bubble over its head, until you press Cancel or give another order; it still eats, sleeps and joins the town's celebrations and comes back afterwards. Only the host's setting counts. Applies at once."
+         "name": "Move any hearthling, not only soldiers",
+         "description": "Select a hearthling and press Move to send them to a spot, as you do with soldiers. They walk there and then go back to work. Click the town banner or a safety standard instead and they stay there until you press Cancel.<br><br>Default: on. In multiplayer the host decides."
       },
       "shepherd_animals_first": {
          "name": "Shepherds tend their animals first",
-         "description": "Off by default: the shepherd works as ACE made it, and any craft order he can work on comes before fetching animals for a pasture, shearing and milking, strays and the animal following him home; only feeding comes first. Turn it on and, while a pasture has fewer animals than its minimum or he is leading an animal home, the shepherd puts his animals before crafting (fetching, feeding, shearing and milking, a slaughter you ordered); he finishes the item he is working on first and crafts while he waits for a find. Fetching comes first at most once a day per shepherd (each new animal takes him hours); in between he crafts and fetches only in his spare time. Once every pasture has its minimum he works as ACE made it again: crafting first, strays and shearing in his spare time. When the game's roll says a search for a wild animal would find nothing, he no longer walks out to come back empty-handed: he keeps crafting and tries again an hour later. How often he finds animals stays the same. Strays wait until the pastures are full; an animal that wanders out and back is left alone, one that stays out for two hours is fetched. When he leads an animal home he waits at the pasture for up to half an hour for it to catch up (it stops to eat or sleep on the way), and an animal he has just led home is not chased again for a day. Only the host's setting counts. Applies at once."
+         "description": "While a pasture has fewer animals than its minimum, shepherds fetch, feed, shear and milk before they craft. After that crafting comes first again, as in ACE. A trip to fetch an animal comes first at most once a day.<br><br>Default: off. In multiplayer the host decides."
       },
       "miners_finish_sweep": {
-         "name": "Miners finish their sweep first",
-         "description": "Off by default: miners work as ACE made it, and every stone that falls while a building still needs stone sends the miners to carry it there at once, so they walk back and forth for one stone at a time. Turn it on (with ACE) and a hearthling who is mining keeps mining while its mining zone still has blocks and it mined one in the last five minutes; it carries stone to the building after that, and at the latest half an hour after it started, so a building is never left waiting. Other work, eating, sleeping and fighting are as before. Only the host's setting counts. Applies at once."
+         "name": "Miners finish digging before hauling",
+         "description": "Miners keep digging instead of walking off with every single stone a building needs. They carry the stone when there is no more to dig, or half an hour after they started at the latest.<br><br>Default: off. In multiplayer the host decides."
       },
       "shorter_dragon_sight": {
          "name": "Shorter dragon sight",
-         "description": "On by default: ACE's fighting dragon pets see 72 blocks when mature and 88 when adult, still further than your soldiers, instead of the 96 and 128 ACE gives them; they attack any enemy they see on their own, so they run off after fewer far-away enemies, and the game has less to check: in a town with several adult dragons their sight is one of the larger costs of the simulation. Turn it off for ACE's own distances. Younger dragons are not changed. Saves are not affected: the dragons' own sight is put back for the moment the game saves, so a save works the same without AOC."
+         "description": "ACE's mature and adult dragon pets see 72 and 88 blocks instead of 96 and 128, still further than your soldiers. They run off after fewer far-away enemies, and the game has less to do in a town with several dragons.<br><br>Default: on. In multiplayer the host decides."
       },
       "show_wild_game_sightings": {
          "name": "Show wild game sightings",
-         "description": "On by default: when wild game comes near a Northern Alliance town, the game tells you with the notice \"Wild game has been sighted!\". Turn it off and that notice no longer appears. The animals still come and can be hunted as before, and every other notice, raids and attacks included, appears as usual."
+         "description": "Tells you when wild game comes near a Northern Alliance town (\"Wild game has been sighted!\"). Without the notice the animals still come and can be hunted, and every other notice appears as usual.<br><br>Default: on. In multiplayer the host decides."
       },
       "quiet_flies": {
          "name": "Quiet flies",
-         "description": "Rotten food and compost bins keep their swarm of flies but stop buzzing. Saves are not affected: the game's own fly effect is put back for the moment it saves, so a save works the same without AOC."
+         "description": "Rotten food and compost bins keep their flies but stop buzzing.<br><br>Default: off."
       },
       "mp_all_fixes": {
          "name": "AOC fixes in multiplayer",
-         "description": "AOC keeps its simulation fixes (pathfinding, hauling, AI and others) active in multiplayer too. Turn this off to run the base game's code for them in multiplayer, except a small set that only changes how the game works something out. Only the host's setting counts. Applies the next time a game is started or loaded."
+         "description": "Keeps AOC's fixes for pathfinding, hauling, AI and more active in multiplayer too. With this off, multiplayer runs the game's own code for them, except a small set that only changes how the game works something out.<br><br>Default: on. The host decides. Applies the next time a game is started or loaded."
       },
       "diag_share": {
          "name": "Send diagnostics to AOC's developer",
-         "description": "Sends short technical reports to AOC's developer so crashes, errors and slow towns are found and fixed faster. A report holds the game, AOC and ACE versions, whether the game runs as 32- or 64-bit, which mods are enabled, which AOC fixes and AOC settings are active, script errors with the file and line inside the mod, whether the last session ended without a normal exit, the game's language, your graphics card, its driver, the graphics settings, your processor's number of threads and script speed, and in a game the size of the world, how many hearthlings you have, how many days the town has played, whether it is single- or multiplayer, how long the save took to load, the frames per second, how close the game keeps to the chosen speed and how busy the game's server thread is. Never save, town or hearthling names, account names, folders or files, and your IP address is not saved. Only Alviun reads the reports; they are stored with Cloudflare and keep their random number for 13 months, after that only the figures remain. Turning it off stops sending at once, deletes the reports not yet sent and, while online, everything this installation sent."
+         "description": "Sends short technical reports to AOC's developer so crashes, errors and slow towns are found and fixed faster.<br><br>A report holds the game, AOC and ACE versions, whether the game runs as 32- or 64-bit, which mods are enabled, which AOC fixes and AOC settings are active, script errors with the file and line inside the mod, whether the last session ended without a normal exit, the game's language, your graphics card, its driver, the graphics settings, your processor's number of threads and script speed, and in a game the size of the world, how many hearthlings you have, how many days the town has played, whether it is single- or multiplayer, how long the save took to load, the frames per second, how close the game keeps to the chosen speed and how busy the game's server thread is.<br><br>Never save, town or hearthling names, account names, folders or files, and your IP address is not saved.<br><br>Only Alviun reads the reports; they are stored with Cloudflare and keep their random number for 13 months, after that only the figures remain.<br><br>Turning it off stops sending at once, deletes the reports not yet sent and, while online, everything this installation sent."
       },
       "undergrowth_raids": {
          "name": "Undergrowth raids",
-         "description": "How the random Undergrowth raids come. As in ACE by default. Other enemies and monster strength are never changed, and a raid already under way is left alone. Only the host's setting counts.",
+         "description": "How often the random Undergrowth raids come. Other enemies and the strength of monsters are not changed, and a raid already under way is left alone.<br><br>Default: As in ACE. In multiplayer the host decides.",
          "ace": "As in ACE",
          "ace_description": "The Undergrowth raids come as ACE made them.",
          "lighter": "Sparser and lighter",
@@ -182,8 +191,71 @@
       },
       "raid_pause_longer": {
          "name": "Longer pause between random raids",
-         "description": "Off by default. Turn it on and the time between random raids goes back to what it was before ACE 0.9.6.22: about 28 to 68 game hours instead of 24 to 60. The difficulty setting still changes it as before, and story, boss and mining events keep their own timers. Only the host's setting counts. Applies from the next raid timer."
+         "description": "Brings back the pause between random raids from before ACE 0.9.6.22: about 28 to 68 game hours instead of 24 to 60. The difficulty still changes it; story, boss and mining events are not affected.<br><br>Default: off. In multiplayer the host decides. Applies from the next pause."
+      },
+      "fight_speed": {
+         "name": "When a fight starts",
+         "description": "The game can slow down or pause by itself when your town and an enemy start fighting, once per fight. You change the speed again with the usual buttons.<br><br>Default: Don't change. Single-player only.",
+         "off": "Don't change",
+         "off_description": "The game keeps its speed.",
+         "normal": "Normal speed",
+         "normal_description": "A game running faster goes to normal speed.",
+         "pause": "Pause",
+         "pause_description": "The game pauses."
+      },
+      "downed_speed": {
+         "name": "When a hearthling goes down",
+         "description": "The game can slow down or pause by itself when one of your hearthlings is knocked out, so that you can send help in time. You change the speed again with the usual buttons.<br><br>Default: Don't change. Single-player only.",
+         "off": "Don't change",
+         "off_description": "The game keeps its speed.",
+         "normal": "Normal speed",
+         "normal_description": "A game running faster goes to normal speed.",
+         "pause": "Pause",
+         "pause_description": "The game pauses."
+      },
+      "alert_speed": {
+         "name": "When an alarm arrives",
+         "description": "The game can slow down or pause by itself when an alarm arrives: raiders are on their way, a hearthling has died, a giant is angry. You change the speed again with the usual buttons.<br><br>Default: Don't change. Single-player only.",
+         "off": "Don't change",
+         "off_description": "The game keeps its speed.",
+         "normal": "Normal speed",
+         "normal_description": "A game running faster goes to normal speed.",
+         "pause": "Pause",
+         "pause_description": "The game pauses."
+      },
+      "build_speed": {
+         "name": "While you build",
+         "description": "The game can slow down or pause while the building editor is open. When you close it your own speed comes back, unless you chose another one in the meantime.<br><br>Default: Don't change. Single-player only.",
+         "off": "Don't change",
+         "off_description": "The game keeps its speed.",
+         "normal": "Normal speed",
+         "normal_description": "A faster game goes to normal speed.",
+         "pause": "Pause",
+         "pause_description": "The game pauses until you close the editor."
+      },
+      "system_tab": {
+         "one_language": "The game itself comes in English. Other languages are translation mods from the Steam Workshop: turn one on under Mods and you can choose it here.",
+         "profile": "For reporting a slow game: for five seconds the game writes what each frame spends its time on to stonehearth.log in the game folder. Nothing in your game changes."
+      },
+      "camera_invert": {
+         "name": "Inverted mouse turning",
+         "description": "Turns the direction around when you turn the camera with the right mouse button. The keys are not changed.<br><br>Default: As in the game.",
+         "normal": "As in the game",
+         "normal_description": "The game's own directions.",
+         "up": "Up and down",
+         "up_description": "Moving the mouse up tilts the camera the other way.",
+         "both": "Both directions",
+         "both_description": "Up and down and left and right are both turned around."
+      },
+      "camera_edge_scroll": {
+         "name": "Move the camera at the screen edges",
+         "description": "The camera moves while the mouse pointer is at an edge of the screen, as fast as with the keys. Best in full screen: in a window the pointer can slip out first. It stops when the pointer has been still for eight seconds.<br><br>Default: off."
       }
+   },
+   "difficulty": {
+      "title": "Difficulty of this town",
+      "text": "Another level counts from here on and is saved with the town. New raids, monsters, traders, wounds and moods follow it. On Peaceful no new raids or monsters come, but those already here stay. You can change it back whenever you like.",
+      "keep": "Keep"
    },
    "raids": {
       "undergrowth_broodmother": "The ground rumbles! A Broodmother leads them: fight her first, and break the cocoons to free captured hearthlings."
@@ -191,7 +263,11 @@
    "ai": {
       "actions": {
          "status_text": {
-            "v1534_move": "following your order"
+            "v1534_move": "following your order",
+            "v1715_plow": "plowing field",
+            "v1715_gear": "getting better equipment",
+            "v1715_destroy": "destroying [name(data.target)]",
+            "v1715_cheese": "cheesin' it"
          }
       }
    },

@@ -104,14 +104,6 @@
          "host_only": true,
          "ordinal": 5
       },
-      "eat_spoiling_food_first": {
-         "type": "boolean",
-         "display_name": "i18n(aoc:settings.eat_spoiling_food_first.name)",
-         "description": "i18n(aoc:settings.eat_spoiling_food_first.description)",
-         "default": true,
-         "host_only": true,
-         "ordinal": 5
-      },
       "civilian_move_orders": {
          "type": "boolean",
          "display_name": "i18n(aoc:settings.civilian_move_orders.name)",
@@ -202,6 +194,137 @@
          "default": false,
          "host_only": true,
          "ordinal": 5
+      },
+      "fight_speed": {
+         "type": "list",
+         "display_name": "i18n(aoc:settings.fight_speed.name)",
+         "description": "i18n(aoc:settings.fight_speed.description)",
+         "default": "off",
+         "host_only": true,
+         "ordinal": 5,
+         "values": {
+            "off": {
+               "ordinal": 1,
+               "display_name": "i18n(aoc:settings.fight_speed.off)",
+               "description": "i18n(aoc:settings.fight_speed.off_description)"
+            },
+            "normal": {
+               "ordinal": 2,
+               "display_name": "i18n(aoc:settings.fight_speed.normal)",
+               "description": "i18n(aoc:settings.fight_speed.normal_description)"
+            },
+            "pause": {
+               "ordinal": 3,
+               "display_name": "i18n(aoc:settings.fight_speed.pause)",
+               "description": "i18n(aoc:settings.fight_speed.pause_description)"
+            }
+         }
+      },
+      "downed_speed": {
+         "type": "list",
+         "display_name": "i18n(aoc:settings.downed_speed.name)",
+         "description": "i18n(aoc:settings.downed_speed.description)",
+         "default": "off",
+         "host_only": true,
+         "ordinal": 5,
+         "values": {
+            "off": {
+               "ordinal": 1,
+               "display_name": "i18n(aoc:settings.downed_speed.off)",
+               "description": "i18n(aoc:settings.downed_speed.off_description)"
+            },
+            "normal": {
+               "ordinal": 2,
+               "display_name": "i18n(aoc:settings.downed_speed.normal)",
+               "description": "i18n(aoc:settings.downed_speed.normal_description)"
+            },
+            "pause": {
+               "ordinal": 3,
+               "display_name": "i18n(aoc:settings.downed_speed.pause)",
+               "description": "i18n(aoc:settings.downed_speed.pause_description)"
+            }
+         }
+      },
+      "alert_speed": {
+         "type": "list",
+         "display_name": "i18n(aoc:settings.alert_speed.name)",
+         "description": "i18n(aoc:settings.alert_speed.description)",
+         "default": "off",
+         "host_only": true,
+         "ordinal": 5,
+         "values": {
+            "off": {
+               "ordinal": 1,
+               "display_name": "i18n(aoc:settings.alert_speed.off)",
+               "description": "i18n(aoc:settings.alert_speed.off_description)"
+            },
+            "normal": {
+               "ordinal": 2,
+               "display_name": "i18n(aoc:settings.alert_speed.normal)",
+               "description": "i18n(aoc:settings.alert_speed.normal_description)"
+            },
+            "pause": {
+               "ordinal": 3,
+               "display_name": "i18n(aoc:settings.alert_speed.pause)",
+               "description": "i18n(aoc:settings.alert_speed.pause_description)"
+            }
+         }
+      },
+      "build_speed": {
+         "type": "list",
+         "display_name": "i18n(aoc:settings.build_speed.name)",
+         "description": "i18n(aoc:settings.build_speed.description)",
+         "default": "off",
+         "host_only": true,
+         "ordinal": 5,
+         "values": {
+            "off": {
+               "ordinal": 1,
+               "display_name": "i18n(aoc:settings.build_speed.off)",
+               "description": "i18n(aoc:settings.build_speed.off_description)"
+            },
+            "normal": {
+               "ordinal": 2,
+               "display_name": "i18n(aoc:settings.build_speed.normal)",
+               "description": "i18n(aoc:settings.build_speed.normal_description)"
+            },
+            "pause": {
+               "ordinal": 3,
+               "display_name": "i18n(aoc:settings.build_speed.pause)",
+               "description": "i18n(aoc:settings.build_speed.pause_description)"
+            }
+         }
+      },
+      "camera_invert": {
+         "type": "list",
+         "display_name": "i18n(aoc:settings.camera_invert.name)",
+         "description": "i18n(aoc:settings.camera_invert.description)",
+         "default": "normal",
+         "ordinal": 4,
+         "values": {
+            "normal": {
+               "ordinal": 1,
+               "display_name": "i18n(aoc:settings.camera_invert.normal)",
+               "description": "i18n(aoc:settings.camera_invert.normal_description)"
+            },
+            "up": {
+               "ordinal": 2,
+               "display_name": "i18n(aoc:settings.camera_invert.up)",
+               "description": "i18n(aoc:settings.camera_invert.up_description)"
+            },
+            "both": {
+               "ordinal": 3,
+               "display_name": "i18n(aoc:settings.camera_invert.both)",
+               "description": "i18n(aoc:settings.camera_invert.both_description)"
+            }
+         }
+      },
+      "camera_edge_scroll": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.camera_edge_scroll.name)",
+         "description": "i18n(aoc:settings.camera_edge_scroll.description)",
+         "default": false,
+         "ordinal": 4
       }
    },
    "stonehearth_ace": {

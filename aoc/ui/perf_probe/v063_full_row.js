@@ -41,7 +41,7 @@
    var C = {
       managers: 0, owned_rows: 0, bound: 0, rebinds: 0, digest_notify: 0, digest_shared: 0, mood_set: 0, flushes: 0,
       flush_hidden: 0, queued: 0, taps: 0, silent_taps: 0, stale_taps: 0, reveal_flushes: 0, selection_rpc: 0, selection_applied: 0,
-      selection_stale: 0, selection_events: 0, fallback_rows: 0, row_traces_stock: 0, unregistered: 0,
+      selection_stale: 0, selection_events: 0, fallback_rows: 0, row_traces_stock: 0, unregistered: 0, put_back: 0,
       retire_owned: 0, retire_stock_shape: 0, retire_confirmed: 0, retire_debt: 0, retire_failed: 0, err: 0,
       route_taps_member: 0, route_taps_all: 0, route_full_flushes: 0, route_checked: 0, route_skipped: 0,
       route_would_skip: 0, route_changed: 0, route_missed: 0,
@@ -723,11 +723,19 @@
    }
    function rowDidInsert() {
       var r = this._super.apply(this, arguments);
-      if (ownerOfRow(this)) {
+      var o = ownerOfRow(this);
+      if (o) {
          // the manager's namespaced listener serves owned rows; drop the per-row one ACE just added
          try { $(top).off('radiant_selection_changed', this.selection_event_func); } catch (e) { errRow('row listener', e); }
          this.selection_event_func = NOOP_SEL;
          this._aocListenerRemoved = true;
+         // ACE puts a changed list back in order with setObjects (resetChildren: two or more citizens came or left, or
+         // one did after a click on a column title): every row leaves the page, which lets it go (rowWillDestroy), and
+         // the same row comes back without a new _updatedUri. It is bound again here, or it would show its last text,
+         // health and job for the rest of the session.
+         if (!this._aocBoundOwner) {
+            if (o.bind(this)) { C.put_back++; } else { o.failOpen(this, 'no parent entry for a row put back'); }
+         }
       }
       return r;
    }

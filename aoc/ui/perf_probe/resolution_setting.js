@@ -16,7 +16,9 @@
 //   Apply retries idempotently;
 // - every show() re-reads current values and resets the dropdown, so
 //   Cancel/Escape can never leave a stale pending selection;
-// - async callbacks are generation-gated against reopen races.
+// - async callbacks are generation-gated against reopen races;
+// - AOC's Graphics tab draws its own row for it (aoc_gfx_menu.js): the control is there before that tab is first drawn,
+//   and the tab is drawn again when it is filled (2026-12-25: the row came a fifth of a second after everything else).
 // Kill switch: mods.aoc.resolution_ui=false. ES5 for the embedded browser.
 (function () {
    'use strict';
@@ -92,6 +94,7 @@
             self.$('#aocResolutionHint')
                .css('color', '#aaa')
                .html('windowed mode; applies after restart');
+            if (typeof self._aocGfxRender === 'function') { self._aocGfxRender(); }
             return;
          }
 
@@ -126,6 +129,7 @@
             .html('windowed mode; applies after restart');
          div.append(label).append(select).append(hint);
          anchor.after(div);
+         if (typeof self._aocGfxRender === 'function') { self._aocGfxRender(); }
          jslog(TAG + ' dropdown injected (current ' + self._aocResCurrent + ')');
       };
 
@@ -206,6 +210,12 @@
    }
 
    $(document).ready(function () {
+      function poll() {
+         if (tryInstall()) { return; }
+         var t = setInterval(function () {
+            if (tryInstall()) { clearInterval(t); }
+         }, 500);
+      }
       function gate() {
          if (typeof radiant === 'undefined' || !radiant.call) {
             setTimeout(gate, 2000);
@@ -223,14 +233,10 @@
                         jslog(TAG + ' SKIPPED (kill switch)');
                         return;
                      }
-                     var t = setInterval(function () {
-                        if (tryInstall()) { clearInterval(t); }
-                     }, 5000);
+                     poll();
                   })
                   .fail(function () {
-                     var t = setInterval(function () {
-                        if (tryInstall()) { clearInterval(t); }
-                     }, 5000);
+                     poll();
                   });
             })
             .fail(function () { try { console.log(TAG + ' config request failed (fail-closed)'); } catch (e) {} });

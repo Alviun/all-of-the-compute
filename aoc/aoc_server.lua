@@ -789,11 +789,25 @@ MODULES.V1634PlaceTimer = require 'patches.v1634_placetimer'  -- V-1634 the plac
 MODULES.V1635UnveilPos = require 'patches.v1635_unveilpos'  -- V-1635 a resource without a position no longer stops a building's completion (v1635_fix, default on)
 MODULES.V1636RestockLoc = require 'patches.v1636_restockloc'  -- V-1636 a worker outside the world gets no restock errand instead of an error (v1636_fix, default on, ACE)
 MODULES.V1645BuffTeardown = require 'patches.v1645_buffteardown'  -- V-1645 a creature that goes away takes all its buffs with it (v1645_fix, default on, ACE)
+MODULES.V1646FightSpeed = require 'patches.v1646_fightspeed'  -- V-1646 the settings fight_speed, downed_speed, alert_speed and build_speed (default off; kill switch v1646_fix=false)
+MODULES.V1648ZeroMult = require 'patches.v1648_zeromult'  -- V-1648 a percentage on healing or damage also counts when it starts from nothing (v1648_fix, default on, ACE)
+MODULES.V1654NpcHealer = require 'patches.v1654_npchealer'  -- V-1654 healers among the enemies heal outside a fight (v1654_fix, default on, ACE)
+MODULES.V1655DataSlips = require 'patches.v1655_dataslips'  -- V-1655 ACE's fifth raid of undead goblins answers to its own name (v1655_fix) and V-1656 effects marked not visible are hidden (v1656_fix), both default on, ACE
+MODULES.V1649TonicSleep = require 'patches.v1649_tonicsleep'  -- V-1649 effects on sleepiness count on every waking hour (v1649_fix, default on)
 MODULES.V1637BedFacing = require 'patches.v1637_bedfacing'  -- V-1637 an upgraded bed is checked at the old bed's facing (v1637_fix, default on, ACE)
 MODULES.V1657OrphanGrowth = require 'patches.v1657_orphangrowth'  -- V-1657 a young animal whose pasture is gone can grow up (v1657_fix, default on, ACE)
 MODULES.V1672Ownerless = require 'patches.v1672_ownerless'  -- V-1672 a thing whose saved reservation has no owner can be reserved again (v1672_fix, default on)
+MODULES.V1714ThinkGuard = require 'patches.v1714_thinkguard'  -- V-1714 a script error while the engine lets a hearthling think no longer closes the game (v1714_fix, default on)
+MODULES.V1673DrinkInHand = require 'patches.v1673_drinkinhand'  -- V-1673 a hearthling with a drink in hand drinks it instead of throwing it away for another (v1673_fix, default on, ACE)
+MODULES.V1674MerchantWishes = require 'patches.v1674_merchantwishes'  -- V-1674 merchants' wishes that named nothing are corrected (v1674_fix, default on, ACE)
+MODULES.V1675SnowLover = require 'patches.v1675_snowlover'  -- V-1675 the snow lover trait also counts on sunny snow days (v1675_fix, default on, ACE)
+MODULES.V1658LostTimers = require 'patches.v1658_losttimers'  -- V-1658 visitors that should leave do so after a save is loaded (v1658_fix, default on)
 MODULES.V1659LostWater = require 'patches.v1659_lostwater'  -- V-1659 a missing water body no longer stops all water (v1659_fix, default on)
 MODULES.V1660LostFacility = require 'patches.v1660_lostfacility'  -- V-1660 a town whose hearth, banner or shrine is gone can still be upgraded (v1660_fix, default on)
+MODULES.V1677Difficulty = require 'patches.v1677_difficulty'  -- V-1677 the player can change the difficulty of a running town in the town overview (kill switch v1677_fix=false)
+MODULES.V1711LentGather = require 'patches.v1711_lentgather'  -- V-1711 a lent hearthling's Gather choice is kept for each town (v1711_fix, default on, ACE)
+MODULES.V1712KhanWipe = require 'patches.v1712_khanwipe'  -- V-1712 the Orc War begins again when the whole town is knocked out (v1712_fix, default on, ACE)
+MODULES.V1715TaskTexts = require 'patches.v1715_tasktexts'  -- V-1715 activity texts that fit: plowing, destroying, better equipment, upgrading (v1715_fix, default on)
 MODULES.V1322SoundKeys = require 'patches.v1322_soundkeys'  -- V-1322 effects whose sound tracks share one key play every sound from AOC's copies (v1322_fix: three towers' fire, the hearthling's and the rabbit's chop_and_light)
 MODULES.V1417TurkeyYoung = require 'patches.v1417_turkeyyoung'  -- V-1417 a young wild turkey gets the evolve component its data names and grows up (v1417_fix)
 MODULES.V576ConvReaction = require 'patches.v576_convreaction'  -- V-576 the last talk before a conversation's conclusion plays its whole animation (v576_fix)
@@ -854,7 +868,7 @@ MODULES.V1018Census = require('lib.test_modules').load('patches.v1018_census')--
 MODULES.V1109Fix = require 'patches.v1109_troughfirst'  -- V-1109 a pasture animal that is not hungry does not list the fed troughs first (v1109_fix)
 MODULES.V1110Fix = require 'patches.v1110_readywithdraw'  -- V-1110 a task action stopped by its full task withdraws its ready offer (v1110_fix)
 MODULES.V1048Fix = require 'patches.v1048_leasewake'  -- V-1048 a storage item search that found only leased items looks again when one is released (v1048_fix)
-MODULES.V1599FoodFresh = require 'patches.v1599_foodfresh'  -- V-1599 toggle eat_spoiling_food_first (default off, ACE's pick; on: among equal portions in the chosen storage the one that spoils first; v1599_fix)
+MODULES.V1599FoodFresh = require 'patches.v1599_foodfresh'  -- V-1599 among equal portions in the chosen storage hearthlings eat the one that spoils first (v1599_fix)
 MODULES.V1048Census = require('lib.test_modules').load('patches.v1048_census')-- V-1048 read-only census: storage item searches left without output by other citizens' leases (v1048_census, default off)
 MODULES.V1112Fix = require 'patches.v1112_algaesway'   -- V-1112 water plants sway only where the player looks, in saves with many of them or on the Archipelago biome (v1112_fix, default on; stock state back inside radiant:save, stock in multiplayer)
 MODULES.V776Fix = require 'patches.v776_stillpose'   -- V-776 still default poses of doors, shelves and other fixtures leave the client's per-frame animation list (v776_fix, default on since 2026-11-10, cells c302; stock state back inside radiant:save, stock in multiplayer)
@@ -981,6 +995,8 @@ MODULES.V1470BumpIndex = require 'patches.v1470_bumpindex'   -- V-1470 a loose p
 MODULES.V1492GrassSlice = require 'patches.v1492_grassslice'   -- V-1492 a pasture's grass spots from one terrain query for the layer (v1492_fix, default on)
 MODULES.V1506FishStart = require 'patches.v1506_fishstart'   -- V-1506 a new world's water signals are measured when the world is made (v1506_start_fix, default on)
 MODULES.V1507RaidChoice = require 'patches.v1507_raidchoice'   -- V-1507/V-1508 Undergrowth raids and raid pause: player choices, off by default (v1507_lighter, v1507_off, v1508_fix)
+MODULES.V1693DeadFilters = require 'patches.v1693_deadfilters'  -- V-1693 fourteen storage filter boxes that nothing passed take their own item (v1693_fix, default on)
+MODULES.V1699AvoidRegion = require 'patches.v1699_avoidregion'  -- V-1699 a removed extension of a chandelier or chimney leaves no spot that is walked around (v1699_fix, default on)
 MODULES.V1155NanWatch = require 'patches.v1155_nanwatch'   -- V-1155 a figure's position or rotation that is not a number is logged and reported (v1155_watch, default on; read only)
 MODULES.V1191Rescue = require 'patches.v1191_rescue'   -- V-1191 the rescue cleanup spares a creature a campaign waits to see killed (v1191_fix, default on)
 MODULES.V1350RescueCancel = require 'patches.v1350_rescuecancel'   -- V-1350 the town's cancel of a rescue request also drops its rescue task (v1350_fix, default on)
@@ -1633,6 +1649,8 @@ _extend(INSTALL_ACE, { 'V1470BumpIndex' })   -- V-1470 stock _bump_to_standable_
 _extend(INSTALL_ACE, { 'V1492GrassSlice' })   -- V-1492 ACE's _find_grass_spawn_points (pinned :523-538); after V613Fix, which pins the same body; MPGate first
 _extend(INSTALL_ACE, { 'V1506FishStart' })   -- V-1506 ACE's water-signal service tick once at world_generation_complete and player_embarked; MPGate first
 _extend(INSTALL_ACE, { 'V1507RaidChoice' })   -- V-1507/V-1508 ACE's Undergrowth raids and raid generator; per town in its own ambient threats arc
+_extend(INSTALL_ACE, { 'V1693DeadFilters' })   -- V-1693 the catalog of items is ready
+_extend(INSTALL_ACE, { 'V1699AvoidRegion' })   -- V-1699 ACE extensible_object component
 _extend(INSTALL_ACE, { 'V1191Rescue' })   -- V-1191 ACE's rescue cleanup (ClearHostiles:start)
 _extend(INSTALL_ACE, { 'V1155NanWatch' })   -- V-1155 read-only transform watch every 30 s
 _extend(INSTALL_ACE, { 'V1350RescueCancel' })   -- V-1350 Town:remove_town_tasks_on_item (stock body, pinned)
@@ -1679,17 +1697,31 @@ _extend(INSTALL_ACE, { 'V1634PlaceTimer' })   -- V-1634 default on: outermost on
 _extend(INSTALL_ACE, { 'V1635UnveilPos' })   -- V-1635 default on: a wrapper on the game's pinned BuildingCompletionJob._collect_and_teleport_resources (ACE leaves it, V-755 calls it); MPGate first
 _extend(INSTALL_ACE, { 'V1636RestockLoc' })   -- V-1636 default on: outermost on take_errand_to_consider (after V-1481's replica), pinned on ACE's rating; MPGate first
 _extend(INSTALL_ACE, { 'V1645BuffTeardown' })   -- V-1645 default on: outermost on BuffsComponent.add_buff (after V-240 and V-1279) and its destroy; MPGate first
+_extend(INSTALL_ACE, { 'V1646FightSpeed' })   -- V-1646 wraps PopulationFaction._on_combat_started; does nothing while the setting is off or others are in the session
+_extend(INSTALL_ACE, { 'V1648ZeroMult' })   -- V-1648 wraps AttributesComponent._recalculate after V-565's replica
+_extend(INSTALL_ACE, { 'V1654NpcHealer' })   -- V-1654 wraps ACE's FindHealableTargetObserver._heal_target; no other AOC patch holds that slot
+_extend(INSTALL_ACE, { 'V1655DataSlips' })   -- V-1655 wraps Encounter.get_in_edge, V-1656 outermost on Buff.activate after V-511
+_extend(INSTALL_ACE, { 'V1649TonicSleep' })   -- V-1649 wraps SleepinessObserver._on_hourly (ACE's body); no other AOC patch holds that slot
 _extend(INSTALL_ACE, { 'V1637BedFacing' })   -- V-1637 default on: a wrapper on ACE's pinned transform_lib.transform (module table, looked up per call); MPGate first
 _extend(INSTALL_ACE, { 'V1657OrphanGrowth' })   -- V-1657 outermost on transform_lib.transform, after V-1637's pinned wrapper
 _extend(INSTALL_ACE, { 'V1672Ownerless' })   -- V-1672 outermost on LeaseComponent.acquire, after V-756's pinned wrapper
+_extend(INSTALL_ACE, { 'V1673DrinkInHand' })   -- V-1673 wraps GetDrinkTrivial.start_thinking
+_extend(INSTALL_ACE, { 'V1674MerchantWishes' })   -- V-1674 wraps MercantileService._load_merchant_data
+_extend(INSTALL_ACE, { 'V1675SnowLover' })   -- V-1675 wraps the activate of the trait script replace_thought
+_extend(INSTALL_ACE, { 'V1658LostTimers' })   -- V-1658 after each owner's own post_activate (kittens, summons, travelling shop); no other AOC patch holds those slots
 _extend(INSTALL_ACE, { 'V1659LostWater' })   -- V-1659 outside V-1332 on _process_water_queue (V-1331's module installs first and pins the bodies) and on the channel manager's update_all_channels
 _extend(INSTALL_ACE, { 'V1660LostFacility' })   -- V-1660 the upgrade step's search; no other AOC patch holds that slot
+_extend(INSTALL_ACE, { 'V1677Difficulty' })   -- V-1677 after ACE: its four levels and its town overview
+_extend(INSTALL_ACE, { 'V1711LentGather' })   -- V-1711 wraps WorkOrderComponent._update_work_order_player_id; no other AOC patch holds that slot
+_extend(INSTALL_ACE, { 'V1712KhanWipe' })   -- V-1712 wraps Arc.trigger_next_encounter for the war's own check only; no other AOC patch holds that slot
+_extend(INSTALL_ACE, { 'V1715TaskTexts' })   -- V-1715 outermost on AIComponent.set_status_text_key (after V-193, which pins ACE's body, and V-1534) and get_status_text_key; texts on two compound actions, a start on ClearItemAdjacent
 _extend(INSTALL_ACE, { 'V1322SoundKeys', 'V1417TurkeyYoung' })   -- V-1322 default on: the live EffectManager._get_effect_path, reached at the first effect manager (V-638's discovery; V-1120 and V-1119 wrap _add_effect, V-638 get_effect_json, none this slot); V-1417 default on: the pinned TrivialDeathComponent.activate, no other AOC patch wraps it; MPGate first in both
 _extend(INSTALL_ACE, { 'V1541Guards' })   -- V-1541 wrapper on the game's pinned JobComponent.reset_to_default_combat_stance; V-1372 copy of ACE's pinned PickupItemTypeFromBackpack.run; no other AOC patch holds these slots
 _extend(INSTALL_ACE, { 'V576ConvReaction' })   -- V-576 default on: the game's pinned DefaultConversationScript.should_play_entire_animation (ACE mixes only get_stages into that class) with the pinned ConversationManager._get_talk_animation_data as premise; no other AOC patch holds either; MPGate first
 _extend(INSTALL_ACE, { 'V1493InvKey' })   -- V-1493 default on: the game's pinned InventoryService.get_inventory (ACE does not touch it, no other AOC patch holds it); no per-call gate, a latched MP gate puts the body back
 _extend(INSTALL_ACE, { 'V962UndeadPosture' })   -- V-962 default on: no class slot; the key 'stonehearth:default_posture' added beside "default" in five cached posture maps (after V-960's rig file exists)
 _extend(INSTALL_ACE, { 'V649OrcCamps' })   -- V-649 logs SKIPPED with ACE (ACE overrides the three camps' groups)
+_extend(INSTALL_ACE, { 'V1714ThinkGuard' })   -- V-1714 last: the action classes are wrapped at the next game loop, after every install that pins one of their methods
 
 -- Vanilla path: no V320 (ACE-bound), no V550, no BootProbe/SengameCensus.
 -- Shared bundles self-gate features that require ACE.
@@ -1768,6 +1800,7 @@ _extend(INSTALL_VANILLA, {
 })
 _extend(INSTALL_VANILLA, { 'V642Census', 'V604Census', 'V153Census' })   -- stock seams; V645Census is ACE-only
 _extend(INSTALL_VANILLA, { 'V360BoolFix' })   -- stock commands data; default on (v360_bool_fix)
+_extend(INSTALL_VANILLA, { 'V1715TaskTexts' })   -- V-1715: the game's own actions, the same without ACE
 _extend(INSTALL_VANILLA, { 'V717Clock' })   -- stock calendar call handler; default off
 _extend(INSTALL_VANILLA, { 'V762Fix' })   -- stock WaitEncounter; default on (kill switch v762_fix=false)
 _extend(INSTALL_VANILLA, { 'V784Backoff' })   -- stock FindPathToReachableEntity; default on (kill switch v784_fix=false)
@@ -1784,6 +1817,7 @@ _extend(INSTALL_VANILLA, { 'V1053Fix', 'V1052Fix', 'V1054Fix' })   -- V-1053/V-1
 _extend(INSTALL_VANILLA, { 'V1057Fix' })   -- V-1057 stock panic actions; ACE not required (V-1058 answers an ACE body and stays ACE-only)
 _extend(INSTALL_VANILLA, { 'V1104Fix' })   -- V-1104 stock RestockDirector._is_errand_valid (:614-634) has the same 20 ms window
 _extend(INSTALL_VANILLA, { 'V958Fix' })    -- V-958 stock SleepinessObserver.finish_sleeping; without ACE's asleep flag only the clear after each finish applies
+_extend(INSTALL_VANILLA, { 'V1649TonicSleep' })   -- V-1649 the game's own Energy Tonic has the same fault
 _extend(INSTALL_VANILLA, { 'V776Fix' })   -- V-776 still default poses (v776_fix); stock effect lists, ACE not required
 _extend(INSTALL_VANILLA, { 'V928Fix' })   -- V-928 on stock CombatService (v928_fix)
 _extend(INSTALL_VANILLA, { 'V923Fix' })   -- V-923 on stock ConversationService (v923_fix)
@@ -1875,8 +1909,11 @@ _extend(INSTALL_VANILLA, { 'V1612MatView' })   -- V-1612 the same stock tracker 
 _extend(INSTALL_VANILLA, { 'V962UndeadPosture' })   -- V-962 the game's four undead maps without ACE
 _extend(INSTALL_VANILLA, { 'V464StopDetach' })   -- V-464 the same stock HitStun without ACE
 _extend(INSTALL_VANILLA, { 'V649OrcCamps' })   -- V-649 default on without ACE: no class slot; the lost group of three camps added to the cached encounter json
+_extend(INSTALL_VANILLA, { 'V1693DeadFilters' })   -- V-1693 the game's own item catalog
 _extend(INSTALL_VANILLA, { 'V1660LostFacility' })   -- V-1660 the game's own upgrade step
 _extend(INSTALL_VANILLA, { 'V1659LostWater' })   -- V-1659 the game's own water list
+_extend(INSTALL_VANILLA, { 'V1658LostTimers' })   -- V-1658 the game's two kittens and the travelling shop without ACE
+_extend(INSTALL_VANILLA, { 'V1714ThinkGuard' })   -- V-1714 the same engine and the same AI component without ACE
 
 local function _install_all(list)
    -- Diagnostic bisection for crash localisation (tools/reload_probe.ps1): mods.aoc.bisect_server = 'r<lo>-<hi>' installs

@@ -190,8 +190,11 @@
       if (bad > 0 && firstBad) {
          var sum = document.createElement('div');
          sum.className = 'aocCostSummary';
-         sum.textContent = (bad === 1 ? '1 item cannot be had yet' : bad + ' items cannot be had yet') + ' \u2013 show';
-         sum.style.cssText = 'cursor: pointer; font-size: 13px; line-height: 18px; margin: 2px 0 4px 4px; color: #ffb14a; text-decoration: underline;';
+         var says = document.createElement('span');
+         says.textContent = (bad === 1 ? '1 item cannot be had yet' : bad + ' items cannot be had yet') + ' \u2013 show';
+         says.style.cssText = 'border-bottom: 1px solid;';
+         sum.appendChild(says);
+         sum.style.cssText = 'cursor: pointer; font-size: 13px; line-height: 18px; margin: 2px 0 4px 4px; color: #ffb14a;';
          var target = firstBad;
          sum.onclick = function () {
             try { target.scrollIntoView(false); } catch (e1) {}
