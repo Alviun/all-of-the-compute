@@ -122,7 +122,21 @@ float fowTopMin4(vec2 cell)
 // a block's top (cell: its index, aocWBlock), read at its centre
 float fowTop(vec2 cell)
 {
-  return fowAt(cell + AOC_W_B0 + 0.5);
+  float g = fowAt(cell + AOC_W_B0 + 0.5);
+  // A coarse, axis-aligned fog-of-war texel can put the next block's cliff over
+  // open air. Only if the centre sample is outside this block, agree with
+  // the solid walk; keep the original height at missing samples and small steps.
+  vec2 sz = vec2(textureSize(fowDepth, 0));
+  vec2 scale = vec2(fowViewMat[0].x, fowViewMat[2].y);
+  vec2 rate = abs(scale) * sz;
+  if (any(lessThan(rate, vec2(1.0))) && fowViewMat[0].y == 0.0 && fowViewMat[2].x == 0.0) {
+    vec2 delta = abs(fract((cell * scale + fowViewMat[3].xy) * sz) - 0.5);
+    if (any(greaterThan(delta, 0.5 * rate + 0.0001))) {
+      float low = fowTopMin4(cell);
+      if (low > AOC_W_NONE * 0.5 && g - low >= 1.99) { g = low; }
+    }
+  }
+  return g;
 }
 
 // a top in eighths of a block as a whole number 1 .. 4095 (0: none), two of them in one float (24 bits, exact)

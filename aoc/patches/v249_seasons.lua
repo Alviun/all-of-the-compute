@@ -20,6 +20,28 @@ end
 -- event (set_season_override) answers for every day at mid-season.
 V249.PIN = { 'SS', 'get_season_for_day', { 'stonehearth_ace/services/server/seasons/seasons_service.lua' }, 123, 169, '698e758c:1962' }
 
+-- The weather queue (V-371): each morning ACE takes today's weather out and draws a new last one for two days ahead, but
+-- its place is played three days ahead. Every season's first day then drew from the season before (a blizzard on the
+-- first day of spring); ACE's own calendar, a day early, hid most of it. While the body runs, that one question is
+-- answered for the day the new place is played. The queue, the draws and saved weather are ACE's.
+V249.QUEUE_PIN = { 'WS', '_switch_weather', { 'stonehearth_ace/monkey_patches/ace_weather_service.lua' }, 28, 47, '88a17baa:1158' }
+V249.QUEUE_ASKED = 2   -- the body's own NUM_DAYS_TO_PLAN_AHEAD - 1
+
+function V249._install_queue(WS)
+   local body = rawget(WS, '_switch_weather')
+   local ok, why = require('patches.v098_lazy_matmap').matches(body, V249.QUEUE_PIN)
+   assert(ok, '_switch_weather is not the body of ACE 0.9.6.23: ' .. tostring(why))
+   V249._queue_body = body
+   WS._switch_weather = function(self, ...)
+      if V249._v371_on and not V249._latched() then
+         local today = stonehearth.calendar:get_day_since_epoch()
+         V249._queue = { asked = today + V249.QUEUE_ASKED, played = today + math.max(1, #self._sv.next_weather_types) }
+      end
+      body(self, ...)
+      V249._queue = nil
+   end
+end
+
 local function _install(SS)
    local okp, whyp = require('patches.v098_lazy_matmap').matches(rawget(SS, 'get_season_for_day'), V249.PIN)
    assert(okp, 'get_season_for_day is not the body of ACE 0.9.6.23: ' .. tostring(whyp))
@@ -115,6 +137,11 @@ local function _install(SS)
          -- G-817/G-819: the V-371 correction is a gameplay semantic (season/
          -- weather choice); an MP session already returned the stock body above.
          if V249._v371_on then
+            local queue = V249._queue
+            if queue and day_since_epoch == queue.asked then
+               V249._queue = nil
+               day_since_epoch = queue.played
+            end
             local day_of_year = day_since_epoch % DAYS_PER_YEAR
             local current_season = nil
             for i = #seasons, 1, -1 do
@@ -649,7 +676,9 @@ function V249._run_v371_live(SS, log)
    check(#q0 >= 1, 'L1: kon ar tom')
    local qlen = #q0
    if not had_override then
+      -- the first place is played tomorrow once today's change has been
       local okQ, whyQ = queue_valid(q0, day0, 'L1')
+      if not okQ then okQ, whyQ = queue_valid(q0, day0 + 1, 'L1') end
       check(okQ, whyQ or 'L1')
    end
 
@@ -665,7 +694,7 @@ function V249._run_v371_live(SS, log)
    check(#WS._sv.next_weather_types == qlen, 'L2: kolangd andrad')
    if not had_override then
       local tail = WS._sv.next_weather_types[qlen]
-      local setT = stage_weight_set(CAL:get_day_since_epoch() + qlen - 1)
+      local setT = stage_weight_set(CAL:get_day_since_epoch() + (V249._queue_body and qlen or qlen - 1))
       check(setT[tail] == true, 'L2: ny svans ej dragbar (stage-vikt>0) ur horisontdagen')
    end
 
@@ -683,9 +712,11 @@ function V249._run_v371_live(SS, log)
    -- L4: override clear -- queue regenerated season-valid, override nil.
    WS:set_weather_override(nil)
    check(WS._sv.weather_override == nil, 'L4: override inte rensad')
-   local okQ4, whyQ4 = queue_valid(WS._sv.next_weather_types,
-      CAL:get_day_since_epoch(), 'L4', true)
-   check(okQ4, whyQ4 or 'L4')
+   if V249._queue_body then
+      local okQ4, whyQ4 = queue_valid(WS._sv.next_weather_types,
+         CAL:get_day_since_epoch() + 1, 'L4', true)
+      check(okQ4, whyQ4 or 'L4')
+   end
 
    -- L5: drift/invalid-table parity -- stock and the v371 body must
    -- agree on ok-status for broken seasons data (no new error family).
@@ -753,6 +784,11 @@ function V249.install(ctx)
          log:always('PATCH v371_fix %s',
             V249._v371_on and 'INSTALLED (zero-based season calendar + year wrap; SP-only, MP takes the stock body)'
             or 'SKIPPED (kill switch mods.aoc.v371_fix=false)')
+         if V249._v371_on then
+            local okq, errq = pcall(function() V249._install_queue(radiant.mods.require('stonehearth.services.server.weather.weather_service')) end)
+            log:always('PATCH v371_queue %s%s', okq and 'INSTALLED (a new weather day is drawn for the day it is played)' or 'SKIPPED',
+               okq and '' or (' err=' .. tostring(errq)))
+         end
          if radiant.util.get_config('v371_cell', false) == true then
             -- Modules in this install phase run BEFORE the world
             -- exists, and everything scheduled here is discarded at

@@ -10,7 +10,7 @@
   {
    "key": "haul",
    "name": "Hauling, storage & restocking",
-   "count": 69
+   "count": 70
   },
   {
    "key": "craft",
@@ -20,22 +20,22 @@
   {
    "key": "farm",
    "name": "Farming, animals & nature",
-   "count": 75
+   "count": 76
   },
   {
    "key": "build",
    "name": "Building & construction",
-   "count": 112
+   "count": 114
   },
   {
    "key": "combat",
    "name": "Combat, health & buffs",
-   "count": 100
+   "count": 104
   },
   {
    "key": "world",
    "name": "Water, weather & world",
-   "count": 78
+   "count": 79
   },
   {
    "key": "quest",
@@ -45,12 +45,12 @@
   {
    "key": "ui",
    "name": "Interface & visuals",
-   "count": 223
+   "count": 228
   },
   {
    "key": "ai",
    "name": "AI & task scheduling",
-   "count": 67
+   "count": 68
   },
   {
    "key": "core",
@@ -712,8 +712,8 @@
    "key": "v071_fix",
    "id": "V-071",
    "group": "haul",
-   "name": "Storage tracker retirement",
-   "desc": "Storage trackers are retired only after their controller and listeners are really gone.",
+   "name": "Notes on listed items",
+   "desc": "For every item in its inventory lists the game notes which row the item is in. The notes are made anew at each load, so they are no longer written into the save, and they take less memory.",
    "default": true
   },
   {
@@ -1037,6 +1037,102 @@
    "group": "ui",
    "name": "Back and forward between maps",
    "desc": "When you choose where to settle, the dice replaced the map and there was no way to get an earlier one back. Two arrows beside the dice now go back and forward between the maps you have had, with the same seed and, with Extra Map Options, the same map options.",
+   "default": true
+  },
+  {
+   "key": "v1737_fix",
+   "id": "V-1737",
+   "group": "ui",
+   "name": "Only what the picture needs is drawn",
+   "desc": "Trees, crops, furniture and other things that stand still were drawn far outside the picture. Now only those that show, or whose shadow does, are drawn. The picture is the same; the processor gains most when the camera is close to a big town.",
+   "default": true
+  },
+  {
+   "key": "v1726_fix",
+   "id": "V-1726",
+   "group": "ui",
+   "name": "Light drawn straight into the picture",
+   "desc": "With AOC shadows, the light of the sun or the moon and of the lamps was summed in a picture of its own and then read back by two more passes over the screen. It is now written straight into the finished picture. The picture is the same; the graphics card gains most at 4K.",
+   "default": true
+  },
+  {
+   "key": "v1722_fix",
+   "id": "V-1722",
+   "group": "ui",
+   "name": "Only the empty sky is cleared",
+   "desc": "With ACE and the HD renderer, three large picture buffers were cleared over the whole screen every frame although the world is then drawn over them. Now only the parts where nothing was drawn are cleared. The picture is the same; the graphics card gains most at 4K.",
+   "default": true
+  },
+  {
+   "key": "v232_fix",
+   "id": "V-232",
+   "group": "ui",
+   "name": "Clouds, fog and haze in one pass",
+   "desc": "With ACE and the HD renderer, clouds, height fog, haze and distance fog are drawn in one pass over the screen instead of four. The picture is the same; the graphics card gains most at 4K.",
+   "default": true
+  },
+  {
+   "key": "v1732_fix",
+   "id": "V-1732",
+   "group": "ui",
+   "name": "Slice view and x-ray without long stops",
+   "desc": "Going up or down one level in the slice view, or switching x-ray, asked every object in town in one go and held the picture. The work is now spread over a few frames, with what is nearest the camera first. The same objects are shown and hidden.",
+   "default": true
+  },
+  {
+   "key": "v1731_fix",
+   "id": "V-1731",
+   "group": "build",
+   "name": "House templates follow the mouse smoothly",
+   "desc": "A house template held over the town was checked block by block, colour by colour, for every step of the mouse. Its shape is now joined once when you pick it up. Where the house may stand is the same.",
+   "default": true
+  },
+  {
+   "key": "v1716_fix",
+   "id": "V-1716",
+   "group": "combat",
+   "name": "Thoughts that follow one another",
+   "desc": "Four thoughts should be followed by another when their time is up, such as settling in after the first days in a new town. The game never added the second one. Loners are now bothered only by talks with their own kind, not by a pet.",
+   "default": true
+  },
+  {
+   "key": "v1717_fix",
+   "id": "V-1717",
+   "group": "combat",
+   "name": "Favorite food and drink bonus only for the favorite",
+   "desc": "With ACE, a hearthling with a favorite food or drink got the bonus out of everything they ate or drank; now only out of the favorite. Salad Disgust gives its own thought instead of the harsher general one, and orcs can no longer get Alcohol Intolerance.",
+   "default": true
+  },
+  {
+   "key": "v1740_fix",
+   "id": "V-1740",
+   "group": "combat",
+   "name": "Fear and light felt at the right time",
+   "desc": "Someone who fled without fighting got Feared for my life after their next fight instead, however brave they were in it; now it comes when the flight is over. With ACE, half light gave a bonus that full light did not; that is gone.",
+   "default": true
+  },
+  {
+   "key": "v1741_fix",
+   "id": "V-1741",
+   "group": "combat",
+   "name": "Joy that lasts as long as the drink",
+   "desc": "With ACE, a new drink made the effect last longer but not the joy it gives; now both do. A stronger drink takes the place of a weaker one, and now the weaker one's joy goes too instead of adding up.",
+   "default": true
+  },
+  {
+   "key": "v1736_fix",
+   "id": "V-1736",
+   "group": "world",
+   "name": "Weather that only counts by day",
+   "desc": "With ACE, pasture animals also went to bed at night for a heat that only harms them by day; now only while it does. The clock no longer lists what today's weather may change into once it has changed.",
+   "default": true
+  },
+  {
+   "key": "v1733_fix",
+   "id": "V-1733",
+   "group": "haul",
+   "name": "Food spoils by kind",
+   "desc": "Belongs to the choice of the same name on the Gameplay tab, which is off by default. Turning this off keeps ACE's spoiling times whatever the choice says.",
    "default": true
   },
   {
@@ -4079,7 +4175,7 @@
    "id": "V-371",
    "group": "world",
    "name": "Season calendar",
-   "desc": "Uses the same first day as the game calendar so winter begins on the correct date.",
+   "desc": "Uses the same first day as the game calendar so winter begins on the correct date. The weather of a season's first day is drawn from its own season, not from the one before.",
    "default": true
   },
   {
@@ -6607,7 +6703,7 @@
    "id": "V-1256",
    "group": "ui",
    "name": "Everything drawn once",
-   "desc": "With ACE and the HD renderer, draws objects once at full detail. Distant trees and buildings keep their full shape. In one 105-hearthling town a frame took 5.4 ms instead of 7.9 ms. Build mode uses the original rendering. Turning it off takes effect within a few seconds, without a restart.",
+   "desc": "With ACE and the HD renderer, draws objects once at full detail. Distant trees and buildings keep their full shape. In one 105-hearthling town a frame took 5.4 ms instead of 7.9 ms. Build mode is drawn the same way. Turning it off takes effect within a few seconds, without a restart.",
    "default": true
   },
   {
@@ -6960,6 +7056,14 @@
    "group": "farm",
    "name": "Bee skep picks plants with one list",
    "desc": "A bee skep rebuilt its list of nearby plants for every plant it picked. It builds the list once now; it picks the same plants as before.",
+   "default": true
+  },
+  {
+   "key": "v1742_fix",
+   "id": "V-1742",
+   "group": "farm",
+   "name": "A thriving bee colony works faster",
+   "desc": "With ACE, a bee colony with plenty of plants around it promises slightly faster production, but it took as long as any other. It now waits 15% less for its next harvest.",
    "default": true
   },
   {
@@ -7667,6 +7771,14 @@
    "default": true
   },
   {
+   "key": "v1629_fix",
+   "id": "V-1629",
+   "group": "ai",
+   "name": "Clerics can change jobs after loading",
+   "desc": "With ACE, a low-level cleric could lose track of one of their kinds of work when a save was loaded. Their next job change then stopped halfway with a script error, and so could their death. The count is now kept through loading.",
+   "default": true
+  },
+  {
    "key": "v1646_fix",
    "id": "V-1646",
    "group": "combat",
@@ -7678,8 +7790,8 @@
    "key": "v1647_fix",
    "id": "V-1647",
    "group": "ui",
-   "name": "Camera closer to the ground, and its settings",
-   "desc": "The camera zooms in twice as close and tilts lower than the game lets it, and near the ground it stays above land and water. Also runs the two camera settings on the Gameplay tab: inverted mouse turning, and moving it at the edges of the screen.",
+   "name": "Settings: camera",
+   "desc": "Makes the camera settings on the Gameplay tab work: how close to the ground the camera comes, inverted mouse turning, and moving it at the edges of the screen. The game's own values unless you choose otherwise.",
    "default": true
   },
   {
@@ -7687,7 +7799,7 @@
    "id": "V-1648",
    "group": "combat",
    "name": "Cleric armor, weakening effects and the Last Stand potion do what they say",
-   "desc": "With ACE, the cleric's Blessed Regalia and Heroes' Legacy promise 10% and 12% better healing, but gave nothing: the percentage was taken of zero. They now heal that much more. The Potion of Last Stand also gives the extra damage it promises, which a misspelled name took away. Effects that weaken fighters had the same fault and now count too, such as the cleric's weakening aura, poison and cold weather.",
+   "desc": "With ACE, the cleric's Blessed Regalia and Heroes' Legacy promise 10% and 12% better healing, but gave nothing: the percentage was taken of zero. They now heal that much more. The Potion of Last Stand also gives the extra damage it promises, which a misspelled name took away. Effects that weaken fighters had the same fault and now count too, such as the cleric's weakening aura, poison and cold weather. Light, medium and heavy armor promise better odds of resisting wounds and other conditions and gave none; they now raise the chance the armor pieces give by 5%, 10% and 20%.",
    "default": true
   },
   {
@@ -7767,7 +7879,7 @@
    "id": "V-1674",
    "group": "world",
    "name": "Every wish of a visiting merchant is shown",
-   "desc": "With ACE, visiting merchants pay more for the things they look for, and the shop window shows them. Eighteen of those wishes were spelled so that the window left them out: general goods merchants paid two to three times the price for leafy, savory and hearty vegetables without telling you, and lumber merchants and fishers looked for sapling pots and water planters that nobody could sell them. Now they are shown and paid like the rest.",
+   "desc": "With ACE, visiting merchants pay more for the things they look for, and the shop window shows them. Eighteen of those wishes were spelled so that the window left them out: general goods merchants paid two to three times the price for leafy, savory and hearty vegetables without telling you, and lumber merchants and fishers looked for sapling pots and water planters that nobody could sell them. Now they are shown and paid like the rest. Some merchants also asked for unfinished clay and porcelain or for soulfire, which could not be sold at all; whoever asks for them now buys them.",
    "default": true
   },
   {
@@ -7939,6 +8051,14 @@
    "default": true
   },
   {
+   "key": "v1743_fix",
+   "id": "V-1743",
+   "group": "build",
+   "name": "Placing items after a request is gone",
+   "desc": "A hearthling goes through the items you want placed one by one and remembers where they were on the list. If that item was a trap, a turret or a golem stone and it was placed or canceled in the meantime, the search ended in an error that could close the game. The hearthling now starts from the top of the list again. This matters mostly without ACE, which has fixed it on its own for everyone but a profession players cannot pick yet.",
+   "default": true
+  },
+  {
    "key": "v1635_fix",
    "id": "V-1635",
    "group": "build",
@@ -8031,8 +8151,8 @@
    "id": "V-1473",
    "group": "ui",
    "name": "Multiplayer: no animation nobody sees",
-   "desc": "Off by default until it has been tested with two players. On: in a multiplayer session, a figure that no connected player's camera sees is not animated, as in single player; until every player has reported a camera (just after a join) everything is animated.",
-   "default": false
+   "desc": "In a multiplayer session, a figure that no connected player's camera sees is not animated, as in single player; until every player has reported a camera (just after a join) everything is animated.",
+   "default": true
   },
   {
    "key": "xray_fallback",

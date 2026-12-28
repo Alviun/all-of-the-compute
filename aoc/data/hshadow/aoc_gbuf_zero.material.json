@@ -1,0 +1,8 @@
+{
+	"shaders" : {
+		"AOC_GBUF_ZERO" : {
+			"state" : "states/voxel/aoc_gbuf_zero.state",
+			"shader" : "shaders/voxel/aoc_gbuf_zero.shader"
+		}
+	}
+}

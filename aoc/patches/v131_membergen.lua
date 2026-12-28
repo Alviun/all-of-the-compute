@@ -19,7 +19,7 @@
 
    Fix: V219's scan with two changes.
      1. A tracker's arrays are dropped only by its item_added:sync / item_removed:sync events, which the pinned V-071
-        add_item/remove_item emit for every tracking_data mutation (v591_wins.lua:105-108, :129-140); a reevaluate
+        add_item/remove_item emit for every tracking_data mutation (v591_wins.lua:117-124, :151-165); a reevaluate
         that changes no membership keeps them.
      2. The job signature and its parts are read once per scan; K29's static predicate (k29_shadow.lua:52-76, same
         order and tri-state) uses them, cached per signature and item id.
@@ -75,8 +75,8 @@ local V591_SRC = 'aoc/patches/v591_wins.lua'
 local PINS = {
    v219_scan = { V219_SRC, 133, 216, 'b363eca9:3292' },   -- V-1305: K29 judges items against the scan's signature parts
    v219_reeval = { V219_SRC, 127, 130, 'd69e3210:182' },
-   add_item = { V591_SRC, 89, 116, '5a827a8d:1426' },
-   remove_item = { V591_SRC, 119, 148, '95468c3a:1445' },
+   add_item = { V591_SRC, 89, 135, '1af871c7:1742' },
+   remove_item = { V591_SRC, 138, 176, '49d21239:1509' },
    check_piece = { FEU_SRC, 54, 82, '4f019aae:721' },
    stock_scan = { FEU_SRC, 31, 41, '40e80f8e:489' },   -- the pristine body K29 keeps as _sperf_old__check_all (cells)
    is_upgrade_for = { ACE_EP_SRC, 12, 57, '6fe101c8:1186' },

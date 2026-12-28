@@ -105,8 +105,99 @@ function PC.aoc_lod0()
    return true, 'AOC pipeline and materials'
 end
 
+-- V-1730: in build mode the plan pieces are drawn through AOC_BUILDING_LOD0 and the buildings not being worked on
+-- through the dark LOD 0 shader; another mod's file in either place would leave them out of the picture
+PC.LOD0_BUILD_FILES = {
+   { 'stonehearth/data/horde/materials/building.material.json', 'the building plan material' },
+   { 'stonehearth/data/horde/materials/building_unfocused.material.json', 'the unfocused building material' },
+   { 'stonehearth/data/horde/shaders/voxel/aoc_attributes_lod0_dark.shader', 'the dark LOD 0 attributes shader' },
+}
+function PC.aoc_lod0_build()
+   for _, m in ipairs(PC.LOD0_BUILD_FILES) do
+      local ok, why = PC.aoc_file(m[1], m[2])
+      if not ok then return false, why end
+   end
+   return true, 'AOC build mode materials'
+end
+
+-- V-232 repeats four screen passes in one shader: ACE's cloud and height fog formulas, the game's ADD_RGB row and a grey
+-- cloud texture. A mod that replaces one of them means another picture, so the game's own stages stay.
+PC.SKY_FILES = {
+   { 'stonehearth/data/horde/shaders/voxel/deferred_fowclouds.shader', 'the cloud shader', 'stonehearth_ace' },
+   { 'stonehearth/data/horde/shaders/fullscreen_quad_height_fog.shader', 'the height fog shader', 'stonehearth_ace' },
+   { 'stonehearth/data/horde/shaders/fullscreen_quad.shader', 'the screen copy shader', 'stonehearth_ace' },
+   { 'stonehearth/data/horde/materials/deferred_fowclouds.material.json', 'the cloud material' },
+   { 'stonehearth/data/horde/materials/fullscreen_quad.material.json', 'the screen pass material' },
+   { 'stonehearth/data/horde/textures/environment/cloudmap.png', 'the cloud texture' },
+   { 'stonehearth/data/horde/shaders/voxel/aoc_sky_fuse.shader', 'the sky pass shader', 'aoc' },
+   { 'stonehearth/data/horde/materials/aoc_sky_fuse.material.json', 'the sky pass material', 'aoc' },
+}
+local _sky = nil     -- { ok, why } of the files, once per session
+
+-- each file is written over by the mod named, and by no other; without a name by none at all
+local function _only(rows)
+   local seen = {}
+   for _, mod in pairs(radiant.resources.get_mod_list()) do
+      local m = radiant.resources.load_manifest(mod)
+      assert(type(m) == 'table', 'manifest of ' .. tostring(mod) .. ' unreadable')
+      for _, section in ipairs({ 'overrides', 'mixintos' }) do
+         local s = m[section]
+         if type(s) == 'table' then
+            for _, r in ipairs(rows) do
+               if s[r[1]] ~= nil then
+                  assert(section == 'overrides' and mod == r[3], tostring(mod) .. ' ' .. section .. ' ' .. r[2])
+                  seen[r[1]] = true
+               end
+            end
+         end
+      end
+   end
+   for _, r in ipairs(rows) do assert(r[3] == nil or seen[r[1]], tostring(r[3]) .. ' does not override ' .. r[2]) end
+end
+
+function PC.aoc_sky()
+   local ok, why = PC.aoc_pipeline()
+   if not ok then return false, why end
+   if _sky == nil then
+      local oks, whys = pcall(_only, PC.SKY_FILES)
+      _sky = { ok = oks == true, why = oks and 'the files the sky pass repeats' or tostring(whys) }
+   end
+   return _sky.ok, _sky.why
+end
+
+-- V-1726 repeats the game's light sum, corner shadow blur and composition in one pass: only while no mod but ACE replaces the
+-- files those formulas come from
+PC.LIGHT_FILES = {
+   'stonehearth/data/horde/shaders/voxel/deferred_composition.shader',
+   'stonehearth/data/horde/materials/deferred_composition.material.json',
+   'stonehearth/data/horde/shaders/voxel/deferred_no_shadow_omni_lighting.shader',
+   'stonehearth/data/horde/shaders/blur/blur_radial.shader',
+   'stonehearth/data/horde/shaders/utilityLib/blur.glsl',
+   'stonehearth/data/horde/materials/blur/radial_blur.material.json',
+}
+local _light = nil
+function PC.aoc_light()
+   local ok, why = PC.aoc_pipeline()
+   if not ok then return false, why end
+   if _light == nil then
+      local okl, whyl = pcall(function()
+         for _, mod in pairs(radiant.resources.get_mod_list()) do
+            local m = radiant.resources.load_manifest(mod)
+            assert(type(m) == 'table', 'manifest of ' .. tostring(mod) .. ' unreadable')
+            for _, section in ipairs({ 'overrides', 'mixintos' }) do
+               for _, f in ipairs(type(m[section]) == 'table' and mod ~= 'stonehearth_ace' and PC.LIGHT_FILES or {}) do
+                  assert(m[section][f] == nil, tostring(mod) .. ' ' .. section .. ' ' .. f)
+               end
+            end
+         end
+      end)
+      _light = { ok = okl == true, why = okl and 'the known light files' or tostring(whyl) }
+   end
+   return _light.ok, _light.why
+end
+
 -- tests only
-function PC._reset() _files = nil; _owned = {} end
+function PC._reset() _files = nil; _owned = {}; _sky = nil; _light = nil end
 
 return PC
 -- All Of The Compute (AOC) (c) Alviun. zlib license (LICENSE.txt); parts from Stonehearth ACE and Stonehearth keep their own terms (NOTICE.txt). This notice may not be removed or altered from any source distribution. aoc-file 8045b921

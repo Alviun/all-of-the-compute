@@ -46,9 +46,13 @@ V1003.STAGES = { 'Light', 'AocItemHeight', 'AocItemHeightNear', 'AocItemHeightTo
 -- down to the ground (simplified item shadows); 'near_top' both (Alviun via Codex G-1499: two switches that also work
 -- together). They change the picture, so they are the player's choice on the Graphics page.
 V1003.ITEM_STAGES = { off = 'AocItemHeight', near = 'AocItemHeightNear', top = 'AocItemHeightTop', near_top = 'AocItemHeightNearTop' }
+-- V-1720: every item stage draws each model once, both layers side by side in AocItemBoth, and the passes that read the map
+-- read it there. Data only, like V-1728 (the old way needed two more ways of drawing on every model), so it has no switch.
 local ITEM_IDS = { AocItemHeight = true, AocItemHeightNear = true, AocItemHeightTop = true, AocItemHeightNearTop = true }
 local _item_id = 'AocItemHeight'
-function V1003.item_stage(mode) return V1003.ITEM_STAGES[mode] or 'AocItemHeight' end
+function V1003.item_stage(mode)
+   return V1003.ITEM_STAGES[mode] or 'AocItemHeight'
+end
 function V1003.item_id() return _item_id end
 V1003.DEFAULT_ON = true     -- default of mods.aoc.v1003_fix (off in 0.96.4, on since 0.96.5)
 V1003.LAMP_SHADOWS = true   -- default of mods.aoc.v1003_lamp_shadows
@@ -74,6 +78,57 @@ local function _engine_set_stage(id, on) _radiant.renderer.set_pipeline_stage_en
 -- true while AOC has the game's Light stage switched off (an AOC spec applied); cleared when Light is given back
 local _took_light = false
 
+-- V-1726 (mods.aoc.v1726_fix): AocLight, the game's Collect SSAO and LightComposition as one stage that writes the light
+-- straight into the picture. The sky light replaces what is there, so it runs only while exactly one of the sun and the moon
+-- is lit (V1003.sky_lights, told in the same call that switches the lights: no frame is drawn in between). The engine
+-- switches Collect SSAO by the player's option when it reads the settings; while the direct stage runs AOC keeps it off,
+-- and gives it back by that option.
+V1003.DIRECT = { ao = 'AocLightDirect', plain = 'AocLightDirectNoAo' }
+local _direct = { sky = nil, took = false, id = nil }
+-- Apply on the Graphics page changes the engine without saving, so the saved option can be the old one: the page tells
+-- the choice (aoc:v1003_apply), and it holds until the saved option changes.
+local function _ssao()
+   local saved = radiant.util.get_global_config('renderer.enable_ssao', false) == true
+   if _direct.ssao ~= nil and _direct.ssao_saved == saved then return _direct.ssao end
+   _direct.ssao = nil
+   return saved
+end
+local function _tell_ssao(on)
+   _direct.ssao, _direct.ssao_saved = on, radiant.util.get_global_config('renderer.enable_ssao', false) == true
+end
+
+function V1003.direct_id(spec)
+   if not (_direct.on and spec and spec.AocLight and _direct.sky == 1) then return nil end
+   return _ssao() and V1003.DIRECT.ao or V1003.DIRECT.plain
+end
+
+-- the light stages of `spec` (the wanted ones first, then the rest off), all in one call
+local function _set_lights(spec, set_stage)
+   local id = V1003.direct_id(spec)
+   if id then
+      set_stage(id, true)
+      for _, k in ipairs({ 'Light', 'AocLight', 'AocLightN', id == V1003.DIRECT.ao and V1003.DIRECT.plain or V1003.DIRECT.ao,
+                           'Collect SSAO', 'LightComposition' }) do set_stage(k, false) end
+      _direct.took = true
+   else
+      for _, k in ipairs({ 'Light', 'AocLight', 'AocLightN' }) do if spec[k] then set_stage(k, true) end end
+      if _direct.took then
+         set_stage('LightComposition', true)
+         set_stage('Collect SSAO', _ssao())
+         set_stage(V1003.DIRECT.ao, false)
+         set_stage(V1003.DIRECT.plain, false)
+         _direct.took = false
+      end
+      for _, k in ipairs({ 'Light', 'AocLight', 'AocLightN' }) do if not spec[k] then set_stage(k, false) end end
+   end
+   if id and not _c.v1726_delivered then
+      _c.v1726_delivered = true
+      pcall(function() log:always('V1726 DELIVERED #1 the light is written straight into the picture (%s)', id) end)
+   end
+   _direct.id = id
+end
+function V1003.direct_state() return { on = _direct.on == true, sky = _direct.sky, id = _direct.id, took = _direct.took } end
+
 -- Enables the planned stages first and disables the rest after, all in this one call (one frame boundary).
 function V1003.apply(spec, set_stage)
    set_stage = set_stage or _engine_set_stage
@@ -82,11 +137,13 @@ function V1003.apply(spec, set_stage)
       if ITEM_IDS[id] then return spec.AocItemHeight == true and id == _item_id end
       return spec[id]
    end
+   local LIGHTS = { Light = true, AocLight = true, AocLightN = true }
    for _, id in ipairs(V1003.STAGES) do
-      if want(id) then set_stage(id, true) end
+      if want(id) and not LIGHTS[id] then set_stage(id, true) end
    end
+   _set_lights(spec, set_stage)
    for _, id in ipairs(V1003.STAGES) do
-      if not want(id) then set_stage(id, false) end
+      if not want(id) and not LIGHTS[id] then set_stage(id, false) end
    end
    _took_light = spec.Light == false
 end
@@ -170,7 +227,7 @@ function V1003.settings(over)
       lamps ~= false and lamps ~= 0
 end
 
--- The fine item map (AocItemTop / AocItemBot, 2048 square): items, hearthlings and animals are drawn into it seen
+-- The fine item map (AocItemBoth: two layers of 2048 square): items, hearthlings and animals are drawn into it seen
 -- straight down, inside a window around the camera's focus that this module keeps in two engine globals
 -- (aocItemWin = x0, z0, 1/size, 0; aocItemRange = ymin, 1/range, 0, the lamp lookup's figure margin; the item shaders
 -- read them, and the pipeline copies them into AocItemParams for the light-loop shaders, which receive no engine
@@ -403,6 +460,11 @@ _fig.m = V1003.figure_margin(4 / 60, 1)
 -- aocItemWin.w; 0 changes nothing (aoc_sun_wlighting.shader)
 local _sky = { cut = 0, sent = 0 }
 
+-- the item map's window as the shader has it { x0, z0, size }, or nil when AOC does not draw the shadows (V-1737)
+function V1003.item_window()
+   local v = _win.trace and _win.vals
+   return v and { v[1], v[2], v[3] } or nil
+end
 function V1003._send()
    local v = _win.vals
    _sky.sent = _sky.cut
@@ -532,7 +594,6 @@ end
 -- again too. Never in the forward renderer (its own "Light" stage must not go off), and not after a lab call switched
 -- stages by hand (aoc:rp_stage) until the next run().
 V1003.ASSERT_EVERY = 10
-local LIGHT_STAGES = { 'Light', 'AocLight', 'AocLightN' }
 local _assert = { n = 0, lab = false }
 
 function V1003._set_cadence(spec, item_every, lamp_every)
@@ -674,16 +735,47 @@ function V1003._assert_stages(set_stage, deferred)
       return false
    end
    set_stage = set_stage or _engine_set_stage
-   for _, id in ipairs(LIGHT_STAGES) do
-      if spec[id] then set_stage(id, true) end
-   end
-   for _, id in ipairs(LIGHT_STAGES) do
-      if not spec[id] then set_stage(id, false) end
-   end
+   _set_lights(spec, set_stage)
    _took_light = spec.Light == false
    _cad.items, _cad.lamps, _cad.find = nil, nil, nil
    _c.asserts = _c.asserts + 1
    return true
+end
+
+-- V-1726: how many of the sun and the moon are lit, told by the sky's own calls after they switched them; a changed count
+-- sets the light stages at once
+function V1003.sky_lights(n)
+   if n == _direct.sky then return end
+   _direct.sky = n
+   if _direct.on and _cad.spec and not _assert.lab and V1003.pipeline_ok() then _set_lights(_cad.spec, _engine_set_stage) end
+end
+
+function V1003._count_sky(sky)
+   local n = 0
+   for _, o in pairs(sky._celestials) do
+      if (o.importance or 0) >= 0 then n = n + 1 end
+   end
+   return n
+end
+
+-- The two calls that switch the sky's lights (sky_renderer_service.lua: _update, and apply_sky, which adds and removes them)
+-- on the one live service. The class's current method is looked up at each call, so V-570's replacement of it stays in use.
+-- A call that fails, or a count that cannot be made, puts the game's own chain back.
+function V1003._watch_sky(sky, cls)
+   assert(type(sky) == 'table' and type(sky._celestials) == 'table', 'no sky lights')
+   for _, name in ipairs({ '_update', 'apply_sky' }) do
+      assert(type(cls[name]) == 'function' and rawget(sky, name) == nil, 'the sky service has another ' .. name)
+   end
+   for _, name in ipairs({ '_update', 'apply_sky' }) do
+      rawset(sky, name, function(self, ...)
+         local ok, a, b = pcall(cls[name], self, ...)
+         local okn, n = pcall(V1003._count_sky, self)
+         V1003.sky_lights(ok and okn and n or -1)
+         if not ok then error(a, 0) end
+         return a, b
+      end)
+   end
+   V1003.sky_lights(V1003._count_sky(sky))
 end
 
 -- Lab (aoc:rp_stage, harness only): stages switched by hand stay as the cell set them until the next run().
@@ -726,6 +818,7 @@ end
 -- Runs the plan for the current (or passed) settings; returns 'aoc', 'stock' or 'forward'.
 function V1003.run(over)
    over = over or {}
+   if type(over.ssao) == 'boolean' then _tell_ssao(over.ssao) end
    local on, deferred, shadows, quality, lamps = V1003.settings(over)
    local spec = V1003.plan(on, deferred, shadows, quality, lamps)
    -- no redraw cadence while the stage set changes
@@ -734,6 +827,10 @@ function V1003.run(over)
    local mode = over.v1260_mode
    if mode == nil then mode = radiant.util.get_config('shadows_items', 'off') end
    _item_id = V1003.item_stage(mode)
+   if spec and spec.AocItemHeight and not _c.v1720_delivered then
+      _c.v1720_delivered = true
+      pcall(function() log:always('V1720 DELIVERED #1 item map\'s two layers drawn in one pass (%s)', _item_id) end)
+   end
    if spec and spec.AocItemHeight and _c.v1260_logged ~= _item_id and (_item_id ~= 'AocItemHeight' or _c.v1260_logged ~= nil) then
       _c.v1260_logged = _item_id
       pcall(function() log:always('V1260 item shadows drawn by %s (mods.aoc.shadows_items=%s)', _item_id, tostring(mode)) end)
@@ -846,6 +943,21 @@ function V1003.install(ctx)
          log:always('PATCH v1595_fix INSTALLED (the lamp passes skip empty item steps and draw only the slot rows that hold a light; default on, kill switch mods.aoc.v1595_fix=false)')
       else
          log:always('PATCH v1595_fix SKIPPED (kill switch mods.aoc.v1595_fix=false)')
+      end
+      if radiant.util.get_config('v1726_fix', true) ~= false then
+         local okd, why = pcall(function()
+            local PC = require('lib.pipeline_cert')
+            local okl, whyl = PC.aoc_light()
+            assert(okl or not PC.hq(), whyl)
+            _direct.on = okl == true
+            assert(okl, 'not the HQ renderer at the start')
+            V1003._watch_sky(stonehearth.sky_renderer, radiant.mods.require('stonehearth.services.client.sky_renderer.sky_renderer_service'))
+         end)
+         if not okd then _direct.on = false end
+         log:always('PATCH v1726_fix %s', okd and 'INSTALLED (one sky light: the light is written straight into the picture; default on, kill switch mods.aoc.v1726_fix=false)'
+            or ('SKIPPED (' .. tostring(why) .. '; the game sums the light first)'))
+      else
+         log:always('PATCH v1726_fix SKIPPED (kill switch mods.aoc.v1726_fix=false)')
       end
       -- the classic-edges option applies at once when the settings page saves it
       pcall(function()

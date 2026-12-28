@@ -1,14 +1,14 @@
 --[[
-   V-1647 The camera comes closer to the ground, and two settings (camera_invert: normal | up | both, default normal;
-   camera_edge_scroll, default off); kill switch mods.aoc.v1647_fix=false; client. How low it comes was a setting until
-   2026-12-25 (Alviun: no choice, Lower is how it is).
+   V-1647 Camera settings (camera_low_angle: normal | lower | ground, camera_invert: normal | up | both, both default
+   normal; camera_edge_scroll, default off; kill switch mods.aoc.v1647_fix=false; client).
 
-   The game's PlayerCameraController (services/client/camera/player_camera_controller.lua) has fixed values here. This
-   works on the game's own functions:
-     _orbit                    the lowest angle is its fifth argument (80 degrees from straight down in the game, 85 here)
-     _calculate_zoom           the nearest it zooms in to what the pointer is on (15 blocks in the game, 7 here)
+   The game's PlayerCameraController (services/client/camera/player_camera_controller.lua) has fixed values here. The
+   settings work on the game's own functions:
+     _orbit                    the lowest angle is its fifth argument (80 degrees from straight down in the game, 85 and
+                               89 here)
+     _calculate_zoom           the nearest it zooms in to what the pointer is on (15 blocks in the game, 7 and 3 here)
      _calculate_orbit          the mouse only: its tilt, or tilt and turn, change sign in _orbit
-   The game never asks where the ground is, which shows once the camera can come down to it:
+   The game never asks where the ground is, which shows once the camera can come down to it. With lower or ground:
      update                    the camera stays FLOOR blocks over the ground or the water. Up to FOLLOW blocks over it
                                follows the ground up and down, but passes over a hole (a mine) more than DEEP deep until
                                it has gone HOLE; higher up it keeps its height and only rises over a hill. It looks out
@@ -27,8 +27,8 @@
    only when none of them moves it (the game has a gutter_size of -1 for this, never used). The engine gives no event when
    the pointer leaves a window and keeps its last place (V-1289), so the movement ends EDGE_REST after the last move.
    From SLOW_FROM blocks over the ground and within the game's own angles the keys, the drag and the turn are the game's.
-   With LOWEST and NEAREST false every function returns exactly what the game's did (tests). The settings are read when
-   the game starts and when they are saved (ACE's event), not every frame.
+   At normal every function returns exactly what the game's did. The settings are read when the game starts and when they
+   are saved (ACE's event), not every frame.
 ]]
 
 local V = {}
@@ -44,7 +44,7 @@ V.NEAR = 12                                 -- blocks: the point ahead that the 
 V.DEEP, V.HOLE = 12, 32                     -- blocks: a drop deeper than the land's own steps; its width
 V.EASE, V.KEEP, V.FALL = 120, 500, 0.04     -- real ms: to take up a change of the ground; a height is read again; blocks down a ms
 V.SLOW_FROM, V.SLOWEST, V.DRAG = 10, 0.25, 150  -- full speed from this height; share of it at the ground; blocks a second
-V.LOWEST, V.NEAREST = 85, 7                     -- degrees from straight down; blocks: the nearest zoom
+V.LOW = { lower = { 85, 7 }, ground = { 89, 3 } }  -- degrees from straight down; blocks: the nearest zoom
 V.HIGH, V.WIDE = 40, 8                         -- blocks: from this height over the ground a height holds for this many cells
 V.INVERT = { up = 1, both = 2 }
 
@@ -90,13 +90,14 @@ V._deps = {
 
 function V.read()
    _c.reads = _c.reads + 1
-   V.low, V.close = V.LOWEST, V.NEAREST
+   local low = V.LOW[V._deps.setting('camera_low_angle')]
+   V.low, V.close = low and low[1] or false, low and low[2] or false
    local inv = V.INVERT[V._deps.setting('camera_invert')]
    V.flip_y, V.flip_x = inv ~= nil, inv == 2
    V.edge = V._deps.setting('camera_edge_scroll') == true
    if (V.low or V.flip_y or V.edge) and _c.delivered == 0 and not V._cell_active then
       _c.delivered = 1
-      log:always('V1647 DELIVERED #1 the camera comes closer to the ground: lowest angle %s, inverted %s, screen edges %s',
+      log:always('V1647 DELIVERED #1 the player\'s camera settings are in use: lowest angle %s, inverted %s, screen edges %s',
          tostring(V.low or 'normal'), V.flip_x and 'both' or V.flip_y and 'up and down' or 'no', V.edge and 'on' or 'off')
    end
 end

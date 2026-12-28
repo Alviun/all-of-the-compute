@@ -21,13 +21,9 @@
       }
    },
    "shaders": {
-      "AOC_ITEM_TOP": {
+      "AOC_ITEM_BOTH": {
          "state": "states/voxel/aoc_item_map.state",
-         "shader": "shaders/voxel/aoc_item_top.shader"
-      },
-      "AOC_ITEM_BOT": {
-         "state": "states/voxel/aoc_item_map.state",
-         "shader": "shaders/voxel/aoc_item_bot.shader"
+         "shader": "shaders/voxel/aoc_item_both.shader"
       },
       "DEPTH": {
          "state": "states/voxel/replace.state",

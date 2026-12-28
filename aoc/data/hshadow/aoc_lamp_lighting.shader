@@ -94,7 +94,7 @@ uniform sampler2D lampAtlas;
 uniform sampler2D itemParams;   // texel 0: the item window, texel 1: its height range and (z) the control bits (aoc_item_params.shader)
 uniform sampler2D itemTop;      // the fine item map's top layer (depth: 1 - height)
 uniform sampler2D itemBot;      // its bottom layer
-uniform sampler2D itemTag;      // the top layer's colour: green where a rigged model is the top (aoc_item_top.shader)
+uniform sampler2D itemTag;      // the top layer's colour: green where a rigged model is the top (aoc_item_both.shader)
 
 in vec4 tCoords;
 
@@ -311,7 +311,7 @@ float aocLampLit(vec3 pos, vec3 normal, vec3 L, sampler2D params, sampler2D grid
 
 // BEGIN aoc_lamp_rigged
 // How much of a receiver lies on a rigged model, 0 to 1 (a hearthling, an animal, a monster; also a workbench or a
-// door, which draw skinned as well): the item map's top layer marks skinned draws green (aoc_item_top.shader), read a
+// door, which draw skinned as well): the item map's top layer marks skinned draws green (aoc_item_both.shader), read a
 // little inside the surface, and the receiver lies in that column from a little above its lowest point up. The ground
 // under a figure is none, nor is anything under a tree or outside the item window. Weighted over the four texels
 // around the point and with soft height limits, so the result has no steps of the item map's grid: read from one texel,
@@ -331,12 +331,15 @@ float aocLampRigged(vec3 pos, vec3 normal, sampler2D params, sampler2D top, samp
   if (u.x <= 0.0 || u.y <= 0.0 || u.x >= 1.0 || u.y >= 1.0) {
     return 0.0;
   }
-  // one read says whether any texel around the point is green at all (for most receivers none is)
-  vec4 g = textureGather(tag, u, 1);
+  // (the item map holds the top layer in its left half and the bottom layer in its right half: V-1720)
+  ivec2 isz = ivec2(textureSize(top, 0).y);
+  ivec2 botAt = ivec2(textureSize(bot, 0).x - isz.x, 0);
+  // one read says whether any texel around the point is green at all (for most receivers none is); at the window's
+  // right edge it may see the bottom half's first column, which only sends the point on to the exact reads below
+  vec4 g = textureGather(tag, vec2(u.x * float(isz.x) / float(textureSize(tag, 0).x), u.y), 1);
   if (max(max(g.x, g.y), max(g.z, g.w)) < 0.5) {
     return 0.0;
   }
-  ivec2 isz = textureSize(top, 0);
   vec2 st = u * vec2(isz) - 0.5;
   ivec2 i0 = ivec2(floor(st));
   vec2 f = st - vec2(i0);
@@ -350,7 +353,7 @@ float aocLampRigged(vec3 pos, vec3 normal, sampler2D params, sampler2D top, samp
       continue;
     }
     float hi = rng.x + (1.0 - dt) / rng.y + LAMP_RIG_HEAD;
-    float lo = rng.x + texelFetch(bot, c, 0).r / rng.y + LAMP_RIG_FEET;
+    float lo = rng.x + texelFetch(bot, c + botAt, 0).r / rng.y + LAMP_RIG_FEET;
     float wy = smoothstep(lo - LAMP_RIG_SOFT, lo + LAMP_RIG_SOFT, pos.y)
              * (1.0 - smoothstep(hi - LAMP_RIG_SOFT, hi + LAMP_RIG_SOFT, pos.y));
     sum += (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y) * wy;

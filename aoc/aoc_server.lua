@@ -781,6 +781,7 @@ MODULES.V1621MaintainScan = require 'patches.v1621_maintainscan'  -- V-1621 a ma
 MODULES.V1623CultStatue = require 'patches.v1623_cultstatue'  -- V-1623 a cultist skips its statue search while no entity with the statue's uri has existed since the load (v1623_fix, default on)
 MODULES.V1624OldKhan = require 'patches.v1624_oldkhan'  -- V-1624 an Orc War chain from before ACE 0.9.6.23b gets its stage generator at the next stage end (v1624_fix, default on)
 MODULES.V1627DeadAiTg = require 'patches.v1627_deadai_tg'  -- V-1627 a personal task group revoked after its AI shut down is ended, not an error (v1627_fix, default on)
+MODULES.V1629WorkRefs = require 'patches.v1629_workrefs'  -- V-1629 a work order reference taken while a save is restored is kept (v1629_fix, default on)
 MODULES.V1626WallMove = require 'patches.v1626_wallmove'  -- V-1626 a wall move skips a fixture the same edit already removed (v1626_fix, default on)
 MODULES.V1631StaleFixture = require 'patches.v1631_stalefixture'  -- V-1631 a move of a fixture without data does nothing (v1631_fix, default on)
 MODULES.V1632AssocRef = require 'patches.v1632_assocref'  -- V-1632 a broken link between crafting orders no longer stops an order's cleanup (v1632_fix, default on, ACE)
@@ -807,6 +808,14 @@ MODULES.V1660LostFacility = require 'patches.v1660_lostfacility'  -- V-1660 a to
 MODULES.V1677Difficulty = require 'patches.v1677_difficulty'  -- V-1677 the player can change the difficulty of a running town in the town overview (kill switch v1677_fix=false)
 MODULES.V1711LentGather = require 'patches.v1711_lentgather'  -- V-1711 a lent hearthling's Gather choice is kept for each town (v1711_fix, default on, ACE)
 MODULES.V1712KhanWipe = require 'patches.v1712_khanwipe'  -- V-1712 the Orc War begins again when the whole town is knocked out (v1712_fix, default on, ACE)
+MODULES.V1716NextThought = require 'patches.v1716_nextthought'  -- V-1716 a thought that should follow another one comes; a Loner minds only their own kind (v1716_fix, default on)
+MODULES.V1717Favorites = require 'patches.v1717_favorites'  -- V-1717 the bonus is for the favorite food or drink, own thoughts are kept, orcs draw no Alcohol Intolerance (v1717_fix, default on, ACE)
+MODULES.V1740ThoughtMoment = require 'patches.v1740_thoughtmoment'  -- V-1740 fear is felt after the flight; half light is no reward (v1740_fix, default on)
+MODULES.V1741EffectThought = require 'patches.v1741_effectthought'  -- V-1741 a thought lasts as long as the effect it comes from (v1741_fix, default on, ACE)
+MODULES.V1742BeesThrive = require 'patches.v1742_beesthrive'  -- V-1742 a thriving bee colony makes its honey faster (v1742_fix, default on, ACE)
+MODULES.V1743PlaceCursor = require 'patches.v1743_placecursor'  -- V-1743 a placement step lets go of a request that is gone (v1743_fix, default on)
+MODULES.V1733FoodTimes = require 'patches.v1733_foodtimes'  -- V-1733 food keeps for a time one can guess when the choice food_times is on (v1733_fix; the choice is off by default, ACE)
+MODULES.V1736WeatherShelter = require 'patches.v1736_weathershelter'  -- V-1736 pasture animals go to bed for a weather only at the hours it harms; the clock knows a day that has changed (v1736_fix, default on, ACE)
 MODULES.V1715TaskTexts = require 'patches.v1715_tasktexts'  -- V-1715 activity texts that fit: plowing, destroying, better equipment, upgrading (v1715_fix, default on)
 MODULES.V1322SoundKeys = require 'patches.v1322_soundkeys'  -- V-1322 effects whose sound tracks share one key play every sound from AOC's copies (v1322_fix: three towers' fire, the hearthling's and the rabbit's chop_and_light)
 MODULES.V1417TurkeyYoung = require 'patches.v1417_turkeyyoung'  -- V-1417 a young wild turkey gets the evolve component its data names and grows up (v1417_fix)
@@ -1689,6 +1698,7 @@ _extend(INSTALL_ACE, { 'V1623CultStatue' })   -- V-1623 default on: a wrapper on
 _extend(INSTALL_ACE, { 'V1575BeeSound' })   -- V-1575 default on: a pass-through on Buff:_create_effect installed after V-637 (whose wrapper on the slot it accepts as the inner function); only ACE's pollinated-crop buff and effect; MPGate keeps ACE's effect
 _extend(INSTALL_ACE, { 'V1624OldKhan' })   -- V-1624 default on: a wrapper on the game's pinned game_master_lib.destroy_tree (ACE does not touch it, no other AOC patch holds it); answers only the missing orc_war_colors_generator from ACE 0.9.6.23b's clear_quest; MPGate first
 _extend(INSTALL_ACE, { 'V1627DeadAiTg' })   -- V-1627 default on: a wrapper on the game's pinned AIComponent.remove_personal_task_group (ACE does not touch it, no other AOC patch holds it); only a dead AI without reference counts; MPGate first
+_extend(INSTALL_ACE, { 'V1629WorkRefs' })   -- V-1629 default on: wrappers on the game's pinned WorkOrderComponent (ACE does not touch it, no other AOC patch holds it); active only until radiant:game_loaded
 _extend(INSTALL_ACE, { 'V1626WallMove' })   -- V-1626 default on: wrappers on the game's pinned WallMap.apply_polygon and PerimeterWallData.get_fixtures (ACE does not replace wall_map/perimeter_wall_data, no other AOC patch holds them); a read-only view during apply_polygon; MPGate first
 _extend(INSTALL_ACE, { 'V1631StaleFixture' })   -- V-1631 default on: a wrapper on the game's pinned BuildingService.displace_fixture_command (ACE keeps it, no other AOC patch holds it); the game's own has_data guard of destroy_structure_command; MPGate first
 _extend(INSTALL_ACE, { 'V1632AssocRef' })   -- V-1632 default on: a wrapper on ACE's pinned AceCraftOrder.remove_associated_order (V-1237 wraps the destroy, not this slot); MPGate first
@@ -1714,6 +1724,14 @@ _extend(INSTALL_ACE, { 'V1660LostFacility' })   -- V-1660 the upgrade step's sea
 _extend(INSTALL_ACE, { 'V1677Difficulty' })   -- V-1677 after ACE: its four levels and its town overview
 _extend(INSTALL_ACE, { 'V1711LentGather' })   -- V-1711 wraps WorkOrderComponent._update_work_order_player_id; no other AOC patch holds that slot
 _extend(INSTALL_ACE, { 'V1712KhanWipe' })   -- V-1712 wraps Arc.trigger_next_encounter for the war's own check only; no other AOC patch holds that slot
+_extend(INSTALL_ACE, { 'V1716NextThought' })   -- V-1716 wraps HappinessComponent._expire_thought_event and LonerTrait._on_conversation_results; no other AOC patch holds those slots
+_extend(INSTALL_ACE, { 'V1717Favorites' })   -- V-1717 after ACE: ConsumptionComponent's two meals and two questions, FoodPreferenceTrait._map_thoughts (V-553 holds activate and destroy), PopulationFaction._pick_random_trait
+_extend(INSTALL_ACE, { 'V1740ThoughtMoment' })   -- V-1740 wraps CombatStateComponent.set_panicking_from and HappinessComponent._get_thought_data_for_value; no other AOC patch holds those slots
+_extend(INSTALL_ACE, { 'V1741EffectThought' })   -- V-1741 wraps Buff.on_repeat_add (after V-634, which pins ACE's body) and is outermost on BuffsComponent.add_buff (after V-1645)
+_extend(INSTALL_ACE, { 'V1742BeesThrive' })   -- V-1742 no slot: one number in the cached JSON of ACE's effect
+_extend(INSTALL_ACE, { 'V1743PlaceCursor' })   -- V-1743 outermost on the summon stone step's _try_next_entry (ACE's file; ACE's own four copies hold)
+_extend(INSTALL_ACE, { 'V1733FoodTimes' })   -- V-1733 on the live food decay service: _get_decay_rate, _convert_to_rotten_form, _on_decay; no other AOC patch holds those slots
+_extend(INSTALL_ACE, { 'V1736WeatherShelter' })   -- V-1736 PastureAnimalSleepInBedInBadWeather._rethink; no other AOC patch holds it (v435_cell only counts)
 _extend(INSTALL_ACE, { 'V1715TaskTexts' })   -- V-1715 outermost on AIComponent.set_status_text_key (after V-193, which pins ACE's body, and V-1534) and get_status_text_key; texts on two compound actions, a start on ClearItemAdjacent
 _extend(INSTALL_ACE, { 'V1322SoundKeys', 'V1417TurkeyYoung' })   -- V-1322 default on: the live EffectManager._get_effect_path, reached at the first effect manager (V-638's discovery; V-1120 and V-1119 wrap _add_effect, V-638 get_effect_json, none this slot); V-1417 default on: the pinned TrivialDeathComponent.activate, no other AOC patch wraps it; MPGate first in both
 _extend(INSTALL_ACE, { 'V1541Guards' })   -- V-1541 wrapper on the game's pinned JobComponent.reset_to_default_combat_stance; V-1372 copy of ACE's pinned PickupItemTypeFromBackpack.run; no other AOC patch holds these slots
@@ -1824,10 +1842,12 @@ _extend(INSTALL_VANILLA, { 'V923Fix' })   -- V-923 on stock ConversationService 
 _extend(INSTALL_VANILLA, { 'V969Fix', 'V971Fix' })   -- V-969 on stock DefendMelee, V-971 on stock InitiateConversation (default off)
 _extend(INSTALL_VANILLA, { 'V1618EffectTimer' })   -- V-1618 the same stock effects without ACE, before V1120Guards
 _extend(INSTALL_VANILLA, { 'V1627DeadAiTg' })   -- V-1627 the game's own AI component, the same without ACE
+_extend(INSTALL_VANILLA, { 'V1629WorkRefs' })   -- V-1629 the game's own component, the same without ACE
 _extend(INSTALL_VANILLA, { 'V1626WallMove' })   -- V-1626 the game's own wall classes, the same without ACE
 _extend(INSTALL_VANILLA, { 'V1631StaleFixture' })   -- V-1631 the game's own building service, the same without ACE
 _extend(INSTALL_VANILLA, { 'V1633TraderContinue' })   -- V-1633 the game's own ReturningTrader, the same without ACE
 _extend(INSTALL_VANILLA, { 'V1634PlaceTimer' })   -- V-1634 the game's own Place (the tag classes are ACE's)
+_extend(INSTALL_VANILLA, { 'V1743PlaceCursor' })   -- V-1743 the same on the game's own summon stone step and Place, over V-1634
 _extend(INSTALL_VANILLA, { 'V1635UnveilPos' })   -- V-1635 the game's own BuildingCompletionJob, the same without ACE
 _extend(INSTALL_VANILLA, { 'V1120Guards' })   -- V-1120..V-1123 stock action bodies and radiant's EffectManager; ACE not required
 _extend(INSTALL_VANILLA, { 'V1127Fix' })   -- V-1127 stock harvest loop (after V1052Fix above); ACE not required
@@ -1914,6 +1934,8 @@ _extend(INSTALL_VANILLA, { 'V1660LostFacility' })   -- V-1660 the game's own upg
 _extend(INSTALL_VANILLA, { 'V1659LostWater' })   -- V-1659 the game's own water list
 _extend(INSTALL_VANILLA, { 'V1658LostTimers' })   -- V-1658 the game's two kittens and the travelling shop without ACE
 _extend(INSTALL_VANILLA, { 'V1714ThinkGuard' })   -- V-1714 the same engine and the same AI component without ACE
+_extend(INSTALL_VANILLA, { 'V1716NextThought' })   -- V-1716 the game's own thoughts and Loner without ACE
+_extend(INSTALL_VANILLA, { 'V1740ThoughtMoment' })   -- V-1740 the game's own flight without ACE (its light has no step that rewards the dark)
 
 local function _install_all(list)
    -- Diagnostic bisection for crash localisation (tools/reload_probe.ps1): mods.aoc.bisect_server = 'r<lo>-<hi>' installs

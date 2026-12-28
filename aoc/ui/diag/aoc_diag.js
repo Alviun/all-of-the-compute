@@ -366,9 +366,9 @@ $(document).ready(function () {
    // (tools/tests/diag_settings_rows.test.js keeps this list, the settings file and the receiver in step).
    var AOC_SETTINGS = ['ui_loading_music', 'ui_digital_clock', 'quiet_flies', 'perf_shadows', 'perf_offscreen_figures',
       'perf_far_lamps', 'perf_lamp_particles', 'shadows_classic_edges', 'block_mining_golems', 'civilian_move_orders',
-      'miners_finish_sweep', 'mp_all_fixes', 'raid_pause_longer', 'shepherd_animals_first', 'shorter_dragon_sight', 'show_wild_game_sightings', 'camera_edge_scroll'];
+      'miners_finish_sweep', 'mp_all_fixes', 'raid_pause_longer', 'shepherd_animals_first', 'shorter_dragon_sight', 'show_wild_game_sightings', 'camera_edge_scroll', 'food_times'];
    var AOC_SETTING_LISTS = ['undergrowth_raids', 'shadows_items', 'fight_speed',
-      'camera_invert', 'downed_speed', 'alert_speed', 'build_speed'];
+      'camera_low_angle', 'camera_invert', 'downed_speed', 'alert_speed', 'build_speed'];
    function aocSettingsOf(reply) {
       var t = (reply && reply['mods.aoc'] && typeof reply['mods.aoc'] === 'object') ? reply['mods.aoc'] : {};
       var out = { perf_preset: word(t.perf_preset || '', 20) };

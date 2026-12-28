@@ -108,7 +108,7 @@ uniform sampler2D itemMax;
 uniform sampler2D sunParams;
 uniform sampler2D fowMax;
 uniform sampler2D itemMax2;
-uniform sampler2D itemTag;   // the item top layer's colour: red 1 where a tree is the top (aoc_item_top_tree.shader)
+uniform sampler2D itemTag;   // the item top layer's colour: red 1 where a tree is the top (aoc_item_both_tree.shader)
 uniform sampler2D structBot2; // the next underside up: the lowest building face looking down above structBot's (AocStructBot2)
 uniform sampler2D structBot; // the underside of what floats in each building column: its lowest face looking down more
                              // than 0.9 above the terrain (AocStructBot, the near map's grid; 1 = none)
@@ -418,7 +418,9 @@ void main(void)
   float tw = size / AOC_W_NEAR_N;
   ivec2 me = ivec2(gl_FragCoord.xy);
   vec2 p = win.xy + (vec2(me) + 0.5) * tw;
-  ivec2 isz = textureSize(itemTop, 0);
+  // the item map holds the top layer in its left half and the bottom layer in its right half (V-1720)
+  ivec2 isz = ivec2(textureSize(itemTop, 0).y);
+  ivec2 botAt = ivec2(textureSize(itemBot, 0).x - isz.x, 0);
   float itw = size / float(isz.x);
   // Control bits (aocDiagSun through AocItemParams): 16384 leaves the step ramps out, which is also the player's
   // "Classic shadow edges" option (patches/v1003_hshadow.lua: block steps instead of a straight edge; the lamp
@@ -456,7 +458,7 @@ void main(void)
       if (dt < 0.99999) {
         float top = rng.x + (1.0 - dt) / rng.y;
         // V-1260 "No light underneath" sets the whole bottom map to depth 0 (aoc_item_floor.shader): read as standing
-        float dbot = texelFetch(itemBot, c, 0).r;
+        float dbot = texelFetch(itemBot, c + botAt, 0).r;
         float bot = rng.x + dbot / rng.y;
         vec2 cc = win.xy + (vec2(c) + 0.5) * itw;
         // not a tree: the walk below shades with its texels, and as p's own top under a branch it made the lookup's
@@ -724,7 +726,7 @@ void main(void)
         if (dt < 0.99999) {
           float top = rng.x + (1.0 - dt) / rng.y;
           // a bottom of exactly 0 is V-1260's "No light underneath": the column stands on the ground
-          float dbot = texelFetch(itemBot, fc, 0).r;
+          float dbot = texelFetch(itemBot, fc + botAt, 0).r;
           float bot = rng.x + dbot / rng.y;
           bool own = (fc / 2) == me;
           // a tree stands from the ground to its top: tree models have no faces looking down, so the bottom layer holds
@@ -850,6 +852,22 @@ void main(void)
     fragColor = (diag & 8) != 0 ? vec4(s, g, gapOwn.x, gapOwn.y)
                                 : vec4(s, g, gFow, structAt(structLow, aocWBlock(p) + AOC_W_B0 + 0.5, win, rng));
     return;
+  }
+  if (n < 2 && g == gFow && g > AOC_W_NONE * 0.5) {
+    vec2 cell = aocWBlock(p);
+    // A coarse, axis-aligned fog-of-war texel can put the next block's cliff over
+    // open air. Only if the centre sample is outside this block, agree with
+    // the solid walk; keep the original height at missing samples and small steps.
+    vec2 sz = vec2(textureSize(fowDepth, 0));
+    vec2 scale = vec2(fowViewMat[0].x, fowViewMat[2].y);
+    vec2 rate = abs(scale) * sz;
+    if (any(lessThan(rate, vec2(1.0))) && fowViewMat[0].y == 0.0 && fowViewMat[2].x == 0.0) {
+      vec2 delta = abs(fract((cell * scale + fowViewMat[3].xy) * sz) - 0.5);
+      if (any(greaterThan(delta, 0.5 * rate + 0.0001))) {
+        float low = fowTopMin4(cell);
+        if (low > AOC_W_NONE * 0.5 && g - low >= 1.99) { g = low; }
+      }
+    }
   }
   fragColor = vec4(s, g, best.x, best.y);
 }

@@ -18,9 +18,9 @@
    G.LIST = [
       ['interface', 'Interface and notices', ['ui_digital_clock', 'show_wild_game_sightings']],
       ['sound', 'Sound', ['quiet_flies', 'ui_loading_music']],
-      ['camera', 'Camera', ['camera_invert', 'camera_edge_scroll']],
+      ['camera', 'Camera', ['camera_low_angle', 'camera_invert', 'camera_edge_scroll']],
       ['time', 'Game speed', ['fight_speed', 'downed_speed', 'alert_speed', 'build_speed']],
-      ['work', 'Work and daily life', ['civilian_move_orders', 'miners_finish_sweep', 'shepherd_animals_first']],
+      ['work', 'Work and daily life', ['civilian_move_orders', 'miners_finish_sweep', 'shepherd_animals_first', 'food_times']],
       ['danger', 'Combat and raids', ['undergrowth_raids', 'raid_pause_longer', 'block_mining_golems', 'shorter_dragon_sight']],
       ['graphics', 'Graphics', ['perf_preset', 'perf_shadows', 'shadows_items', 'shadows_classic_edges', 'perf_offscreen_figures', 'perf_far_lamps', 'perf_lamp_particles']],
       ['shared', 'Multiplayer and diagnostics', ['mp_all_fixes', 'diag_share']],

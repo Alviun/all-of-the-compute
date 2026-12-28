@@ -1,0 +1,8 @@
+{
+	"shaders" : {
+		"AOC_SKY_FUSE" : {
+			"state" : "states/voxel/blend.state",
+			"shader" : "shaders/voxel/aoc_sky_fuse.shader"
+		}
+	}
+}

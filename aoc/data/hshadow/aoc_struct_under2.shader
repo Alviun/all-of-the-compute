@@ -41,7 +41,7 @@ in mat4 transform;
 // is left out, so a stone under a roof no longer makes its whole column count as standing on the ground (c282: such
 // a column was taken as solid up to the roof). With aoc_struct_low.shader (the top of what stands on the ground) the
 // near sun walk knows a column as: solid up to that top, air, then the floating part from this underside.
-// Depth = the height itself (as aoc_item_bot.shader): the lowest such face stays.
+// Depth = the height itself (as aoc_item_both.shader): the lowest such face stays.
 uniform vec4 aocItemWin;
 uniform vec4 aocItemRange;
 

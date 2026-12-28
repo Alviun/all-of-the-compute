@@ -237,6 +237,16 @@
          "one_language": "游戏本身只有英文。其他语言是 Steam 创意工坊的翻译模组：在模组菜单中启用后，就可以在这里选择。",
          "profile": "用于报告游戏运行缓慢：五秒钟内，游戏会把每一帧的时间花在哪里写入游戏文件夹中的 stonehearth.log。你的游戏不会有任何变化。"
       },
+      "camera_low_angle": {
+         "name": "镜头更贴近地面",
+         "description": "镜头最低可以倾斜到多低，最近可以拉到多近。选择“更低”或“地面高度”时，镜头还会保持在地面和水面之上，并随山丘起伏。镜头越低，画面中的大型城镇越多，可能降低帧率。<br><br>默认：与游戏相同。",
+         "normal": "与游戏相同",
+         "normal_description": "与游戏的限制相同：最低 10 度，最近 15 格。",
+         "lower": "更低",
+         "lower_description": "最低 5 度，最近 7 格，约为游戏限制的一半。",
+         "ground": "地面高度",
+         "ground_description": "最低 1 度，几乎与地面平行；最近 3 格，可以贴近炉民。"
+      },
       "camera_invert": {
          "name": "反转鼠标转动",
          "description": "用鼠标右键转动镜头时，方向相反。键盘操作不变。<br><br>默认：与游戏相同。",
@@ -250,6 +260,10 @@
       "camera_edge_scroll": {
          "name": "在屏幕边缘移动镜头",
          "description": "鼠标指针停在屏幕边缘时镜头会移动，速度与按键相同。最适合全屏：窗口模式下指针可能还没到边缘就移出窗口。指针八秒没有移动时，镜头会停下。<br><br>默认：关闭。"
+      },
+      "food_times": {
+         "name": "按种类决定食物保质期",
+         "description": "为 ACE 的 129 种食物设定容易猜到的保质期（放在地上时）：生肉、黄瓜和沙拉约 8 天，根茎蔬菜、玉米、南瓜和熟食 14 天，坚果 42 天，肉干、果酱、腌菜和葡萄酒 84 天。货架和冷柜照常减慢腐坏。有些食物会比以前坏得更快：熟食、禽肉和虫肉。食物上会显示能放多久，腐坏的食物会留一天，20:00 会通知今天坏了什么。<br><br>默认：关闭。多人游戏中以主机的设置为准。在一个游戏小时内生效，也包括已有的食物。"
       }
    },
    "difficulty": {
@@ -259,6 +273,14 @@
    },
    "raids": {
       "undergrowth_broodmother": "大地在震动！一只虫母带领着它们：先对付她，并打破虫茧，解救被抓走的炉民。"
+   },
+   "food_times": {
+      "keeps": "可保存约 [str(days)] 天",
+      "never": "不会腐坏",
+      "spoiled_1": "今天腐坏：[str(i18n_data.food1)] ×[str(i18n_data.count1)]",
+      "spoiled_2": "今天腐坏：[str(i18n_data.food1)] ×[str(i18n_data.count1)]、[str(i18n_data.food2)] ×[str(i18n_data.count2)]",
+      "spoiled_3": "今天腐坏：[str(i18n_data.food1)] ×[str(i18n_data.count1)]、[str(i18n_data.food2)] ×[str(i18n_data.count2)]、[str(i18n_data.food3)] ×[str(i18n_data.count3)]",
+      "spoiled_more": "今天腐坏：[str(i18n_data.food1)] ×[str(i18n_data.count1)]、[str(i18n_data.food2)] ×[str(i18n_data.count2)]、[str(i18n_data.food3)] ×[str(i18n_data.count3)]，另有 [str(i18n_data.rest)] 份"
    },
    "ai": {
       "actions": {

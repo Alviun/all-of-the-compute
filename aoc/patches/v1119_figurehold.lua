@@ -75,7 +75,7 @@ V.HOLD = 'aoc:effects:still_hold'
 V.SKIP_PREFIXES = { 'stonehearth_ace:fish:' }
 V.POLL_MS = 1000
 V.STALE_S = 6
--- V-1473 (opt-in mods.aoc.v1473_fix=true since RC1, CR-928): in a multiplayer session a figure is held only when no connected
+-- V-1473 (default on since 1.3.0; kill switch mods.aoc.v1473_fix=false): in a multiplayer session a figure is held only when no connected
 -- player's camera sees it; without a fresh camera from every connected player everything is shown
 V.MP_UNION = true
 V.PIN = { 'modules/effects/effect_manager.lua', 156, 168 }
@@ -771,9 +771,7 @@ function V.install(ctx)
    _armed = true
    view.want_camera('v1119', V.wants_camera)
    view.on_report('v1119', function() pcall(V.on_camera) end)
-   -- opt-in in RC1 (CR-928): its two-player game leg could not join a second client on the test PC (the join is refused
-   -- before authentication with every AOC patch off too), so it is not on by default without that proof
-   V.MP_UNION = radiant.util.get_config('v1473_fix', false) == true
+   V.MP_UNION = radiant.util.get_config('v1473_fix', true) ~= false
    -- a session that opens: everything is shown until every connected player has reported a camera (V-1473), or the
    -- module stops for the session (V-1473 off)
    pcall(function() MPGate.subscribe('v1119', function()
@@ -788,7 +786,7 @@ function V.install(ctx)
    pcall(function() require('lib.perf_counters').register('v1119', _c) end)
    log:always('PATCH v1119_fix INSTALLED (figures outside the view keep their effects out of the list the clients animate; candidates=%d)', _c.candidates)
    log:always('PATCH v1473_fix %s', V.MP_UNION and 'INSTALLED (in a multiplayer session a figure is held only when no connected player\'s camera sees it)'
-      or 'SKIPPED (default off until it is tested with two players; mods.aoc.v1473_fix=true opts in: a multiplayer session shows every figure, as the game)')
+      or 'SKIPPED (kill switch mods.aoc.v1473_fix=false: a multiplayer session shows every figure, as the game)')
    V.defer = radiant.util.get_config('v1119_defer', true) ~= false
    log:always('PATCH v1119_defer %s', V.defer and 'INSTALLED (a held figure\'s new single-animation effect is not made until it is put back)'
       or 'SKIPPED (diagnosis bit mods.aoc.v1119_defer=false: made and taken out at once)')

@@ -253,7 +253,10 @@
             // V-1260: the item-shadow mode the page holds in ACE's row (null: the client reads the saved one)
             var items = null;
             try { items = self.$('#opt__aoc__shadows_items').attr('data-key') || null; } catch (ei) { items = null; }
-            radiant.call('aoc:v1003_apply', on, v > 0, v, null, null, null, null, null, items).done(function (res) {
+            // V-1726: the corner-shadow box as the engine just got it; Apply does not save it
+            var ssao = null;
+            try { var sb = self.$('#opt_enableSsao'); if (sb && sb.length) { ssao = sb.is(':checked'); } } catch (es) { ssao = null; }
+            radiant.call('aoc:v1003_apply', on, v > 0, v, null, null, null, null, null, items, ssao).done(function (res) {
                jslog(TAG + ' applied live: ' + JSON.stringify(res));
             }).fail(function (e) {
                jslog(TAG + ' live apply failed: ' + JSON.stringify(e));

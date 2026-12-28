@@ -155,7 +155,7 @@ _reevaluate = function()
       if V488._stage_on and _set_stage(false) then
          _start_off_watch()
          if _c.disables == 1 and not V488._in_cell then
-            log:always('V488 DELIVERED #1 HQ Selected stage off with nothing marked and the stock pipeline certified')
+            log:always('V488 DELIVERED #1 HQ Selected stage off with nothing marked and the pipeline certified')
          end
       end
    elseif not V488._stage_on then

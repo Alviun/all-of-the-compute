@@ -1,0 +1,24 @@
+{
+	"shaders": {
+		"DIRECTIONAL_LIGHTING_FORWARD_POSTPROCESS": {
+			"state": "states/voxel/replace_nodepth.state",
+			"shader": "shaders/voxel/aoc_sun_direct_noao.shader"
+		},
+		"OMNI_LIGHTING_NO_SHADOW_FORWARD_POSTPROCESS": {
+			"state": "states/voxel/add.state",
+			"shader": "shaders/voxel/aoc_omni_direct.shader"
+		},
+		"OMNI_LIGHTING_FORWARD_POSTPROCESS": {
+			"state": "states/voxel/add.state",
+			"shader": "shaders/voxel/aoc_lamp_direct.shader"
+		},
+		"OMNI_LIGHTING_NO_SHADOW_FORWARD_POSTPROCESS_INSIDE": {
+			"state": "states/voxel/add_nocull.state",
+			"shader": "shaders/voxel/aoc_omni_direct.shader"
+		},
+		"OMNI_LIGHTING_FORWARD_POSTPROCESS_INSIDE": {
+			"state": "states/voxel/add_nocull.state",
+			"shader": "shaders/voxel/aoc_lamp_direct.shader"
+		}
+	}
+}

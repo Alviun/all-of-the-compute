@@ -57,8 +57,8 @@ out vec4 fragColor;
 uniform sampler2D lampFound;
 uniform sampler2D lampRings;
 uniform sampler2D itemParams;
-uniform sampler2D itemTop;   // AocItemTop's depth: the top of the item map
-uniform sampler2D itemTag;   // AocItemTop's colour: green where a rigged model is the top, red where a tree is
+uniform sampler2D itemTop;   // AocItemBoth's depth: its left half is the top of the item map
+uniform sampler2D itemTag;   // AocItemBoth's colour: green where a rigged model is the top, red where a tree is
 
 const int HALF = 128;
 const int SLOTS = 64;
@@ -122,7 +122,7 @@ float aocUnderItem(vec4 L)
   if (L.w <= 0.0 || win.z <= 0.0 || rng.y <= 0.0) {
     return 0.0;
   }
-  ivec2 isz = textureSize(itemTop, 0);
+  ivec2 isz = ivec2(textureSize(itemTop, 0).y);   // the top layer is the left half (V-1720)
   vec2 cell = 1.0 / (win.z * vec2(isz));
   float rise = 0.0;
   for (int j = 0; j < 17; j++) {

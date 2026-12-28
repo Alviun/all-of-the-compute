@@ -91,7 +91,7 @@ uniform sampler2D sunWFar;
 uniform sampler2D itemParams;
 uniform sampler2D sunParams;
 uniform sampler2D itemTop;      // the fine item map's top and bottom layers (their depth) and the top layer's colour:
-uniform sampler2D itemBot;      // green where a rigged model is the top (aoc_item_top.shader); for receivers on a
+uniform sampler2D itemBot;      // green where a rigged model is the top (aoc_item_both.shader); for receivers on a
 uniform sampler2D itemTag;      // figure (aoc_sunw_figure below)
 uniform vec3 camViewerPos;
 uniform mat4 camProjMat;
@@ -474,7 +474,9 @@ float aocSunRigged(vec3 pos, vec3 normal, vec4 win, vec4 rng, sampler2D top, sam
   if (win.z <= 0.0 || rng.y <= 0.0) {
     return 0.0;
   }
-  ivec2 isz = textureSize(top, 0);
+  // (the item map holds the top layer in its left half and the bottom layer in its right half: V-1720)
+  ivec2 isz = ivec2(textureSize(top, 0).y);
+  ivec2 botAt = ivec2(textureSize(bot, 0).x - isz.x, 0);
   vec2 base = pos.xz - normal.xz * SUN_RIG_IN;
   // (the margin over the column's lowest point keeps the ground under a figure out; a face looking sideways is not
   // that ground, and over a column that floats, the gap between the legs or under an arm, the belly starts right at
@@ -492,8 +494,9 @@ float aocSunRigged(vec3 pos, vec3 normal, vec4 win, vec4 rng, sampler2D top, sam
     if (u.x <= 0.0 || u.y <= 0.0 || u.x >= 1.0 || u.y >= 1.0) {
       continue;
     }
-    // one read says whether any texel around the point is green at all (for most receivers none is)
-    vec4 g = textureGather(tag, u, 1);
+    // one read says whether any texel around the point is green at all (for most receivers none is); at the window's
+    // right edge it may see the bottom half's first column, which only sends the point on to the exact reads below
+    vec4 g = textureGather(tag, vec2(u.x * float(isz.x) / float(textureSize(tag, 0).x), u.y), 1);
     if (max(max(g.x, g.y), max(g.z, g.w)) < 0.5) {
       continue;
     }
@@ -506,7 +509,7 @@ float aocSunRigged(vec3 pos, vec3 normal, vec4 win, vec4 rng, sampler2D top, sam
         continue;
       }
       float hi = rng.x + (1.0 - dt) / rng.y + SUN_RIG_HEAD;
-      float lo = rng.x + texelFetch(bot, c, 0).r / rng.y + feet;
+      float lo = rng.x + texelFetch(bot, c + botAt, 0).r / rng.y + feet;
       most = max(most, smoothstep(lo - los, lo + los, pos.y) * (1.0 - smoothstep(hi - SUN_RIG_SOFT, hi + SUN_RIG_SOFT, pos.y)));
     }
     if (most >= 0.99) {
@@ -518,7 +521,7 @@ float aocSunRigged(vec3 pos, vec3 normal, vec4 win, vec4 rng, sampler2D top, sam
 // true when rigged texels (no tree's top) lie SUN_RIG_WIDE from pos on all four sides, inside the item window
 bool aocSunRigWide(vec3 pos, vec4 win, sampler2D tag)
 {
-  ivec2 isz = textureSize(tag, 0);
+  ivec2 isz = ivec2(textureSize(tag, 0).y);
   for (int k = 0; k < 4; k++) {
     vec2 o = vec2(SUN_RIG_WIDE, 0.0);
     if (k == 1) { o = vec2(-SUN_RIG_WIDE, 0.0); }
@@ -539,7 +542,7 @@ bool aocSunRigWide(vec3 pos, vec4 win, sampler2D tag)
 // against it): just past the last sample that is still over a rigged texel and not above its top; 0 when none is.
 float aocSunFigureRun(vec3 p, vec2 dir, float slope, vec4 win, vec4 rng, sampler2D top, sampler2D tag)
 {
-  ivec2 isz = textureSize(top, 0);
+  ivec2 isz = ivec2(textureSize(top, 0).y);
   float stepLen = max(1.0 / (win.z * float(isz.x)), SUN_FIG_REACH / float(SUN_FIG_STEPS));
   float run = 0.0;
   for (int i = 0; i <= SUN_FIG_STEPS; i++) {

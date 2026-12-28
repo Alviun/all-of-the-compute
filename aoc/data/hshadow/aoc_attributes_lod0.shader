@@ -21,7 +21,7 @@ sampler3D gridMap = sampler_state
 // shaders/voxel/deferred_attributes.shader (ACE 0.9.6.21b) without its lodLevels gate. Every install compiles the
 // context shaders of the materials it loads, with ACE or without, so nothing is included: the functions the stage
 // uses from ACE's vertCommon.glsl, desaturate.glsl, atmosphere.glsl and color_transforms.glsl are written out, in the
-// game's own dialect (no #version line: GLSL 1.10, like aoc_item_top.shader). In GLSL 1.30, which this file was
+// game's own dialect (no #version line: GLSL 1.10, like aoc_item_both.shader). In GLSL 1.30, which this file was
 // written in for 0.97.5, gl_FragData is deprecated: NVIDIA's compiler warns (C7533) and the engine shows a shader
 // warning to the player as an error. Only a game with ACE draws it (patches/v1256_lod0.lua).
 

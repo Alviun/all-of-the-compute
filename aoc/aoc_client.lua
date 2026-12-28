@@ -267,6 +267,7 @@ radiant.events.listen_once(radiant, 'stonehearth_ace:client:required_loaded', fu
    require('patches.v728_cosmeticready').install('client')   -- V-728 a cosmetic child renderer made before the terrain is ready waits for terrain_ready once and gives the wait up when destroyed (stock renderer); default on (kill switch v728_fix=false).
    V667Stairs.install('client')
    require('patches.v1544_plancopies').install('client')   -- V-1544 the building plan's hidden copies of fixtures drop their still default effect (kill switch v1544_fix=false; client-local)
+   require('patches.v1674_merchantwishes').install('client')   -- V-1674 five wares a merchant may ask for are for sale to that merchant (kill switch v1674_fix=false; marks the client's own catalog before the shop window reads it)
    V220Client.install('client')
    require('patches.v995_realtime_clock').install('client')   -- V-995 (CR-783): the client's own realtime tracker keeps its timers when the clock steps back at the 2^32 ms uptime wrap (kill switch v995_fix=false; client-local, no MP gate)
    require('patches.v1531_heattown').install('client')   -- V-1531 ACE's ore and appeal heatmaps read an unreadable town reference as no town (kill switch v1531_fix=false; client-local)
@@ -307,6 +308,8 @@ radiant.events.listen_once(radiant, 'stonehearth_ace:client:required_loaded', fu
    require('lib.test_modules').load('patches.v696_census').install('client')   -- V-696 read-only subterranean filter census; default off (v696_census).
    require('patches.v696_inactivemute').install('client')   -- V-696 mutes the Subterranean location filter while the view is exactly inactive, stock full refresh on activation; default on (v696_fix); after V-535 and the census
    require('patches.v520_previewhole').install('client')   -- V-520 client half: a template preview keeps the hole of its stairs (template_utils.load_template_as_temp/load_template_data, TempBuilding.add_data); default on (kill switch v520_preview_fix=false). Before the seam census and the V-348 guard: both wrap the same slot afterwards and stay outermost.
+   require('patches.v1731_tmplshape').install('client')   -- V-1731 a held house template asks the engine with its shape merged once (client-local); default on (kill switch v1731_fix=false); after V-520's client half
+   require('patches.v1732_slicewalk').install('client')   -- V-1732 the slice view and x-ray hide and show the town over a few frames (client-local); default on (kill switch v1732_fix=false); after V-1111 and V-696, which pin the class
    require('lib.test_modules').load('patches.mass_seam_census').install('client')   -- mass-test seam counters (client seams); default off.
    require('lib.test_modules').load('patches.v153_census').install('client')   -- V-153 read-only census, client half (preview drags); default off (v153_census)
    -- V-447 must wrap OUTERMOST on SkyRenderer._update (after
@@ -387,6 +390,7 @@ V1209Census.install('client')   -- V-1209 census of StockpileRenderer:_update ti
    require('patches.v805_perfrender').install('client')   -- V-805 opt-in performance shadows / no distance fog (client-local settings, default off); after V570Client's add_celestial wrapper.
    require('patches.v817_shadowskip').install('client')   -- V-817 a structure keeps its shadow node across vision switches when its inputs are unchanged (client-local); kill switch v817_fix=false.
    require('patches.v1503_wholeshadow').install('client', require('patches.v1003_hshadow').wanted())   -- V-1503 the whole building casts AOC's shadows: its shadow node stands at its exact location (over V-817's wrapper); kill switch v1503_fix=false.
+   require('patches.v1737_stillview').install('client')   -- V-1737 trees, crops and furniture that neither show nor shade the picture are not drawn (client-local); default on (kill switch v1737_fix=false).
    require('patches.v858_offscreen').install('client')   -- V-858 opt-in perf_offscreen_figures (part of the Graphics performance preset; reads V-805's options); kill switch v858_fix=false.
    require('patches.v931_erroroutline').install('client')   -- V-931 a stuck building outlined in thin red on its visible edges instead of a strobing glow (stock renderer, ACE leaves it); default on since Alviun accepted the look (kill switch v931_fix=false).
    require('patches.v939_stackedplace').install('client')   -- V-939 the placement cursor refuses a spot that already holds the same item, placed or ordered (post-filter on ACE's _location_filter or V-283's replica, so after V-283); default off (v939_fix=true opts in).
@@ -394,7 +398,7 @@ V1209Census.install('client')   -- V-1209 census of StockpileRenderer:_update ti
    require('patches.v993_weatheranchor').install('client')   -- V-993 the camera weather anchor is not moved to the place it already stands (ACE _on_weather_changed + radiant move_to_absolute); kill switch v993_fix=false.
    require('patches.aoc_weather').install('client')   -- AOC weather: rain, snow, blizzards, thunderstorms and hail by one GPU pass instead of particles (wraps _on_weather_changed after V-993, which pins the original body); kill switch gpu_weather=false
    require('patches.v999_camerapan').install('client')   -- V-999 no keyboard-pan vector math on frames without a pan key (stock camera controller); kill switch v999_fix=false.
-   require('patches.v1647_camera').install('client')   -- V-1647 the player's camera settings (lowest angle, inverted mouse, screen edges); over V-999; kill switch v1647_fix=false.
+   require('patches.v1647_camera').install('client')   -- V-1647 the player's camera settings (how close to the ground, inverted mouse, screen edges); over V-999; kill switch v1647_fix=false.
    require('patches.v1000_ladderorigin').install('client')   -- V-1000 a ladder rebuild scales its origin once (stock ladder renderer); kill switch v1000_fix=false.
    require('patches.v1118_terrainpalette').install('client')   -- V-1118 the first season palette after a load meshes the ground in one frame (stock seasons render service); kill switch v1118_fix=false.
    require('patches.v1154_painthover').install('client')   -- V-1154 the paint tool leaves an unchanged hover preview as it is, for at most 250 ms (stock PaintTool); opt-in v1154_fix=true, off by default (a candidate: the stall is not reproduced).
@@ -457,6 +461,8 @@ radiant.events.listen_once(radiant, 'radiant:required_loaded', function()
       V469Fix.install('client')      -- Stock class; ACE not required.
       V495Fix.install('client')      -- Stock client service; ACE not required.
       require('patches.v520_previewhole').install('client')   -- V-520 client half on the stock template_utils; ACE not required.
+      require('patches.v1731_tmplshape').install('client')   -- V-1731 a held house template asks the engine with its shape merged once (client-local); default on (kill switch v1731_fix=false); after V-520's client half
+      require('patches.v1732_slicewalk').install('client')   -- V-1732 stock client service; ACE not required.
       TemplateDepGuard.install_game('client')   -- V-1628 the template guard on the game's own template_utils/fixture_utils (v1628_fix, default on); after V-520's client half, as on the ACE path.
       V488Fix.install('client')      -- Stock client service; ACE not required.
       V181BFix.install('client')     -- Stock client service; ACE not required.
@@ -464,6 +470,7 @@ radiant.events.listen_once(radiant, 'radiant:required_loaded', function()
       require('patches.v805_perfrender').install('client')   -- Stock sky renderer/pipeline; set in user_settings without ACE's menu.
       require('patches.v817_shadowskip').install('client')   -- Stock StructureRenderer; ACE not required.
       require('patches.v1503_wholeshadow').install('client', require('patches.v1003_hshadow').wanted())   -- Stock StructureRenderer; with AOC shadows only.
+      require('patches.v1737_stillview').install('client')   -- V-1737 trees, crops and furniture that neither show nor shade the picture are not drawn (client-local); ACE not required.
       require('patches.v858_offscreen').install('client')   -- Stock render entities; set in user_settings without ACE's menu.
       require('patches.v931_erroroutline').install('client')   -- V-931 stock BuildingMonitorRenderer; default on (kill switch v931_fix=false).
       require('patches.v993_weatheranchor').install('client')   -- V-993 stock _on_weather_changed (:75-139); default on (kill switch v993_fix=false).

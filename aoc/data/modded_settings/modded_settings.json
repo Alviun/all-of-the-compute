@@ -195,6 +195,17 @@
          "host_only": true,
          "ordinal": 5
       },
+      "food_times": {
+         "type": "boolean",
+         "display_name": "i18n(aoc:settings.food_times.name)",
+         "description": "i18n(aoc:settings.food_times.description)",
+         "default": false,
+         "host_only": true,
+         "ordinal": 5,
+         "on_change": {
+            "fire_event": "aoc_food_times_changed"
+         }
+      },
       "fight_speed": {
          "type": "list",
          "display_name": "i18n(aoc:settings.fight_speed.name)",
@@ -292,6 +303,30 @@
                "ordinal": 3,
                "display_name": "i18n(aoc:settings.build_speed.pause)",
                "description": "i18n(aoc:settings.build_speed.pause_description)"
+            }
+         }
+      },
+      "camera_low_angle": {
+         "type": "list",
+         "display_name": "i18n(aoc:settings.camera_low_angle.name)",
+         "description": "i18n(aoc:settings.camera_low_angle.description)",
+         "default": "normal",
+         "ordinal": 4,
+         "values": {
+            "normal": {
+               "ordinal": 1,
+               "display_name": "i18n(aoc:settings.camera_low_angle.normal)",
+               "description": "i18n(aoc:settings.camera_low_angle.normal_description)"
+            },
+            "lower": {
+               "ordinal": 2,
+               "display_name": "i18n(aoc:settings.camera_low_angle.lower)",
+               "description": "i18n(aoc:settings.camera_low_angle.lower_description)"
+            },
+            "ground": {
+               "ordinal": 3,
+               "display_name": "i18n(aoc:settings.camera_low_angle.ground)",
+               "description": "i18n(aoc:settings.camera_low_angle.ground_description)"
             }
          }
       },

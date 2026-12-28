@@ -237,6 +237,16 @@
          "one_language": "The game itself comes in English. Other languages are translation mods from the Steam Workshop: turn one on under Mods and you can choose it here.",
          "profile": "For reporting a slow game: for five seconds the game writes what each frame spends its time on to stonehearth.log in the game folder. Nothing in your game changes."
       },
+      "camera_low_angle": {
+         "name": "Camera closer to the ground",
+         "description": "How low the camera can tilt and how close it can zoom in. With Lower and Ground level it also stays above ground and water and follows the hills. Low down more of a big town is in view, which can lower the frame rate.<br><br>Default: As in the game.",
+         "normal": "As in the game",
+         "normal_description": "The game's own limits: tilts to 10 degrees above the ground and zooms in to 15 blocks.",
+         "lower": "Lower",
+         "lower_description": "Tilts to 5 degrees and zooms in to 7 blocks, about half of the game's own limits.",
+         "ground": "Ground level",
+         "ground_description": "Tilts to 1 degree, almost level with the ground, and zooms in to 3 blocks, right up to a hearthling."
+      },
       "camera_invert": {
          "name": "Inverted mouse turning",
          "description": "Turns the direction around when you turn the camera with the right mouse button. The keys are not changed.<br><br>Default: As in the game.",
@@ -250,6 +260,10 @@
       "camera_edge_scroll": {
          "name": "Move the camera at the screen edges",
          "description": "The camera moves while the mouse pointer is at an edge of the screen, as fast as with the keys. Best in full screen: in a window the pointer can slip out first. It stops when the pointer has been still for eight seconds.<br><br>Default: off."
+      },
+      "food_times": {
+         "name": "Food spoils by kind",
+         "description": "Gives 129 foods with ACE a time you can guess: raw meat and salads keep 8 days, root vegetables and cooked meals 14, nuts 42, dried meat, jam and wine 84. Each food says how long it keeps, and a notice at 20:00 says what spoiled.<br><br>Default: off. In multiplayer the host decides. Food you have follows."
       }
    },
    "difficulty": {
@@ -259,6 +273,14 @@
    },
    "raids": {
       "undergrowth_broodmother": "The ground rumbles! A Broodmother leads them: fight her first, and break the cocoons to free captured hearthlings."
+   },
+   "food_times": {
+      "keeps": "Keeps about [str(days)] days",
+      "never": "Never spoils",
+      "spoiled_1": "Spoiled today: [str(i18n_data.count1)] [str(i18n_data.food1)]",
+      "spoiled_2": "Spoiled today: [str(i18n_data.count1)] [str(i18n_data.food1)], [str(i18n_data.count2)] [str(i18n_data.food2)]",
+      "spoiled_3": "Spoiled today: [str(i18n_data.count1)] [str(i18n_data.food1)], [str(i18n_data.count2)] [str(i18n_data.food2)], [str(i18n_data.count3)] [str(i18n_data.food3)]",
+      "spoiled_more": "Spoiled today: [str(i18n_data.count1)] [str(i18n_data.food1)], [str(i18n_data.count2)] [str(i18n_data.food2)], [str(i18n_data.count3)] [str(i18n_data.food3)] and [str(i18n_data.rest)] more"
    },
    "ai": {
       "actions": {

@@ -100,7 +100,7 @@ out vec4 fragColor;
 // rise above it, as a light under a roof leaves out the building columns: the item map holds a column's top and bottom
 // only, so the fixture's mouth reads as solid and its own body shut the light in on every side (B4NTO 2026-11-30).
 // Control bit 131072 (mods.aoc.v1504_fix=false) turns the rule off: every item column shades the light as before.
-// What a rigged model holds (a hearthling, an animal; the item map's green tag, aoc_item_top.shader) is stored with a
+// What a rigged model holds (a hearthling, an animal; the item map's green tag, aoc_item_both.shader) is stored with a
 // negative distance: the maps are a few frames old where they are read, a figure has walked on since, and the lookup
 // keeps a figure out of the shadow of where it stood (aoc_lamp_lighting.shader, the figure margin).
 // aoc_lamp_scan_*.shader keep the steepest up to each step, with its distance and that sign.
@@ -185,6 +185,7 @@ void offer(inout vec4 best, float h, float tIn, float tOut, float r0, float r1, 
 void walk(int mode, inout vec4 best, vec4 L, vec2 d, vec2 invD, float rs, float re, float t0, float t1, vec2 g0,
           vec2 cs, vec4 rng, ivec2 isz, float cap, float ownR)
 {
+  ivec2 botAt = ivec2(textureSize(itemBot, 0).x - isz.x, 0);   // the bottom layer: the item map's right half
   ivec2 c = ivec2(floor((L.xz + t0 * d - g0) / cs));
   ivec2 st = ivec2(invD.x > 0.0 ? 1 : -1, invD.y > 0.0 ? 1 : -1);
   vec2 tDelta = abs(cs * invD);
@@ -201,7 +202,7 @@ void walk(int mode, inout vec4 best, vec4 L, vec2 d, vec2 invD, float rs, float 
       float dt = texelFetch(itemTop, c, 0).r;
       if (dt < 0.99999) {
         float top = rng.x + (1.0 - dt) / rng.y;
-        float bot = rng.x + texelFetch(itemBot, c, 0).r / rng.y;
+        float bot = rng.x + texelFetch(itemBot, c + botAt, 0).r / rng.y;
         vec4 tg = texelFetch(itemTag, c, 0);
         bool rig = tg.g >= 0.5 && tg.r <= 0.5;
         float mid = 0.5 * (tIn + min(tOut, t1));
@@ -269,7 +270,7 @@ void main(void)
   float ownRise = aocLampDiag.w > 0.0 ? aocLampDiag.w : OWN_RISE;
   bool own = (ctl & 131072) == 0 && texelFetch(lampParams, ivec2(65 + sx + sy * 8, 0), 0).x > ownRise;
   float cap = under ? L.y : 1.0e9;
-  ivec2 isz = textureSize(itemTop, 0);
+  ivec2 isz = ivec2(textureSize(itemTop, 0).y);   // the top layer is the left half (V-1720)
   vec2 itemCell = 1.0 / (win.z * vec2(isz));
   vec4 best = vec4(NONE, 0.0, NONE, 0.0);
   for (int l = -1; l <= 1; l += 2) {

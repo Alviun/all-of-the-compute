@@ -46,16 +46,21 @@ local function _waters(cube)
    return list
 end
 
--- returns the answer, or nil when stock must answer
-local function _cached(self, entity, location, gate)
-   if not entity or not entity:is_valid() then return nil end
-   local loc = location or V845._deps.location(entity)
-   if not loc then return nil end
-   local shape = self._cached_mob_shapes and self._cached_mob_shapes[entity:get_id()]
-   if not shape then return nil end
-   local mn, mx = shape.min, shape.max
-   -- stock's shape is Cube3(Point3.zero), a unit column, with max.y raised to the mob height (swimming_service.lua:91-101)
-   if mn.x ~= 0 or mn.y ~= 0 or mn.z ~= 0 or mx.x ~= 1 or mx.z ~= 1 then return nil end
+-- returns the answer, or nil when stock must answer. loc, shape, mn, mx: what V-168's probe read for a unit column in this
+-- same call (it has checked the entity and the column's x and z), or nil
+local function _cached(self, entity, location, gate, loc, shape, mn, mx)
+   if mx then
+      if mn.y ~= 0 then return nil end
+   else
+      if not entity or not entity:is_valid() then return nil end
+      loc = location or V845._deps.location(entity)
+      if not loc then return nil end
+      shape = self._cached_mob_shapes and self._cached_mob_shapes[entity:get_id()]
+      if not shape then return nil end
+      mn, mx = shape.min, shape.max
+      -- stock's shape is Cube3(Point3.zero), a unit column, with max.y raised to the mob height (swimming_service.lua:91-101)
+      if mn.x ~= 0 or mn.y ~= 0 or mn.z ~= 0 or mx.x ~= 1 or mx.z ~= 1 then return nil end
+   end
    local gen = gate.generation
    if gen ~= _gen then _clear(gen) end
    local h = mx.y
@@ -83,7 +88,7 @@ local function _cached(self, entity, location, gate)
 end
 
 function V845._make_query(gate)
-   return function(self, entity, location, stock)
+   return function(self, entity, location, stock, loc, shape, mn, mx)
       if MPGate.latched() then
          _c.mp = _c.mp + 1
          return stock(self, entity, location)
@@ -92,7 +97,7 @@ function V845._make_query(gate)
          _c.stock = _c.stock + 1
          return stock(self, entity, location)
       end
-      local ok, r = pcall(_cached, self, entity, location, gate)
+      local ok, r = pcall(_cached, self, entity, location, gate, loc, shape, mn, mx)
       if not ok then
          _c.faults = _c.faults + 1
          _clear(nil)

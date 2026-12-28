@@ -84,12 +84,23 @@ local function _v071()
       return unpack(rets)
    end
 
-   -- add_item: ACE body ace_inventory_tracker.lua:13-40 verbatim, with the
-   -- index moved to the transient field.
+   -- add_item: ACE body ace_inventory_tracker.lua:13-40, index in the transient field; one key is kept as itself, not {key}
+   local stock_ck   -- the stock key normalizer, set below only when its body is the pinned one
    IT.add_item = function(self, entity, storage)
-      local keys = self:_create_keys_for_entity(entity, storage)
+      local ck = self._create_keys_for_entity
+      local keys, one
+      if stock_ck ~= nil and ck == stock_ck then
+         -- what the normalizer answers, without its new table for the one key nearly every tracker has per item
+         keys = self._sv.controller:create_key_for_entity(entity, storage)
+         if keys == nil then
+            return
+         end
+         one = type(keys) == 'string'
+      else
+         keys = ck(self, entity, storage)
+      end
 
-      if #keys > 0 then
+      if one or #keys > 0 then
          local changed = false
          if not self._ids_to_keys then
             self._ids_to_keys = {}
@@ -97,7 +108,11 @@ local function _v071()
          self._ids_to_keys[entity:get_id()] = keys
          _c.v71_adds = _c.v71_adds + 1
 
-         for _, key in ipairs(keys) do
+         local i, key = 1, keys
+         if not one then
+            key = keys[1]
+         end
+         while key ~= nil do
             local tracking_data = nil
             if self._sv.tracking_data:contains(key) then
                tracking_data = self._sv.tracking_data:get(key)
@@ -107,6 +122,10 @@ local function _v071()
 
             radiant.events.trigger(self, 'stonehearth:inventory_tracker:item_added:sync', { key = key, item = entity })
             radiant.events.trigger_async(self, 'stonehearth:inventory_tracker:item_added', { key = key })
+            i, key = i + 1, nil
+            if not one then
+               key = keys[i]
+            end
          end
 
          if changed then
@@ -115,7 +134,7 @@ local function _v071()
       end
    end
 
-   -- remove_item: ACE body ace_inventory_tracker.lua:44-72 verbatim, same swap.
+   -- remove_item: ACE body ace_inventory_tracker.lua:44-72, same swap.
    IT.remove_item = function(self, entity_id)
       local keys = self._ids_to_keys and self._ids_to_keys[entity_id]
       if keys then
@@ -123,7 +142,12 @@ local function _v071()
          self._ids_to_keys[entity_id] = nil
          _c.v71_removes = _c.v71_removes + 1
 
-         for _, key in ipairs(keys) do
+         local one = type(keys) == 'string'
+         local i, key = 1, keys
+         if not one then
+            key = keys[1]
+         end
+         while key ~= nil do
             local controller = self._sv.controller
             local tracking_data = nil
             if self._sv.tracking_data:contains(key) then
@@ -139,6 +163,10 @@ local function _v071()
 
             radiant.events.trigger(self, 'stonehearth:inventory_tracker:item_removed:sync', { key = key, item_id = entity_id })
             radiant.events.trigger_async(self, 'stonehearth:inventory_tracker:item_removed', { key = key })
+            i, key = i + 1, nil
+            if not one then
+               key = keys[i]
+            end
          end
 
          if changed then
@@ -147,14 +175,16 @@ local function _v071()
       end
    end
 
-   -- V-1028: the stock key normalizer, only when it is the pinned body; otherwise reevaluate calls whatever is there
-   local stock_ck = rawget(IT, '_create_keys_for_entity')
+   -- V-1028: the stock key normalizer, only when it is the pinned body; otherwise add and reevaluate call whatever is there
+   stock_ck = rawget(IT, '_create_keys_for_entity')
    do
       local d = type(stock_ck) == 'function' and debug.getinfo(stock_ck, 'S')
       if not (d and d.short_src:find('inventory_tracker', 1, true) and not d.short_src:find('ace_', 1, true)
-            and d.linedefined == 248 and d.lastlinedefined == 256) then
+            and d.linedefined == 248 and d.lastlinedefined == 256
+            and require('lib.ace_pins').hash(stock_ck) == 'ed181714:396') then
          stock_ck = nil
       end
+      V591.v71_one_key = stock_ck ~= nil
    end
 
    -- reevaluate_item: vanilla body inventory_tracker.lua:103-116 verbatim, same swap.
@@ -358,7 +388,7 @@ function V591.install(ctx)
    else
       local ok, err = pcall(_v071)
       log:always('PATCH v071_fix %s%s',
-         ok and 'INSTALLED (transient reverse index; legacy _sv index discarded on restore)' or 'SKIPPED',
+         ok and ('INSTALLED (transient reverse index; legacy _sv index discarded on restore; one key per item kept ' .. (V591.v71_one_key and 'as itself)' or 'in a table)')) or 'SKIPPED',
          ok and '' or (' err=' .. tostring(err)))
       any_ok = any_ok or ok
    end

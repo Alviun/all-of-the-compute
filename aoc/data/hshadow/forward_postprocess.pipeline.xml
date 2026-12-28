@@ -5,10 +5,12 @@
       <RenderTarget id="GBuffers" numColBufs="4" depthBuf="true" format="RGBA32F" scale="1.0" />
 
       <!-- 1 rgba32f buffer -->
-      <RenderTarget id="Final" numColBufs="1" depthBufAlias="GBuffers" format="RGBA32F" scale="1.0"/>
+      <!-- AOC V-1723: Final and Emissive hold 16-bit floats, eight times finer than the screen shows; every blend into
+           them reads and writes half as much as with the game's RGBA32F -->
+      <RenderTarget id="Final" numColBufs="1" depthBufAlias="GBuffers" format="RGBA16F" scale="1.0"/>
 
       <!-- 1 rgba32f buffer -->
-      <RenderTarget id="Emissive" numColBufs="1" depthBufAlias="GBuffers" format="RGBA32F" scale="1.0"/>
+      <RenderTarget id="Emissive" numColBufs="1" depthBufAlias="GBuffers" format="RGBA16F" scale="1.0"/>
 
       <!-- no new buffers -->
       <RenderTarget id="Albedo" numColBufs="1" colBuf0="GBuffers[2]" depthBufAlias="GBuffers" />
@@ -38,13 +40,13 @@
 
       <GlobalRenderTarget id="FogOfWarRT" />
       <!-- AOC shadows (V-1003, hshadow). None of these depends on the screen size: the work is per map texel.
-           The fine item map (top and bottom layers, 2048 square over a window around the camera's focus) and its
-           window, copied from two engine globals into a 2x1 target the light-loop shaders can read. -->
-      <RenderTarget id="AocItemTop" numColBufs="1" depthBuf="true" format="RGBA8" width="2048" height="2048"/>
-      <!-- AocItemBot, AocStructBot and AocStructLow are read only by their depth (bufIndex 32): no colour buffer
+           The fine item map (2048 square over a window around the camera's focus; both layers side by side and drawn in
+           one pass, the top layer to the left and the bottom layer to the right: V-1720) and its window, copied from two
+           engine globals into a 2x1 target the light-loop shaders can read. -->
+      <RenderTarget id="AocItemBoth" numColBufs="1" depthBuf="true" format="RGBA8" width="4096" height="2048"/>
+      <!-- AocStructBot and AocStructLow are read only by their depth (bufIndex 32): no colour buffer
            (Codex G-1405, addendum on V-1003: 24 MiB of RGBA8 nothing read; the engine makes a depth-only FBO with
            glDrawBuffer(GL_NONE) for numColBufs 0 and logs "Unable to create fbo" if one is incomplete) -->
-      <RenderTarget id="AocItemBot" numColBufs="0" depthBuf="true" format="RGBA8" width="2048" height="2048"/>
       <!-- building2 structures on the near sun map's grid: the underside of what floats in each column (an eave, a
            jetty, a lintel) and the top of what stands on the ground in it (a stone, a low wall, a sill) -->
       <RenderTarget id="AocStructBot" numColBufs="0" depthBuf="true" format="RGBA8" width="1024" height="1024"/>
@@ -89,6 +91,15 @@
       <Stage id="PortraitClear">
          <SwitchTarget target="GBuffers" />
          <ClearTarget colBuf0="true" colBuf1="true" colBuf2="true" depthBuf="true" stencilBuf="0" />
+      </Stage>
+
+      <!-- AOC V-1722 (patches/v1256_lod0.lua): PortraitClear writes 48 bytes to every pixel of the G-buffer, and the scene
+           then draws over nearly all of them. While AocAttributesLod0 draws (every pixel it covers gets all four layers),
+           this stage clears depth and stencil only and AocGBufZero, after the scene, writes the zeros where nothing was
+           drawn. Off in the file: PortraitClear stands whenever another stage draws the scene. -->
+      <Stage id="AocGBufDepthClear" enabled="false">
+         <SwitchTarget target="GBuffers" />
+         <ClearTarget colBuf0="false" depthBuf="true" stencilBuf="0" />
       </Stage>
 
       <!-- AOC V-230 (patches/v230_clears.lua): Attributes and AocAttributesLod0 cleared the G-buffer's depth and stencil
@@ -139,6 +150,19 @@
          <DrawGeometry context="BUILDING_ALBEDO_LOD" forceLodLevel="-3" frustum_start="0.39" frustum_end="0.41" cached="false"/>
       </Stage>
 
+      <!-- AOC V-1256 in build mode (V-1730): the stage above at LOD 0, for a G-buffer that AocAttributesLod0 drew. The
+           context is in AOC's building.material.json. The fog-of-war map is not bound here, as in the stage above. -->
+      <Stage id="AocBuildingsLod0" enabled="false">
+         <SwitchTarget target="GBuffers" />
+         <DrawGeometry context="AOC_BUILDING_LOD0" forceLodLevel="0"/>
+      </Stage>
+
+      <!-- AOC V-1722: after everything that draws into the G-buffer, before the first stage that lights it -->
+      <Stage id="AocGBufZero" enabled="false">
+         <SwitchTarget target="GBuffers" />
+         <DrawQuad material="materials/aoc_gbuf_zero.material.json" context="AOC_GBUF_ZERO" />
+      </Stage>
+
       <Stage id="Light">
          <SwitchTarget target="RGBA8_DepthAlias_Temp" />
          <ClearTarget colBuf0="true" depthBuf="false"/>
@@ -170,17 +194,14 @@
 
       <!-- items, hearthlings, animals and trees into the fine item map (top and bottom layers) around the camera's focus;
            the main camera's culling keeps the cost to what is on screen. The top layer's red channel is 1 where a tree
-           is the top (aoc_item_top_tree.shader): only those columns the near sun walk hands over to the item walk. The
+           is the top (aoc_item_both_tree.shader): only those columns the near sun walk hands over to the item walk. The
            window first goes to AocItemParams. -->
       <Stage id="AocItemHeight" enabled="false">
          <SwitchTarget target="AocItemParams" />
          <DrawQuad material="materials/aoc_item_map.material.json" context="AOC_ITEM_PARAMS" />
-         <SwitchTarget target="AocItemTop" />
+         <SwitchTarget target="AocItemBoth" />
          <ClearTarget colBuf0="true" depthBuf="true" col_R="0" col_G="0" col_B="0" col_A="0" />
-         <DrawGeometry context="AOC_ITEM_TOP" forceLodLevel="0"/>
-         <SwitchTarget target="AocItemBot" />
-         <ClearTarget colBuf0="false" depthBuf="true" />
-         <DrawGeometry context="AOC_ITEM_BOT" forceLodLevel="0"/>
+         <DrawGeometry context="AOC_ITEM_BOTH" forceLodLevel="0"/>
          <!-- buildings (structure.material.json's drawn nodes, as the fog-of-war map's building tops) against the
               terrain's top in the fog-of-war map's blue: the underside of what floats in each column (AocStructBot,
               aoc_struct_under.shader) and the top of what stands on the ground in it (AocStructLow,
@@ -209,18 +230,15 @@
       <!-- V-1260 (setting mods.aoc.v1260_mode, default off; patches/v1003_hshadow.lua enables one of the three item
            stages): AocItemHeightNear draws items, hearthlings, animals and trees (the AOC_ITEM contexts) only to a quarter
            of the far distance (the engine's frustum_end), so far ones cast no shadow; AocItemHeightTop keeps the top
-           layer only (the bottom map is not drawn but set to depth 0, which the sun's near walk reads as standing on the
+           layer only (the bottom half is set to depth 0 before the draw, which the sun's near walk reads as standing on the
            ground), so light no longer reaches under tables or tree crowns.
            Buildings as in AocItemHeight. -->
       <Stage id="AocItemHeightNear" enabled="false">
          <SwitchTarget target="AocItemParams" />
          <DrawQuad material="materials/aoc_item_map.material.json" context="AOC_ITEM_PARAMS" />
-         <SwitchTarget target="AocItemTop" />
+         <SwitchTarget target="AocItemBoth" />
          <ClearTarget colBuf0="true" depthBuf="true" col_R="0" col_G="0" col_B="0" col_A="0" />
-         <DrawGeometry context="AOC_ITEM_TOP" forceLodLevel="0" frustum_end="0.25" cached="false"/>
-         <SwitchTarget target="AocItemBot" />
-         <ClearTarget colBuf0="false" depthBuf="true" />
-         <DrawGeometry context="AOC_ITEM_BOT" forceLodLevel="0" frustum_end="0.25" cached="false"/>
+         <DrawGeometry context="AOC_ITEM_BOTH" forceLodLevel="0" frustum_end="0.25" cached="false"/>
          <!-- buildings (structure.material.json's drawn nodes, as the fog-of-war map's building tops) against the
               terrain's top in the fog-of-war map's blue: the underside of what floats in each column (AocStructBot,
               aoc_struct_under.shader) and the top of what stands on the ground in it (AocStructLow,
@@ -248,12 +266,10 @@
       <Stage id="AocItemHeightTop" enabled="false">
          <SwitchTarget target="AocItemParams" />
          <DrawQuad material="materials/aoc_item_map.material.json" context="AOC_ITEM_PARAMS" />
-         <SwitchTarget target="AocItemTop" />
+         <SwitchTarget target="AocItemBoth" />
          <ClearTarget colBuf0="true" depthBuf="true" col_R="0" col_G="0" col_B="0" col_A="0" />
-         <DrawGeometry context="AOC_ITEM_TOP" forceLodLevel="0"/>
-         <SwitchTarget target="AocItemBot" />
-         <ClearTarget colBuf0="false" depthBuf="true" />
          <DrawQuad material="materials/aoc_item_map.material.json" context="AOC_ITEM_BOT_FLOOR" />
+         <DrawGeometry context="AOC_ITEM_BOTH" forceLodLevel="0"/>
          <!-- buildings (structure.material.json's drawn nodes, as the fog-of-war map's building tops) against the
               terrain's top in the fog-of-war map's blue: the underside of what floats in each column (AocStructBot,
               aoc_struct_under.shader) and the top of what stands on the ground in it (AocStructLow,
@@ -278,17 +294,14 @@
          <DrawGeometry context="AOC_STRUCT_BOT2" forceLodLevel="0"/>
          <UnbindBuffers />
       </Stage>
-      <!-- V-1260 both switches on: AocItemHeightTop with AocItemHeightNear's cut on the top draw (the bottom map is
-           set to depth 0, not drawn); never run beside another item stage: they write the same maps -->
+      <!-- V-1260 both switches on: AocItemHeightTop with AocItemHeightNear's cut on the draw; never run beside another item stage: they write the same maps -->
       <Stage id="AocItemHeightNearTop" enabled="false">
          <SwitchTarget target="AocItemParams" />
          <DrawQuad material="materials/aoc_item_map.material.json" context="AOC_ITEM_PARAMS" />
-         <SwitchTarget target="AocItemTop" />
+         <SwitchTarget target="AocItemBoth" />
          <ClearTarget colBuf0="true" depthBuf="true" col_R="0" col_G="0" col_B="0" col_A="0" />
-         <DrawGeometry context="AOC_ITEM_TOP" forceLodLevel="0" frustum_end="0.25" cached="false"/>
-         <SwitchTarget target="AocItemBot" />
-         <ClearTarget colBuf0="false" depthBuf="true" />
          <DrawQuad material="materials/aoc_item_map.material.json" context="AOC_ITEM_BOT_FLOOR" />
+         <DrawGeometry context="AOC_ITEM_BOTH" forceLodLevel="0" frustum_end="0.25" cached="false"/>
          <!-- buildings (structure.material.json's drawn nodes, as the fog-of-war map's building tops) against the
               terrain's top in the fog-of-war map's blue: the underside of what floats in each column (AocStructBot,
               aoc_struct_under.shader) and the top of what stands on the ground in it (AocStructLow,
@@ -331,7 +344,7 @@
          <DrawQuad material="materials/aoc_sun.material.json" context="AOC_FOW_MAX" />
          <UnbindBuffers />
          <SwitchTarget target="AocItemMax" />
-         <BindBuffer sampler="itemTop" sourceRT="AocItemTop" bufIndex="32" />
+         <BindBuffer sampler="itemTop" sourceRT="AocItemBoth" bufIndex="32" />
          <BindBuffer sampler="itemParams" sourceRT="AocItemParams" bufIndex="0" />
          <DrawQuad material="materials/aoc_sun.material.json" context="AOC_ITEM_MAX" />
          <UnbindBuffers />
@@ -349,9 +362,9 @@
          <UnbindBuffers />
          <SwitchTarget target="AocSunWNear" />
          <BindBuffer sampler="fowDepth" sourceRT="FogOfWarRT" bufIndex="32" />
-         <BindBuffer sampler="itemTop" sourceRT="AocItemTop" bufIndex="32" />
-         <BindBuffer sampler="itemTag" sourceRT="AocItemTop" bufIndex="0" />
-         <BindBuffer sampler="itemBot" sourceRT="AocItemBot" bufIndex="32" />
+         <BindBuffer sampler="itemTop" sourceRT="AocItemBoth" bufIndex="32" />
+         <BindBuffer sampler="itemTag" sourceRT="AocItemBoth" bufIndex="0" />
+         <BindBuffer sampler="itemBot" sourceRT="AocItemBoth" bufIndex="32" />
          <BindBuffer sampler="structBot" sourceRT="AocStructBot" bufIndex="32" />
          <BindBuffer sampler="structLow" sourceRT="AocStructLow" bufIndex="32" />
          <BindBuffer sampler="structBot2" sourceRT="AocStructBot2" bufIndex="32" />
@@ -385,8 +398,8 @@
          <BindBuffer sampler="lampFound" sourceRT="AocLampFound" bufIndex="0" />
          <BindBuffer sampler="lampRings" sourceRT="AocLampRings" bufIndex="0" />
          <BindBuffer sampler="itemParams" sourceRT="AocItemParams" bufIndex="0" />
-         <BindBuffer sampler="itemTop" sourceRT="AocItemTop" bufIndex="32" />
-         <BindBuffer sampler="itemTag" sourceRT="AocItemTop" bufIndex="0" />
+         <BindBuffer sampler="itemTop" sourceRT="AocItemBoth" bufIndex="32" />
+         <BindBuffer sampler="itemTag" sourceRT="AocItemBoth" bufIndex="0" />
          <DrawQuad material="materials/aoc_lamps.material.json" context="AOC_LAMP_PARAMS" />
          <UnbindBuffers />
          <SwitchTarget target="AocLampGrid" />
@@ -400,10 +413,10 @@
          <SwitchTarget target="AocLampA" />
          <BindBuffer sampler="lampParams" sourceRT="AocLampParams" bufIndex="0" />
          <BindBuffer sampler="fowDepth" sourceRT="FogOfWarRT" bufIndex="32" />
-         <BindBuffer sampler="itemTop" sourceRT="AocItemTop" bufIndex="32" />
-         <BindBuffer sampler="itemBot" sourceRT="AocItemBot" bufIndex="32" />
+         <BindBuffer sampler="itemTop" sourceRT="AocItemBoth" bufIndex="32" />
+         <BindBuffer sampler="itemBot" sourceRT="AocItemBoth" bufIndex="32" />
          <BindBuffer sampler="itemParams" sourceRT="AocItemParams" bufIndex="0" />
-         <BindBuffer sampler="itemTag" sourceRT="AocItemTop" bufIndex="0" />
+         <BindBuffer sampler="itemTag" sourceRT="AocItemBoth" bufIndex="0" />
          <BindBuffer sampler="itemMax" sourceRT="AocItemMax" bufIndex="0" />
          <DrawQuad material="materials/aoc_lamps.material.json" context="AOC_LAMP_SEG" />
          <UnbindBuffers />
@@ -439,9 +452,9 @@
          <BindBuffer sampler="lampParams" sourceRT="AocLampParams" bufIndex="0" />
          <BindBuffer sampler="lampGrid" sourceRT="AocLampGrid" bufIndex="0" />
          <BindBuffer sampler="lampAtlas" sourceRT="AocLampB" bufIndex="0" />
-         <BindBuffer sampler="itemTop" sourceRT="AocItemTop" bufIndex="32" />
-         <BindBuffer sampler="itemBot" sourceRT="AocItemBot" bufIndex="32" />
-         <BindBuffer sampler="itemTag" sourceRT="AocItemTop" bufIndex="0" />
+         <BindBuffer sampler="itemTop" sourceRT="AocItemBoth" bufIndex="32" />
+         <BindBuffer sampler="itemBot" sourceRT="AocItemBoth" bufIndex="32" />
+         <BindBuffer sampler="itemTag" sourceRT="AocItemBoth" bufIndex="0" />
          <DoDeferredLightLoop noShadows="true" material="materials/aoc_light.material.json" />
          <DrawGeometry context="AOC_LAMP_VOLUMES" forceLodLevel="0"/>
          <UnbindBuffers />
@@ -459,11 +472,61 @@
          <BindBuffer sampler="sunWFar" sourceRT="AocSunWFar" bufIndex="0" />
          <BindBuffer sampler="itemParams" sourceRT="AocItemParams" bufIndex="0" />
          <BindBuffer sampler="sunParams" sourceRT="AocSunParams" bufIndex="0" />
-         <BindBuffer sampler="itemTop" sourceRT="AocItemTop" bufIndex="32" />
-         <BindBuffer sampler="itemBot" sourceRT="AocItemBot" bufIndex="32" />
-         <BindBuffer sampler="itemTag" sourceRT="AocItemTop" bufIndex="0" />
+         <BindBuffer sampler="itemTop" sourceRT="AocItemBoth" bufIndex="32" />
+         <BindBuffer sampler="itemBot" sourceRT="AocItemBoth" bufIndex="32" />
+         <BindBuffer sampler="itemTag" sourceRT="AocItemBoth" bufIndex="0" />
          <DoDeferredLightLoop noShadows="true" material="materials/aoc_light_n.material.json" />
          <DrawGeometry context="AOC_LAMP_VOLUMES" forceLodLevel="0"/>
+         <UnbindBuffers />
+      </Stage>
+      <!-- AOC, V-1726: AocLight, Collect SSAO and LightComposition in one: the sky light replaces the picture with colour times
+           light (less the corner shadow), the lamps add theirs. Only while exactly one sky light is lit
+           (patches/v1003_hshadow.lua); AocLightDirectNoAo is the same with the corner shadows off. -->
+      <Stage id="AocLightDirect" enabled="false">
+         <SwitchTarget target="RGBA8_Temp" />
+         <BindBuffer sampler="depthBuffer" sourceRT="GBuffers" bufIndex="0" />
+         <BindBuffer sampler="normalBuffer" sourceRT="GBuffers" bufIndex="1" />
+         <DrawQuad material="materials/ssao.material.json" context="SSAO" />
+         <UnbindBuffers />
+
+         <SwitchTarget target="Final" />
+
+         <BindBuffer sampler="depths" sourceRT="GBuffers" bufIndex="0" />
+         <BindBuffer sampler="normals" sourceRT="GBuffers" bufIndex="1" />
+         <BindBuffer sampler="sunWNear" sourceRT="AocSunWNear" bufIndex="0" />
+         <BindBuffer sampler="sunWFar" sourceRT="AocSunWFar" bufIndex="0" />
+         <BindBuffer sampler="itemParams" sourceRT="AocItemParams" bufIndex="0" />
+         <BindBuffer sampler="sunParams" sourceRT="AocSunParams" bufIndex="0" />
+         <BindBuffer sampler="lampParams" sourceRT="AocLampParams" bufIndex="0" />
+         <BindBuffer sampler="lampGrid" sourceRT="AocLampGrid" bufIndex="0" />
+         <BindBuffer sampler="lampAtlas" sourceRT="AocLampB" bufIndex="0" />
+         <BindBuffer sampler="itemTop" sourceRT="AocItemBoth" bufIndex="32" />
+         <BindBuffer sampler="itemBot" sourceRT="AocItemBoth" bufIndex="32" />
+         <BindBuffer sampler="itemTag" sourceRT="AocItemBoth" bufIndex="0" />
+         <BindBuffer sampler="albedo" sourceRT="Albedo" />
+         <BindBuffer sampler="ssaoImage" sourceRT="RGBA8_Temp" bufIndex="0" />
+         <DoDeferredLightLoop noShadows="true" material="materials/aoc_light_direct.material.json" />
+         <DrawGeometry context="AOC_LAMP_VOLUMES_DIRECT" forceLodLevel="0"/>
+         <UnbindBuffers />
+      </Stage>
+      <Stage id="AocLightDirectNoAo" enabled="false">
+         <SwitchTarget target="Final" />
+
+         <BindBuffer sampler="depths" sourceRT="GBuffers" bufIndex="0" />
+         <BindBuffer sampler="normals" sourceRT="GBuffers" bufIndex="1" />
+         <BindBuffer sampler="sunWNear" sourceRT="AocSunWNear" bufIndex="0" />
+         <BindBuffer sampler="sunWFar" sourceRT="AocSunWFar" bufIndex="0" />
+         <BindBuffer sampler="itemParams" sourceRT="AocItemParams" bufIndex="0" />
+         <BindBuffer sampler="sunParams" sourceRT="AocSunParams" bufIndex="0" />
+         <BindBuffer sampler="lampParams" sourceRT="AocLampParams" bufIndex="0" />
+         <BindBuffer sampler="lampGrid" sourceRT="AocLampGrid" bufIndex="0" />
+         <BindBuffer sampler="lampAtlas" sourceRT="AocLampB" bufIndex="0" />
+         <BindBuffer sampler="itemTop" sourceRT="AocItemBoth" bufIndex="32" />
+         <BindBuffer sampler="itemBot" sourceRT="AocItemBoth" bufIndex="32" />
+         <BindBuffer sampler="itemTag" sourceRT="AocItemBoth" bufIndex="0" />
+         <BindBuffer sampler="albedo" sourceRT="Albedo" />
+         <DoDeferredLightLoop noShadows="true" material="materials/aoc_light_direct_noao.material.json" />
+         <DrawGeometry context="AOC_LAMP_VOLUMES_DIRECT" forceLodLevel="0"/>
          <UnbindBuffers />
       </Stage>
 
@@ -575,6 +638,22 @@
          <UnbindBuffers />
       </Stage>
 
+      <!-- AOC V-232 (v232_fix; switched by patches/v1256_lod0.lua): FowAndClouds, ApplyHeightFog, ApplyScattering and
+           AocFogQuad in one pass. All four only scale what is on the screen and add to it, so one blend does it. The small
+           sky picture the distance fog fades into is drawn first; the sky itself follows in AocSkyRest and covers only
+           pixels where nothing was drawn, which the distance fog leaves alone. -->
+      <Stage id="AocSkyFuse" enabled="false">
+         <SwitchTarget target="SkyTemp" />
+         <DrawGeometry context="SKY" forceLodLevel="0"/>
+         <SwitchTarget target="Final" />
+         <BindBuffer sampler="fowRT" sourceRT="FogOfWarRT" bufIndex="0" />
+         <BindBuffer sampler="depths" sourceRT="GBuffers" bufIndex="0" />
+         <BindBuffer sampler="atmosphere" sourceRT="GBuffers" bufIndex="3" />
+         <BindBuffer sampler="skySampler" sourceRT="SkyTemp" bufIndex="0"/>
+         <DrawQuad material="materials/aoc_sky_fuse.material.json" context="AOC_SKY_FUSE" />
+         <UnbindBuffers />
+      </Stage>
+
       <Stage id="ApplyHeightFog">
          <BindBuffer sampler="depths" sourceRT="GBuffers" bufIndex="0" />
          <BindBuffer sampler="atmosphere" sourceRT="GBuffers" bufIndex="3" />
@@ -595,6 +674,13 @@
 
          <SwitchTarget target="SkyTemp" />
          <DrawGeometry context="SKY" forceLodLevel="0"/>
+      </Stage>
+
+      <!-- AOC V-232: the Sky stage without the small sky picture, which AocSkyFuse has already drawn -->
+      <Stage id="AocSkyRest" enabled="false">
+         <SwitchTarget target="Final" />
+         <DrawGeometry context="SKY_DEFERRED" forceLodLevel="0"/>
+         <DrawGeometry context="STARFIELD_DEFERRED" forceLodLevel="0"/>
       </Stage>
 
       <Stage id="Fog">

@@ -3,6 +3,10 @@
 		"AOC_LAMP_VOLUMES" : {
 			"state" : "states/voxel/add.state",
 			"shader" : "shaders/aoc_lamp_vol.shader"
+		},
+		"AOC_LAMP_VOLUMES_DIRECT" : {
+			"state" : "states/voxel/add.state",
+			"shader" : "shaders/aoc_lamp_vol_direct.shader"
 		}
 	}
 }

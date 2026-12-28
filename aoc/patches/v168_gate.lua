@@ -247,6 +247,7 @@ local function _install()
    -- cell it covers exactly one chunk key, read without a translated cube. Other shapes and locations keep the cube.
    local v948 = radiant.util.get_config('v948_fix', true) ~= false
    V168Gate.v948 = v948
+   -- Beside the answer for a unit column: the place and the shape's corners it read, for the query (V-845)
    local function _probe(self, entity, location, cube_only)
       if not entity or not entity:is_valid() then
          return false   -- Stock behavior handles this case.
@@ -268,7 +269,7 @@ local function _install()
          if mn.x == 0 and mn.z == 0 and mx.x == 1 and mx.z == 1 and type(x) == 'number' and type(z) == 'number'
             and x == floor(x) and z == floor(z) and x > -1e7 and x < 1e7 and z > -1e7 and z < 1e7 then
             _c.unit = _c.unit + 1
-            return not _chunks[_key(floor((x + 1) * CHUNK_DIVISOR), floor((z + 1) * CHUNK_DIVISOR))]
+            return not _chunks[_key(floor((x + 1) * CHUNK_DIVISOR), floor((z + 1) * CHUNK_DIVISOR))], loc, mob_shape, mn, mx
          end
       end
       local cube = mob_shape:translated(loc)
@@ -279,10 +280,11 @@ local function _install()
    -- Gate _is_swimming.
    local old_is_swimming = SS._is_swimming
    SS._is_swimming = function(self, entity, location)
+      local loc, shape, mn, mx
       if _trusted then
          local ok, skip
          if v948 then
-            ok, skip = pcall(_probe, self, entity, location, false)
+            ok, skip, loc, shape, mn, mx = pcall(_probe, self, entity, location, false)
          else
             local res = false
             ok, skip = pcall(function() res = _probe(self, entity, location, true) end)
@@ -311,7 +313,7 @@ local function _install()
       local real
       local query = V168Gate._query
       if query then
-         real = query(self, entity, location, old_is_swimming)
+         real = query(self, entity, location, old_is_swimming, loc, shape, mn, mx)
       else
          real = old_is_swimming(self, entity, location)
       end

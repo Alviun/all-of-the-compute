@@ -1,0 +1,212 @@
+{
+ "note": "V-1733: days a food keeps on the ground (0: it never spoils). Every alias of a food is listed. A food that is not here keeps its own time.",
+ "groups": [
+  {
+   "id": "roots",
+   "days": 14,
+   "items": [
+    "stonehearth:food:carrot:carrot_basket",
+    "stonehearth:food:corn:amazing_corn_basket",
+    "stonehearth:food:corn:corn_basket",
+    "stonehearth:food:golden_gourd:golden_gourd_basket",
+    "stonehearth:food:pumpkin:pumpkin_basket",
+    "stonehearth:food:sweet_potato:sweet_potato_basket",
+    "stonehearth:food:turnip:turnip_basket",
+    "stonehearth_ace:food:beetroot:beetroot_basket",
+    "stonehearth_ace:food:garlic:garlic_basket"
+   ]
+  },
+  {
+   "id": "cuc",
+   "days": 8,
+   "items": [
+    "stonehearth_ace:food:cucumber:cucumber_basket"
+   ]
+  },
+  {
+   "id": "red",
+   "days": 8,
+   "items": [
+    "stonehearth:food:mutton",
+    "stonehearth:food:pork",
+    "stonehearth:food:poultry_large",
+    "stonehearth:food:sausage",
+    "stonehearth:food:varanus_meat",
+    "stonehearth:food:venison",
+    "stonehearth_ace:food:steak"
+   ]
+  },
+  {
+   "id": "fowl",
+   "days": 8,
+   "items": [
+    "stonehearth:food:poyo_meat",
+    "stonehearth_ace:food:duck_meat",
+    "stonehearth_ace:food:turkey_meat"
+   ]
+  },
+  {
+   "id": "bug",
+   "days": 8,
+   "items": [
+    "stonehearth:beetle_bug_meat",
+    "stonehearth:bitsy_ant_bug_meat",
+    "stonehearth:doodles_bug_meat",
+    "stonehearth_ace:bitsy_spider_bug_meat",
+    "stonehearth_ace:grasshopper_bug_meat",
+    "stonehearth_ace:scorpion_bug_meat"
+   ]
+  },
+  {
+   "id": "roe",
+   "days": 8,
+   "items": [
+    "stonehearth_ace:food:fish_roe:fish_roe_basket"
+   ]
+  },
+  {
+   "id": "raw",
+   "days": 8,
+   "items": [
+    "stonehearth_ace:food:dairy:fruit_yogurt",
+    "stonehearth_ace:food:imperial_salad",
+    "stonehearth_ace:food:peasant_salad",
+    "stonehearth_ace:food:sushi",
+    "stonehearth_ace:food:sushi_vegetarian"
+   ]
+  },
+  {
+   "id": "meals",
+   "days": 14,
+   "items": [
+    "stonehearth:food:bacon_and_eggs",
+    "stonehearth:food:bug_meat_kabob",
+    "stonehearth:food:bug_meat_stew",
+    "stonehearth:food:dumpling_meat",
+    "stonehearth:food:dumpling_vegetarian",
+    "stonehearth:food:fried_eggs",
+    "stonehearth:food:fried_eggs_large",
+    "stonehearth:food:golden_gourd_curry",
+    "stonehearth:food:meat_stew",
+    "stonehearth:food:meat_tagine",
+    "stonehearth:food:omelette",
+    "stonehearth:food:poyo_pot_pie",
+    "stonehearth:food:roast_mutton",
+    "stonehearth:food:roast_pork",
+    "stonehearth:food:roast_poultry",
+    "stonehearth:food:roast_poyo",
+    "stonehearth:food:roast_sausage",
+    "stonehearth:food:roast_varanus",
+    "stonehearth:food:roast_venison",
+    "stonehearth:food:roast_zilla",
+    "stonehearth:food:roasted_sweet_potato",
+    "stonehearth:food:vegetable_tagine",
+    "stonehearth:food:veggie_stew",
+    "stonehearth_ace:food:antpasto",
+    "stonehearth_ace:food:boiled_mushroom_tagine",
+    "stonehearth_ace:food:boiled_shrooms",
+    "stonehearth_ace:food:bone_marrow",
+    "stonehearth_ace:food:broth",
+    "stonehearth_ace:food:bug_meat_tagine",
+    "stonehearth_ace:food:buttered_bulbs",
+    "stonehearth_ace:food:catfish_tagine",
+    "stonehearth_ace:food:dumpling_salmon",
+    "stonehearth_ace:food:egged_nut_pancakes",
+    "stonehearth_ace:food:fish_fingers",
+    "stonehearth_ace:food:fish_pot_pie",
+    "stonehearth_ace:food:fish_stew",
+    "stonehearth_ace:food:fish_tagine",
+    "stonehearth_ace:food:fisherman_soup",
+    "stonehearth_ace:food:fishwrap",
+    "stonehearth_ace:food:fruity_duck",
+    "stonehearth_ace:food:glazed_pork_ribs",
+    "stonehearth_ace:food:glazed_veggies",
+    "stonehearth_ace:food:hogs_bounty",
+    "stonehearth_ace:food:huntsman_banquet",
+    "stonehearth_ace:food:lamb_tagine",
+    "stonehearth_ace:food:melted_poyo",
+    "stonehearth_ace:food:northern_meatballs",
+    "stonehearth_ace:food:nutty_meatballs",
+    "stonehearth_ace:food:nutty_poultry",
+    "stonehearth_ace:food:poyo_nuggets",
+    "stonehearth_ace:food:rice:cooked_rice",
+    "stonehearth_ace:food:roast_duck",
+    "stonehearth_ace:food:roast_fish",
+    "stonehearth_ace:food:roast_steak",
+    "stonehearth_ace:food:roast_turkey",
+    "stonehearth_ace:food:seared_meat_veggies",
+    "stonehearth_ace:food:shroom_omelette",
+    "stonehearth_ace:food:truffled_risotto",
+    "stonehearth_ace:food:veggie_roll",
+    "stonehearth_ace:food:winter_soup",
+    "stonehearth_ace:mountain_folk:food:highland_trout",
+    "stonehearth_ace:mountain_folk:food:sweet_varanus"
+   ]
+  },
+  {
+   "id": "nuts",
+   "days": 42,
+   "items": [
+    "stonehearth_ace:food:almond:almond_basket",
+    "stonehearth_ace:food:chestnut:chestnut_basket",
+    "stonehearth_ace:food:hazelnut:hazelnut_basket",
+    "stonehearth_ace:food:nuts_basket",
+    "stonehearth_ace:food:walnut:walnut_basket"
+   ]
+  },
+  {
+   "id": "paddy",
+   "days": 0,
+   "items": [
+    "stonehearth_ace:food:rice:paddy_basket"
+   ]
+  },
+  {
+   "id": "jerky",
+   "days": 84,
+   "items": [
+    "stonehearth:boar_jerky",
+    "stonehearth:deer_jerky",
+    "stonehearth:duckduck_jerky",
+    "stonehearth:ostrich_jerky",
+    "stonehearth:rabbit_jerky",
+    "stonehearth:racoon_jerky",
+    "stonehearth:red_fox_jerky",
+    "stonehearth:sheep_jerky",
+    "stonehearth:squirrel_jerky",
+    "stonehearth:varanus_jerky",
+    "stonehearth:wolf_jerky",
+    "stonehearth:zilla_jerky",
+    "stonehearth_ace:bear_jerky",
+    "stonehearth_ace:beef_jerky",
+    "stonehearth_ace:cougar_jerky",
+    "stonehearth_ace:oinker_jerky"
+   ]
+  },
+  {
+   "id": "jam",
+   "days": 84,
+   "items": [
+    "stonehearth_ace:food:preserves:jam_fruit",
+    "stonehearth_ace:food:preserves:jam_lingonberry",
+    "stonehearth_ace:food:preserves:pickles"
+   ]
+  },
+  {
+   "id": "wine",
+   "days": 84,
+   "items": [
+    "stonehearth_ace:drink:mead",
+    "stonehearth_ace:drink:mead_fruit",
+    "stonehearth_ace:drink:wine_apple",
+    "stonehearth_ace:drink:wine_berry",
+    "stonehearth_ace:drink:wine_cherry",
+    "stonehearth_ace:drink:wine_date",
+    "stonehearth_ace:drink:wine_lingonberry",
+    "stonehearth_ace:drink:wine_pear",
+    "stonehearth_ace:drink:wine_plum",
+    "stonehearth_ace:drink:wine_prickly_pear"
+   ]
+  }
+ ]
+}

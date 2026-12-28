@@ -207,7 +207,9 @@ function V1546._wrap(RD, V206)
             end
             local best_storage, best_storage_score, filter_fn
             for _, storage_entry in iter, st, i0 do
-               local room = _room(pass, storage_entry, high_quality)
+               -- a group on the list has room or could not be read, and that holds for the whole pass: asked once
+               local room = true
+               if list == nil then room = _room(pass, storage_entry, high_quality) end
                if building then
                   if room == false then building.n_full = building.n_full + 1 else building[#building + 1] = storage_entry end
                end

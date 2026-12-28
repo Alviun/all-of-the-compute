@@ -29,9 +29,11 @@ local function pack(...) return { n = select('#', ...), ... } end
 
 local STAGE = 'Selected'
 local PIPELINE = 'stonehearth/data/horde/pipelines/forward_postprocess.pipeline.xml'
--- override targets whose winner must be stock (value nil) or exactly ACE's pinned file
+local PIPELINE_OWNER = 'aoc'
+-- override targets whose winner must be stock (value nil) or exactly ACE's pinned file. The pipeline may also be AOC's
+-- own (V-1003 and later): its marking stage is the game's, held by tools/tests/v488_guard.test.lua, so its text needs no pin
 local GUARDED = {
-   [PIPELINE] = false,
+   [PIPELINE] = PIPELINE_OWNER,
    ['stonehearth/data/horde/materials/selectable.material.json'] = false,
    ['stonehearth/data/horde/materials/selected.material.json'] = false,
    ['stonehearth/data/horde/states/voxel/blend.state'] = false,
@@ -118,6 +120,7 @@ end
 
 -- The identity certification; everything it reads is override-aware or config. Returns ok, reason.
 function G.certify()
+   local own = false
    local ok, err = pcall(function()
       assert(radiant.util.get_global_config('renderer.use_high_quality', false) == true, 'not the HQ pipeline')
       for _, key in ipairs({ 'renderer.resource_path', 'renderer.pipeline' }) do
@@ -136,6 +139,7 @@ function G.certify()
                   if t[target] ~= nil then
                      assert(section == 'overrides' and GUARDED[target] == mod,
                         tostring(mod) .. ' ' .. section .. ' ' .. target)
+                     if target == PIPELINE then own = true end
                   end
                end
             end
@@ -147,7 +151,8 @@ function G.certify()
          'selectable material unreadable')
    end)
    local okc, cfg = pcall(_config_now)
-   _cert = { gen = _gen, ok = ok == true and okc, why = ok and (okc and 'certified' or 'config unreadable') or tostring(err), cfg = okc and cfg or nil }
+   _cert = { gen = _gen, ok = ok == true and okc, why = ok and (okc and 'certified' or 'config unreadable') or tostring(err), cfg = okc and cfg or nil,
+             own = own }
    return _cert.ok, _cert.why
 end
 
@@ -160,19 +165,22 @@ function G.set_page_verdict(files, token, gen)
       return false
    end
    _request = { token = nil, gen = -1 }
-   local ok, why = true, 'served files are the pinned stock/ACE set'
+   local ok, why, own = true, 'served files are the pinned stock/ACE set', false
    if type(files) ~= 'table' then
       ok, why = false, 'no file table'
    else
       for path, pin in pairs(G.PINS) do
          local f = files[path]
-         if type(f) ~= 'table' or tonumber(f.length) ~= pin[1] or tostring(f.djb2) ~= pin[2] then
+         local same = type(f) == 'table' and tonumber(f.length) == pin[1] and tostring(f.djb2) == pin[2]
+         if not same and path == PIPELINE and type(f) == 'table' and (tonumber(f.length) or -1) > 0 then
+            own = true         -- another text than the game's: only good while the certificate says the file is AOC's
+         elseif not same then
             ok, why = false, path .. ' ' .. tostring(f and f.length) .. '/' .. tostring(f and f.djb2)
             break
          end
       end
    end
-   _pipe = { gen = _gen, ok = ok, why = why }
+   _pipe = { gen = _gen, ok = ok, why = why, own = own }
    return ok
 end
 
@@ -189,6 +197,7 @@ function G.may_disable()
    if _cert.gen ~= _gen or not _cert.ok then return false, _cert.why end
    if not G.config_still_certified() then return false, 'config changed: ' .. _cert.why end
    if _pipe.gen ~= _gen or not _pipe.ok then return false, _pipe.why end
+   if _pipe.own and not _cert.own then return false, 'the served pipeline is neither the game\'s nor AOC\'s' end
    return true, 'empty'
 end
 

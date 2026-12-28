@@ -1,6 +1,6 @@
 # All Of The Compute (AOC)
 
-**Current release build: 1.2.0**
+**Current release build: 1.3.0**
 
 Performance, stability and quality-of-life fixes for Stonehearth and ACE, made by Alviun. Built and tested with
 Stonehearth release-949 and ACE 0.9.6.23b. Keep backups of important saves.
@@ -14,7 +14,7 @@ Stonehearth release-949 and ACE 0.9.6.23b. Keep backups of important saves.
 - **New things to use:** work priorities, move orders for every hearthling, a rebuilt Graphics tab, a recommended town
   size, a mod conflict check and a loading bar that shows real progress.
 - **Optional rules (off by default):** shepherds tend their animals before crafting, no golems from mining, lighter
-  Undergrowth raids and a longer pause between random raids.
+  Undergrowth raids, a longer pause between random raids, and food that keeps for times one can guess.
 
 The changelog distinguishes performance improvements from bug fixes and optional changes to the game rules.
 
@@ -44,6 +44,8 @@ A few settings do more than fits there:
   the last five minutes, for at most half an hour. Then the stone is carried to the building.
 - **Shepherds tend their animals first**: strays wait until the pastures are full. An animal that wanders out and
   back is left alone; one that stays out for two hours is fetched.
+- **Food spoils by kind**: the times count for food that lies on the ground; storage and cold storage make them longer, as in ACE.
+  Rotten food stays for a day, so you see what was lost. Food from other mods keeps its own time.
 - **Shorter dragon sight**: the dragons' own sight is put back while the game saves, so the save works without AOC.
   **Quiet flies** does the same with the flies' sound.
 

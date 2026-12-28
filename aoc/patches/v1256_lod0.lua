@@ -19,8 +19,10 @@
    The stock stages stay
      * without ACE (the LOD 0 shader is ACE's attributes shader written out; the game's own shading differs);
      * with the forward renderer (renderer.use_high_quality off: that pipeline has other stages);
-     * while the UI is in build mode (the game's Buildings stage draws the buildings again in LOD slices against the
-       same depth buffer);
+     * in build mode while the building plan's materials are not AOC's own (V-1730). With them the single pass serves
+       there too: AocBuildingsLod0 draws the plan pieces once at LOD 0 in place of the game's Buildings stage, whose
+       LOD slices need the depth buffer of the game's Attributes stage; mods.aoc.v1256_build=false keeps the game's
+       stages in build mode;
      * while one of the game materials that reach the LOD 0 context (voxel, structure, terrain, tree) is not AOC's
        own (G-1340: another mod's material would leave its geometry out of the picture; lib/pipeline_cert aoc_lod0).
 
@@ -44,23 +46,32 @@
 ]]
 
 local V = {}
+V.SKY_STAGES = { 'FowAndClouds', 'ApplyHeightFog', 'ApplyScattering', 'Sky' }   -- the game's, always on; no one switches them
 local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1256'))
 local _installed = false
 local _on = false          -- the switch (config at install; set() at run time)
 local _state = nil         -- 'lod0' | 'stock' | 'forward' | nil before the first run
 local _fog = true          -- the fog stages' side of the last plan (false: V-805 wants no distance fog)
 local _hold = false        -- a lab call switched stages by hand: no repeat until the next run()
+local _zero = false        -- V-1722: zeros after the scene instead of a full clear before it (config at install; set_zero())
+local _zero_on = false     -- V-1722: AocGBufDepthClear and AocGBufZero stand in for the game's PortraitClear
+local _fuse = false        -- V-232: the four screen passes of sky and fog as one (config at install; set_fuse())
+local _fuse_on = false     -- V-232: AocSkyFuse and AocSkyRest stand in for them
+local _fuse_why = nil      -- the reason last logged for keeping the four passes
 local _quad = false        -- V-1257: the LOD 0 mode's fog as one screen pass (config at install; set_quad() at run time)
 local _timer = nil
 local _refused = nil       -- the reason last logged for keeping the game's stages although the switch is on
+local _build_on = false    -- V-1730: AocBuildingsLod0 stands in for the game's Buildings stage
+local _build_why = nil     -- the reason last logged for keeping the game's stages in build mode
 local _c = { runs = 0, lod0 = 0, stock = 0, forward = 0, build_mode = 0, faults = 0, delivered = 0, asserts = 0, no_fog = 0,
-             delivered_quad = 0, refused = 0 }
+             delivered_quad = 0, delivered_fuse = 0, delivered_zero = 0, refused = 0, build_lod0 = 0, delivered_build = 0 }
 V.counters = _c
 V._cell_active = false
 V.DEFAULT_ON = true
 V.ASSERT_MS = 1000
 V.QUAD_DEFAULT_ON = true
 V.STAGES = { 'Attributes', 'AocAttributesLod0', 'Fog', 'AocFogLod0', 'AocFogQuad' }
+V.build_lod0 = true        -- V-1730's control bit (mods.aoc.v1256_build at install)
 
 -- lib.pipeline_cert and patches.v805_perfrender, each looked up once (the stage assert runs every second, and require
 -- resolves the mod through env.lua on every call); their answers are computed live on every call
@@ -87,6 +98,16 @@ V._deps = {
    materials = function()
       local PC = _mod('lib.pipeline_cert')
       local ok, why = PC.aoc_lod0()
+      return ok, why
+   end,
+   build_materials = function()
+      local PC = _mod('lib.pipeline_cert')
+      local ok, why = PC.aoc_lod0_build()
+      return ok, why
+   end,
+   sky_files = function()
+      local PC = _mod('lib.pipeline_cert')
+      local ok, why = PC.aoc_sky()
       return ok, why
    end,
    ui_mode = function() return stonehearth.renderer:get_ui_mode() end,
@@ -121,6 +142,88 @@ function V.apply(spec)
    end
 end
 
+-- V-1730: the plan pieces' stage. The game switches its own on and off with build mode; it is only written here while
+-- AOC's stands in for it, and given back when that ends inside build mode.
+function V.apply_build(on, build)
+   if on then
+      V._deps.set_stage('AocBuildingsLod0', true)
+      V._deps.set_stage('Buildings', false)
+   elseif _build_on then
+      if build then V._deps.set_stage('Buildings', true) end
+      V._deps.set_stage('AocBuildingsLod0', false)
+   end
+   _build_on = on == true
+end
+
+-- true when build mode may be drawn once: every file it draws through is AOC's
+local function _build_ok()
+   if not V.build_lod0 then return false end
+   local okm, yes, why = pcall(V._deps.build_materials)
+   if okm and yes == true then return true end
+   local reason = okm and tostring(why) or ('certificate fault: ' .. tostring(yes))
+   if _build_why ~= reason then
+      _build_why = reason
+      pcall(function() log:always('V1256 build mode keeps the game\'s stages: %s', reason) end)
+   end
+   return false
+end
+
+-- after a fault: the game's stages, in build mode too
+local function _give_back()
+   local build = false
+   pcall(function() build = V._deps.ui_mode() == 'build' end)
+   pcall(V.apply_clear, false)
+   pcall(V.apply_fuse, false)
+   pcall(V.apply, V.plan(false, true, false))
+   pcall(V.apply_build, false, build)
+end
+
+-- V-1722: the full clear of the G-buffer's colours is only written here while AOC's two stages stand in for it, and it
+-- comes back before they go: no frame is drawn with neither.
+function V.apply_clear(on)
+   if on then
+      _zero_on = true         -- first: a stage that fails below is given back
+      V._deps.set_stage('AocGBufDepthClear', true)
+      V._deps.set_stage('AocGBufZero', true)
+      V._deps.set_stage('PortraitClear', false)
+   elseif _zero_on then
+      V._deps.set_stage('PortraitClear', true)
+      V._deps.set_stage('AocGBufDepthClear', false)
+      V._deps.set_stage('AocGBufZero', false)
+      _zero_on = false
+   end
+end
+
+-- V-232: the game's four stages are only written here while AOC's two stand in for them. AocFogQuad belongs to the stage
+-- plan: V.apply switches it on and this takes it off again, in the same call.
+function V.apply_fuse(on)
+   if on then
+      _fuse_on = true         -- first: a stage that fails below is given back
+      V._deps.set_stage('AocSkyFuse', true)
+      V._deps.set_stage('AocSkyRest', true)
+      for _, id in ipairs(V.SKY_STAGES) do V._deps.set_stage(id, false) end
+      V._deps.set_stage('AocFogQuad', false)
+   elseif _fuse_on then
+      for _, id in ipairs(V.SKY_STAGES) do V._deps.set_stage(id, true) end
+      V._deps.set_stage('AocSkyFuse', false)
+      V._deps.set_stage('AocSkyRest', false)
+      _fuse_on = false
+   end
+end
+
+-- true when every file the one pass repeats is the one it was written from
+local function _fuse_ok()
+   if not _fuse then return false end
+   local okm, yes, why = pcall(V._deps.sky_files)
+   if okm and yes == true then return true end
+   local reason = okm and tostring(why) or ('certificate fault: ' .. tostring(yes))
+   if _fuse_why ~= reason then
+      _fuse_why = reason
+      pcall(function() log:always('V232 the four passes of sky and fog stay: %s', reason) end)
+   end
+   return false
+end
+
 -- Reads the conditions and writes the stage set they ask for; returns the state, the switch and build mode.
 local function _evaluate()
    local on = _on and V._deps.has_ace()
@@ -144,12 +247,23 @@ local function _evaluate()
          end
       end
    end
-   local spec = V.plan(on, deferred, build, fog, _quad)
+   local single = on and deferred and build and _build_ok()
+   local spec = V.plan(on, deferred, build and not single, fog, _quad)
    if not spec then
+      _build_on = false      -- another pipeline: its stages are the file's own
       _state = 'forward'
+      _fuse_on = false
+      _zero_on = false
       return _state, on, build
    end
+   local zero = _zero and spec.AocAttributesLod0
+   if not zero then V.apply_clear(false) end
+   local fuse = spec.AocFogQuad and _fuse_ok()
+   if not fuse then V.apply_fuse(false) end
    V.apply(spec)
+   if fuse then V.apply_fuse(true) end
+   if zero then V.apply_clear(true) end
+   V.apply_build(single, build)
    _fog = fog
    _state = spec.AocAttributesLod0 and 'lod0' or 'stock'
    return _state, on, build
@@ -163,6 +277,7 @@ function V.run()
       _c.forward = _c.forward + 1
    elseif state == 'lod0' then
       _c.lod0 = _c.lod0 + 1
+      if build then _c.build_lod0 = _c.build_lod0 + 1 end
    else
       _c.stock = _c.stock + 1
       if on and build then _c.build_mode = _c.build_mode + 1 end
@@ -184,6 +299,18 @@ function V._assert()
    if state == 'lod0' and _c.delivered == 0 and not V._cell_active then
       _c.delivered = 1
       log:always('V1256 DELIVERED #1 the scene is drawn once at LOD 0 instead of in two LOD slices and a cross-fade pass')
+   end
+   if state == 'lod0' and _build_on and _c.delivered_build == 0 and not V._cell_active then
+      _c.delivered_build = 1
+      log:always('V1730 DELIVERED #1 build mode is drawn once at LOD 0 instead of in two LOD slices and a cross-fade pass')
+   end
+   if state == 'lod0' and _zero_on and _c.delivered_zero == 0 and not V._cell_active then
+      _c.delivered_zero = 1
+      log:always('V1722 DELIVERED #1 the G-buffer is zeroed only where nothing was drawn, instead of over the whole screen')
+   end
+   if state == 'lod0' and _fuse_on and _c.delivered_fuse == 0 and not V._cell_active then
+      _c.delivered_fuse = 1
+      log:always('V232 DELIVERED #1 clouds, height fog, scattering and distance fog are drawn in one screen pass instead of four')
    end
    if state == 'lod0' and _quad and _fog and _c.delivered_quad == 0 and not V._cell_active then
       _c.delivered_quad = 1
@@ -209,6 +336,34 @@ function V.set(on)
    local ok, res = pcall(V.run)
    if not ok then
       _c.faults = _c.faults + 1
+      _give_back()
+      return 'fault'
+   end
+   return res
+end
+
+-- V-1722's run-time switch (the cells and the player's own)
+function V.set_zero(on)
+   _zero = on == true
+   local ok, res = pcall(V.run)
+   if not ok then
+      _c.faults = _c.faults + 1
+      _zero = false
+      pcall(V.apply_clear, false)
+      pcall(V.apply, V.plan(false, true, false))
+      return 'fault'
+   end
+   return res
+end
+
+-- V-232's run-time switch (the cells and the player's own)
+function V.set_fuse(on)
+   _fuse = on == true
+   local ok, res = pcall(V.run)
+   if not ok then
+      _c.faults = _c.faults + 1
+      _fuse = false
+      pcall(V.apply_fuse, false)
       pcall(V.apply, V.plan(false, true, false))
       return 'fault'
    end
@@ -221,7 +376,7 @@ function V.set_quad(on)
    local ok, res = pcall(V.run)
    if not ok then
       _c.faults = _c.faults + 1
-      pcall(V.apply, V.plan(false, true, false))
+      _give_back()
       return 'fault'
    end
    return res
@@ -230,14 +385,19 @@ end
 function V.state()
    return { on = _on and 1 or 0, state = _state or 'none', fog = _fog and 1 or 0, quad = _quad and 1 or 0, runs = _c.runs,
             lod0 = _c.lod0, stock = _c.stock, forward = _c.forward, build_mode = _c.build_mode, faults = _c.faults,
-            delivered = _c.delivered, asserts = _c.asserts, no_fog = _c.no_fog, delivered_quad = _c.delivered_quad,
-            refused = _c.refused }
+            delivered = _c.delivered, asserts = _c.asserts, no_fog = _c.no_fog, delivered_quad = _c.delivered_quad, fuse = _fuse_on and 1 or 0,
+            delivered_fuse = _c.delivered_fuse, zero = _zero_on and 1 or 0,
+            delivered_zero = _c.delivered_zero,
+            refused = _c.refused, build_lod0 = _c.build_lod0 }
 end
 
 function V._reset()
    _installed, _on, _state, _fog, _hold = false, false, nil, true, false
    _quad = false
+   _zero, _zero_on = false, false
+   _fuse, _fuse_on, _fuse_why = false, false, nil
    _refused = nil
+   _build_on, _build_why, V.build_lod0 = false, nil, true
    if _timer then pcall(function() _timer:destroy() end) end
    _timer = nil
    for k in pairs(_c) do _c[k] = 0 end
@@ -249,25 +409,40 @@ function V.install(ctx)
    _installed = true
    if radiant.util.get_config('v1256_fix', V.DEFAULT_ON) == false then
       log:always('PATCH v1256_fix SKIPPED (kill switch mods.aoc.v1256_fix=false)')
+      log:always('PATCH v1722_fix SKIPPED (kill switch mods.aoc.v1256_fix=false: the zeros need V-1256\'s LOD 0 mode)')
+      log:always('PATCH v232_fix SKIPPED (kill switch mods.aoc.v1256_fix=false: the one pass holds V-1257\'s fog)')
       log:always('PATCH v1257_fix SKIPPED (kill switch mods.aoc.v1256_fix=false: the screen pass is the fog of V-1256\'s LOD 0 mode)')
       return
    end
    if not V._deps.has_ace() then
       log:always('PATCH v1256_fix SKIPPED (needs ACE: the LOD 0 stage\'s shader uses ACE\'s shader libraries)')
+      log:always('PATCH v1722_fix SKIPPED (needs ACE, as V-1256\'s LOD 0 mode does)')
+      log:always('PATCH v232_fix SKIPPED (needs ACE, as V-1256\'s LOD 0 mode does)')
       log:always('PATCH v1257_fix SKIPPED (needs ACE, as V-1256\'s LOD 0 mode does)')
       return
    end
    _on = true
    local quad_cfg = radiant.util.get_config('v1257_fix', V.QUAD_DEFAULT_ON)
    _quad = quad_cfg ~= false
+   local fuse_cfg = radiant.util.get_config('v232_fix', true)
+   _fuse = fuse_cfg ~= false
+   local zero_cfg = radiant.util.get_config('v1722_fix', true)
+   _zero = zero_cfg ~= false
+   V.build_lod0 = radiant.util.get_config('v1256_build', true) ~= false
    local ok, res = pcall(V.run)
    if not ok then
       _c.faults = _c.faults + 1
       _on = false
       _quad = false
       -- a failure part-way could leave no G-buffer stage: put the stock ones back
+      _zero = false
+      pcall(V.apply_clear, false)
+      _fuse = false
+      pcall(V.apply_fuse, false)
       pcall(V.apply, V.plan(false, true, false))
       log:always('PATCH v1256_fix SKIPPED err=%s', tostring(res))
+      log:always('PATCH v1722_fix SKIPPED err=V-1256 did not install')
+      log:always('PATCH v232_fix SKIPPED err=V-1256 did not install')
       log:always('PATCH v1257_fix SKIPPED err=V-1256 did not install')
       return
    end
@@ -276,8 +451,9 @@ function V.install(ctx)
    -- mods.aoc.v1256_fix again every 5 s), so a world missing from the picture comes back without a restart and can be
    -- saved. Build mode and the 1 s assert read the same flag, so the choice holds.
    pcall(function() require('lib.live_switch').register('v1256_fix', true, function(on) V.set(on) end) end)
-   -- build mode draws the buildings again with the game's LOD slices: the stock stages serve while it lasts; a change
-   -- of the renderer settings (HD on or off) is followed at the same events
+   pcall(function() require('lib.live_switch').register('v1722_fix', true, function(on) V.set_zero(on) end) end)
+   pcall(function() require('lib.live_switch').register('v232_fix', true, function(on) V.set_fuse(on) end) end)
+   -- build mode is entered and left: the plan pieces' stage follows at once; a change of the renderer settings (HD on or off) is followed at the same events
    pcall(function()
       radiant.events.listen(radiant, 'stonehearth:ui_mode_changed', function()
          local okr = pcall(V.run)
@@ -299,7 +475,19 @@ function V.install(ctx)
    end)
    pcall(function() V._deps.fog_owner(V._fog_owner) end)
    pcall(function() require('lib.perf_counters').register('v1256', _c) end)
-   log:always('PATCH v1256_fix INSTALLED (the scene is drawn once at LOD 0 instead of in two LOD slices and a cross-fade pass: %s; build mode and the forward renderer keep the game\'s stages)', tostring(res))
+   log:always('PATCH v1256_fix INSTALLED (the scene is drawn once at LOD 0 instead of in two LOD slices and a cross-fade pass: %s; build mode %s; the forward renderer keeps the game\'s stages)', tostring(res),
+      V.build_lod0 and 'too' or 'as the game draws it')
+   if _zero then
+      log:always('PATCH v1722_fix INSTALLED (in the LOD 0 mode the G-buffer is zeroed after the scene, only where nothing was drawn)')
+   else
+      log:always('PATCH v1722_fix SKIPPED (kill switch mods.aoc.v1722_fix=false)')
+   end
+   if _fuse then
+      log:always('PATCH v232_fix INSTALLED (in the LOD 0 mode clouds, height fog, scattering and distance fog are one screen pass: %s)',
+         _fuse_on and 'on' or _fuse_why or 'off while the distance fog is')
+   else
+      log:always('PATCH v232_fix SKIPPED (kill switch mods.aoc.v232_fix=false)')
+   end
    if _quad then
       log:always('PATCH v1257_fix INSTALLED (the distance fog of the LOD 0 mode is one screen pass from the G-buffer\'s view depth instead of a second draw of every distant object)')
    else
