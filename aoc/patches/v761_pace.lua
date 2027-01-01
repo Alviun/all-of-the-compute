@@ -1,30 +1,34 @@
 --[[
-   V-761 start pacing (gate v761_pace_fix, default OFF until its fix/control cells; kill switch false; SP only via
-   lib.mp_gate). ACE's watchdog reboot rule is kept unchanged (Alviun G-1176: "behåll återhämtningsregeln").
+   V-761 start pacing (v761_pace_fix, default on; kill switch false; MPGate first). ACE's watchdog rule that
+   restarts a stuck restock director is kept unchanged (Alviun G-1176: "behåll återhämtningsregeln").
 
-   Cost. RestockDirector:_ensure_started (ace restock_director.lua:319-364) runs, inside the frame that starts the
-   director, _on_item_added(item, true) -- a full _rate_item -- for every inventory item that is not in the world
-   (:352-357). Every watchdog reboot (ace_inventory.lua:184-186) and every load starts directors this way; on the
-   Ottoman save 167 reboots in 18 minutes cost 7.3 s of reboot callback wall, single frames up to 184 ms
-   (cells_fix_20261020_082430).
+   Cost. A director's start (ACE restock_director.lua RestockDirector:_ensure_started) hands every inventory item that
+   is not in the world to _on_item_added(item, true), which rates and queues it, inside one server turn; the next turn's
+   generation pass then pops the whole queue. In a town where nothing can be restocked the watchdog restarts the
+   director every 3.5 game hours: Rhekholm (16,500 stored items), 37 of 37 restarts between 23 and 28 December 2026 had
+   a turn of 188-418 ms followed by one of 102-224 ms; Ottoman 2 of 152 over 100 ms, New Sumter 0 of 23. In
+   Rhekholm it is the director of the workshops' input bins; six restarts by turns gave a longest stop of 284, 258 and
+   308 ms without and 144, 134 and 119 ms with the pacing (cells_fix_20261229_024208).
 
-   Fix. A replica of _ensure_started in which only that loop changes: the same items are selected at the same moment
-   by the same exists_in_world test (an array snapshot in pairs order), and the director's own _on_item_added(item,
-   true) runs for them over the following game loops, SLICE per loop, from an owned game-loop listener. Every other
-   line -- asserts, spatial cache, search-source entity, item filter finder, lease listener, rating-cache interval,
-   _started -- is ACE's, in ACE's order. _ensure_stopped retires the listener first (idempotent) and then runs ACE's
-   body; a slice never touches a stopped or destroyed director. Total work is the same, only its spread changes.
-   Errand generation waits for the whole queue, as in ACE: while a director's slicer is live its
-   _mark_ready_to_generate_new_errands (:394-401) only records that a pass is wanted, a pass scheduled during the
-   spread start itself is withdrawn the same way ACE's destroy (:131-134) withdraws it, and after the last slice one
-   ACE pass runs over the complete queue. Without that hold every slice scheduled its own pass over a partial queue
-   (more passes, more failed-item requeues: cells_fix_20261020_092849 against cells_control_20261020_095022).
-   Admission: ACE 0.9.6.22; all three bodies at their pinned spans and body hashes; not with V-439's handoff (its
-   pre-init shadow blocks the constructor's own walk). MP: MPGate.latched() first -> ACE's body.
-   Receipt: one bounded `V761PACE DELIVERED #1` the first time, outside a cell, a start spread more than SLICE items.
-   Diagnostics only while the census (mods.aoc.v288_census) is on: slice wall (total, max, >=5/10/30 ms) and a frame
-   probe that times each server game loop and books it as a slice frame, the frame of a released generation pass, or
-   another frame (counts, >=60/100 ms, max per class).
+   Fix, by wrappers only (no ACE body is copied):
+   1. While ACE's own _ensure_started runs, the instance's _on_item_added collects the (item, true) calls. Up to SLICE
+      items are added as soon as the body returns; a longer list over the next game loops, SLICE per loop, through the
+      director's live _on_item_added. A request for a generation pass made meanwhile is held until the last slice.
+   2. An item the director's own restockable test refuses (nearly all for the storages, few for the input bins) goes through the same
+      _on_item_added, so ACE's quality, undeploy and rating caches are filled as before, but its push lands in a list
+      beside the queue. ACE's pass would pop it, ask the same test twice and forget it. The list keeps ACE's rating. It
+      is pushed for real when a storage is added or its filter changes (the one stored-item change that ACE's queue
+      would still have noticed), counts as queued for the watchdog's has_items_in_queue, and is dropped when a pass
+      returns nothing, which is when ACE's queue would be empty too.
+   What may differ from ACE: an item's turn among items of the same rating; up to N/SLICE game loops before the first pass
+   of a start; and after a filter change also the crate's items that ACE's passes had already forgotten are found, which
+   ACE does at the next restart.
+   _ensure_stopped retires the slices first and then runs ACE's body; a slice never touches a stopped director. An
+   error in one item is reported once and costs that item only.
+   A director built from a V-439 handoff (haulers were on their way when ACE restarted it) has that patch's shadow on
+   _on_item_added during its constructor: its start runs ACE's body in one go.
+   Installed after V-1027, which pins ACE's _on_storage_added.
+   Receipt: one bounded `V761PACE DELIVERED #1`, outside a cell, the first time a start is spread.
 ]]
 
 local MPGate = require 'lib.mp_gate'
@@ -34,69 +38,78 @@ local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v761pace'))
 local _installed = false
 local _active = false
 local _c = { starts = 0, spread_starts = 0, items = 0, slices = 0, max_items = 0, retired = 0, stopped_mid = 0,
-             delegated_mp = 0, cell_spread = 0, delivered = 0, err = 0, slice_us = 0, slice_max_us = 0,
-             gen_held = 0, gen_withdrawn = 0, gen_released = 0, slice_ge5 = 0, slice_ge10 = 0, slice_ge30 = 0 }
+             delegated_mp = 0, cell_spread = 0, delivered = 0, err = 0, gen_held = 0, gen_withdrawn = 0,
+             gen_released = 0, aside = 0, aside_back = 0, aside_done = 0 }
 V761P.counters = _c
 V761P._cell_active = false
-local _clock = nil   -- lib.host_clock while the diagnostic census is on
-
--- frame probe (census only): fs_* slice frames, fp_* released-pass frames, fo_* other frames
-local _fr = { prev = nil, slice = false, pass = false, pass_next = false }
-local _fc = { fs_n = 0, fs_60 = 0, fs_100 = 0, fs_max = 0, fp_n = 0, fp_60 = 0, fp_100 = 0, fp_max = 0,
-              fo_n = 0, fo_60 = 0, fo_100 = 0, fo_max = 0 }
-V761P.frames = _fc
-local function _book_frame(cls, us)
-   _fc[cls .. '_n'] = _fc[cls .. '_n'] + 1
-   if us >= 60000 then _fc[cls .. '_60'] = _fc[cls .. '_60'] + 1 end
-   if us >= 100000 then _fc[cls .. '_100'] = _fc[cls .. '_100'] + 1 end
-   if us > _fc[cls .. '_max'] then _fc[cls .. '_max'] = us end
-end
-local function _frame_probe()
-   local now = _clock.now_us()
-   if now == nil then return end
-   if _fr.prev then
-      local us = now - _fr.prev
-      _book_frame(_fr.pass and 'fp' or (_fr.slice and 'fs' or 'fo'), us)
-   end
-   _fr.prev, _fr.slice, _fr.pass = now, false, _fr.pass_next
-   _fr.pass_next = false
-end
+V761P.aside = true   -- control bit v761_aside=false: every item goes to the queue, only the spread remains
 
 local SLICE = 150
 V761P.SLICE = SLICE
 local RD_PATH = 'stonehearth.services.server.inventory.restock_director'
-local FILE = 'stonehearth_ace/services/server/inventory/restock_director.lua'
-local PINS = {
-   _ensure_started = { FILE, 319, 364, 'fd66c6d8:3051' },
-   _ensure_stopped = { FILE, 366, 392, 'c692c2b9:664' },
-   _mark_ready_to_generate_new_errands = { FILE, 394, 401, 'e95bf427:442' },
-}
-V761P.PINS = PINS
+local WRAPPED = { '_ensure_started', '_ensure_stopped', '_mark_ready_to_generate_new_errands', '_on_storage_added',
+                  '_get_next_restockable_item', 'has_items_in_queue' }
 
-function V761P.body_hash(fn)
-   if type(fn) ~= 'function' or type(string.dump) ~= 'function' then return nil, 'no dump' end
-   local ok, d = pcall(require('lib.body_dump').dump, fn)
-   if not ok or type(d) ~= 'string' or #d < 21 then return nil, 'dump failed' end
-   local sizet = d:byte(9)
-   if sizet ~= 4 and sizet ~= 8 then return nil, 'unexpected size_t ' .. tostring(sizet) end
-   local len = 0
-   for k = sizet, 1, -1 do len = len * 256 + d:byte(12 + k) end
-   local body = d:sub(12 + sizet + len + 1)
-   if #body == 0 then return nil, 'empty body' end
-   local h = 5381
-   for k = 1, #body do h = (h * 33 + body:byte(k)) % 4294967296 end
-   return string.format('%08x:%d', h, #body)
+-- the items a start's restockable test refused: ACE's queue contents that no pass can use, with ACE's ratings
+local Aside = {}
+Aside.__index = Aside
+function Aside:push(rating, item)
+   local n = self.n + 1
+   self.n = n
+   self.rating[n], self.item[n] = rating, item
+end
+local function _new_aside() return setmetatable({ n = 0, rating = {}, item = {} }, Aside) end
+
+local function _give_back(self)
+   local a = rawget(self, '_aoc_v761_aside')
+   if a == nil then return end
+   self._aoc_v761_aside = nil
+   for i = 1, a.lq.n do self._restockable_items_queue:push(a.lq.rating[i], a.lq.item[i]) end
+   for i = 1, a.hq.n do self._restockable_high_quality_items_queue:push(a.hq.rating[i], a.hq.item[i]) end
+   _c.aside_back = _c.aside_back + a.lq.n + a.hq.n
 end
 
-local function _pin(fn, name)
-   local p = PINS[name]
-   assert(type(fn) == 'function', name .. ' missing')
-   local d = debug.getinfo(fn, 'S')
-   local src = tostring(d.source):gsub('^@', ''):gsub('\\', '/'):lower()
-   assert(src:sub(-#p[1]) == p[1] and d.linedefined == p[2] and d.lastlinedefined == p[3],
-      name .. ' drifted: ' .. src .. ':' .. tostring(d.linedefined) .. '-' .. tostring(d.lastlinedefined))
-   local h, why = V761P.body_hash(fn)
-   assert(h == p[4], name .. ' body differs: read ' .. tostring(h or why) .. ' pinned ' .. p[4])
+local function _add_aside(self, item)
+   local a = rawget(self, '_aoc_v761_aside')
+   if a == nil then
+      a = { lq = _new_aside(), hq = _new_aside() }
+      self._aoc_v761_aside = a
+   end
+   local lq, hq = self._restockable_items_queue, self._restockable_high_quality_items_queue
+   self._restockable_items_queue, self._restockable_high_quality_items_queue = a.lq, a.hq
+   local ok, err = pcall(self._on_item_added, self, item, true)
+   self._restockable_items_queue, self._restockable_high_quality_items_queue = lq, hq
+   _c.aside = _c.aside + 1
+   if not ok then error(err, 0) end
+end
+
+local function _add(self, item)
+   if V761P.aside and item and item:is_valid() and
+         not stonehearth.ai:fast_call_filter_fn(self._is_restockable_predicate, item) then
+      _add_aside(self, item)
+   else
+      self:_on_item_added(item, true)
+   end
+end
+
+-- items s.i+1 .. last; an error costs its own item
+local function _run(self, s, last)
+   while s.i < last do
+      local ok, err = pcall(function()
+         while s.i < last do
+            local k = s.i + 1
+            local item = s.list[k]
+            s.list[k] = false
+            s.i = k
+            _c.items = _c.items + 1
+            _add(self, item)
+         end
+      end)
+      if not ok then
+         _c.err = _c.err + 1
+         require('lib.runtime_fault').once('v761.item', err)
+      end
+   end
 end
 
 -- the owned slicer of one director: retired first by _ensure_stopped, and by itself when done
@@ -104,7 +117,7 @@ local function _retire(self)
    local s = rawget(self, '_aoc_v761_slicer')
    if s then
       self._aoc_v761_slicer = nil
-      if s.handle then pcall(function() s.handle:destroy() end) end
+      if s.handle then pcall(function() s.handle:destroy() end); s.handle = nil end
       _c.retired = _c.retired + 1
    end
 end
@@ -117,122 +130,73 @@ local function _start_slicer(self, list)
    elseif _c.delivered == 0 then
       _c.delivered = 1
       pcall(function()
-         log:always('V761PACE DELIVERED #1 a restock director start queued %d stored items over %d game loops instead of one frame', #list, math.ceil(#list / SLICE))
+         log:always('V761PACE DELIVERED #1 a restock director start queued %d stored items over %d game loops instead of one', #list, math.ceil(#list / SLICE))
       end)
    end
    local s = { list = list, i = 0 }
    self._aoc_v761_slicer = s
    s.handle = radiant.on_game_loop('aoc v761 restock start slicer', function()
       if rawget(self, '_aoc_v761_slicer') ~= s or not self._started then
-         -- stopped (or replaced) meanwhile: _ensure_stopped retired us, or a later start owns the slot
+         -- stopped or replaced meanwhile
          if rawget(self, '_aoc_v761_slicer') == s then _retire(self) end
          if s.handle then pcall(function() s.handle:destroy() end); s.handle = nil end
          _c.stopped_mid = _c.stopped_mid + 1
          return
       end
       _c.slices = _c.slices + 1
-      local t0 = _clock and _clock.now_us()
-      local last = math.min(s.i + SLICE, #s.list)
-      for k = s.i + 1, last do
-         local item = s.list[k]
-         s.list[k] = false
-         self:_on_item_added(item, true)
-      end
-      _c.items = _c.items + (last - s.i)
-      s.i = last
-      if s.i >= #s.list then
+      _run(self, s, math.min(s.i + SLICE, #list))
+      if s.i >= #list and rawget(self, '_aoc_v761_slicer') == s then
          _retire(self)
-         -- the queue is complete: the held generation pass runs now, through ACE's own scheduler
          if s.gen_pending then
             _c.gen_released = _c.gen_released + 1
             self:_mark_ready_to_generate_new_errands()
-            _fr.pass_next = true
          end
-      end
-      local t1 = t0 and _clock.now_us()
-      if t1 then
-         local us = t1 - t0
-         _c.slice_us = _c.slice_us + us
-         if us > _c.slice_max_us then _c.slice_max_us = us end
-         if us >= 5000 then _c.slice_ge5 = _c.slice_ge5 + 1 end
-         if us >= 10000 then _c.slice_ge10 = _c.slice_ge10 + 1 end
-         if us >= 30000 then _c.slice_ge30 = _c.slice_ge30 + 1 end
-         _fr.slice = true
       end
    end)
 end
 
-function V761P._wrap(RD, constants)
-   local orig_started, orig_stopped = rawget(RD, '_ensure_started'), rawget(RD, '_ensure_stopped')
-   local orig_mark = rawget(RD, '_mark_ready_to_generate_new_errands')
-   V761P.orig_started, V761P.orig_stopped, V761P.orig_mark = orig_started, orig_stopped, orig_mark
-   local exists_in_world = radiant.entities.exists_in_world
-   local Point3 = _radiant.csg.Point3
-   local RESERVATION_LEASE_NAME = constants.ai.RESERVATION_LEASE_NAME
-   local ITEM_RATING_CACHE_RESET_INTERVAL_SEC = constants.inventory.restock_director.ITEM_RATING_CACHE_RESET_INTERVAL_SEC
+local function _pass_done(self, ...)
+   if (...) == nil and rawget(self, '_aoc_v761_aside') ~= nil then
+      self._aoc_v761_aside = nil
+      _c.aside_done = _c.aside_done + 1
+   end
+   return ...
+end
+
+function V761P._wrap(RD)
+   local o = {}
+   for _, name in ipairs(WRAPPED) do
+      o[name] = RD[name]
+      assert(type(o[name]) == 'function', name .. ' missing')
+   end
+   assert(type(RD._on_item_added) == 'function', '_on_item_added missing')
+   V761P.orig = o
    RD._aoc_v761p = true
 
-   -- replica of _ensure_started (:319-364); only the stored-items walk (:352-357) is spread
    RD._ensure_started = function(self, ...)
-      if MPGate.latched() or not _active then
-         if MPGate.latched() then _c.delegated_mp = _c.delegated_mp + 1 end
-         return orig_started(self, ...)
+      if MPGate.latched() then
+         _c.delegated_mp = _c.delegated_mp + 1
+         return o._ensure_started(self, ...)
       end
-      if self._started then
-         return
+      if not _active or self._started or rawget(self, '_on_item_added') ~= nil then
+         return o._ensure_started(self, ...)
       end
       _c.starts = _c.starts + 1
-
-      assert(not self._item_spatial_cache)
-      assert(not self._item_filter_finder_src_entity)
-      assert(not self._item_filter_finder)
-      assert(not self._lease_release_listener)
-
-      -- Watch for restockable items.
-      self._item_spatial_cache = stonehearth.ai:create_spatial_cache(self._is_restockable_predicate, self._is_restockable_predicate_key, 'restock_director')
-      self._item_filter_finder_src_entity = radiant.entities.create_entity('stonehearth:object:anchor', { debug_text = 'restock director search source' })
-      radiant.terrain.place_entity_at_exact_location(self._item_filter_finder_src_entity, Point3(0, 0, 0))
-      self._item_filter_finder = _radiant.sim.create_item_filter_finder(self._item_filter_finder_src_entity, self._is_restockable_predicate_key)
-         :set_added_cb(function(e)
-               self:_on_item_added(e, true)
-            end)
-         :set_reappraise_cb(function(e)
-               self:_on_item_added(e)
-            end)
-         :start()
-
-      -- When an item becomes available for interaction, see if we can schedule it (maybe again).
-      self._lease_release_listener = radiant.events.listen(radiant, 'stonehearth:lease_released', function(e)
-            local entity = radiant.entities.get_entity(e.entity_id)
-            if entity and entity:is_valid() and e.lease_name == RESERVATION_LEASE_NAME and stonehearth.ai:fast_call_filter_fn(self._is_restockable_predicate, entity) then
-               self:_on_item_added(entity)
-            end
-         end)
-
-      -- Items already inside crates: the same selection now; up to SLICE of them are added here as in ACE, a longer
-      -- list over the next game loops.
       local list = {}
-      for _, item in pairs(self._inventory:get_all_items()) do
-         if not exists_in_world(item) then
+      self._on_item_added = function(s, item, first, ...)
+         if s == self and first == true and select('#', ...) == 0 then
             list[#list + 1] = item
+            return
          end
+         return RD._on_item_added(s, item, first, ...)
       end
-      local spread = #list > SLICE
-      if not spread then
-         for k = 1, #list do self:_on_item_added(list[k], true) end
-         _c.items = _c.items + #list
-      end
-
-      self._item_rating_cache_clear_interval = radiant.set_realtime_interval('clear item rating cache', ITEM_RATING_CACHE_RESET_INTERVAL_SEC * 1000.0, function()
-            self._item_rating_cache = {}
-         end)
-
-      self._started = true
-
-      if spread then
+      local ok, err = pcall(o._ensure_started, self, ...)
+      self._on_item_added = nil
+      if not ok then error(err, 0) end
+      if #list > SLICE and self._started then
          _retire(self)
          _start_slicer(self, list)
-         -- a pass scheduled during this start (world items from the filter finder) waits for the full queue too
+         -- a pass already asked for waits for the full queue
          local gt = rawget(self, '_generate_on_next_frame_timer')
          if gt then
             gt:destroy()
@@ -240,25 +204,42 @@ function V761P._wrap(RD, constants)
             self._aoc_v761_slicer.gen_pending = true
             _c.gen_withdrawn = _c.gen_withdrawn + 1
          end
+      else
+         _run(self, { list = list, i = 0 }, #list)
       end
    end
 
    RD._ensure_stopped = function(self, ...)
       _retire(self)
-      return orig_stopped(self, ...)
+      self._aoc_v761_aside = nil   -- a later start hands over every stored item again
+      return o._ensure_stopped(self, ...)
    end
 
-   -- while a slicer is live a generation request is held (once) for the end of the queue; otherwise ACE's body
    RD._mark_ready_to_generate_new_errands = function(self, ...)
       local s = rawget(self, '_aoc_v761_slicer')
-      if s and _active and not MPGate.latched() then
+      if s then
          if not s.gen_pending then
             s.gen_pending = true
             _c.gen_held = _c.gen_held + 1
          end
          return
       end
-      return orig_mark(self, ...)
+      return o._mark_ready_to_generate_new_errands(self, ...)
+   end
+
+   RD._on_storage_added = function(self, ...)
+      if rawget(self, '_aoc_v761_aside') ~= nil then _give_back(self) end
+      return o._on_storage_added(self, ...)
+   end
+
+   RD._get_next_restockable_item = function(self, ...)
+      if rawget(self, '_aoc_v761_aside') == nil then return o._get_next_restockable_item(self, ...) end
+      return _pass_done(self, o._get_next_restockable_item(self, ...))
+   end
+
+   RD.has_items_in_queue = function(self, ...)
+      if rawget(self, '_aoc_v761_aside') ~= nil or rawget(self, '_aoc_v761_slicer') ~= nil then return true end
+      return o.has_items_in_queue(self, ...)
    end
 end
 
@@ -266,13 +247,7 @@ local function _install()
    local RD = radiant.mods.require(RD_PATH)
    assert(type(RD) == 'table', 'RestockDirector missing')
    assert(rawget(RD, '_aoc_v761p') == nil, 'already patched')
-   assert(radiant.util.get_config('v439_handoff', false) ~= true, 'V-439 handoff is on (its pre-init shadow owns the constructor walk)')
-   local info = radiant.resources.load_json('/stonehearth_ace/version.json')
-   assert(info and require('lib.ace_version').known(info.version, 'v761_pace'), 'ACE ' .. tostring(info and info.version) .. ' != locked 0.9.6.22/0.9.6.22b')
-   _pin(rawget(RD, '_ensure_started'), '_ensure_started')
-   _pin(rawget(RD, '_ensure_stopped'), '_ensure_stopped')
-   _pin(rawget(RD, '_mark_ready_to_generate_new_errands'), '_mark_ready_to_generate_new_errands')
-   V761P._wrap(RD, stonehearth.constants)
+   V761P._wrap(RD)
 end
 
 function V761P.install(ctx)
@@ -286,25 +261,17 @@ function V761P.install(ctx)
       log:always('PATCH v761_pace_fix SKIPPED (ACE not present)')
       return
    end
-   if radiant.util.get_config('v761_pace_fix', false) ~= true then
-      log:always('PATCH v761_pace_fix SKIPPED (default off until its cells; mods.aoc.v761_pace_fix=true opts in)')
+   if radiant.util.get_config('v761_pace_fix', true) == false then
+      log:always('PATCH v761_pace_fix SKIPPED (kill switch mods.aoc.v761_pace_fix=false)')
       return
    end
    local ok, err = pcall(_install)
-   if ok then _active = true end
-   log:always('PATCH v761_pace_fix %s', ok and ('INSTALLED (restock director starts queue stored items over game loops, ' .. SLICE .. ' per loop, one errand generation pass after the full queue; watchdog rule unchanged; MP delegates to stock)') or ('SKIPPED err=' .. tostring(err)))
    if ok then
-      pcall(function() require('lib.perf_counters').register('v761pace', _c) end)
-      if radiant.util.get_config('v288_census', false) == true then
-         pcall(function()
-            local Clock = require 'lib.host_clock'
-            if Clock.certify() then
-               _clock = Clock
-               V761P._probe = radiant.on_game_loop('aoc v761 frame probe', _frame_probe)
-            end
-         end)
-      end
+      _active = true
+      V761P.aside = radiant.util.get_config('v761_aside', true) ~= false
    end
+   log:always('PATCH v761_pace_fix %s', ok and ('INSTALLED (restock director starts queue stored items over game loops, ' .. SLICE .. ' per loop, items already in place kept beside the queue' .. (V761P.aside and '' or ' OFF') .. '; watchdog rule unchanged; MP runs ACE\'s body)') or ('SKIPPED (' .. tostring(err) .. ')'))
+   if ok then pcall(function() require('lib.perf_counters').register('v761pace', _c) end) end
 end
 
 V761P._set_active = function(on) _active = on == true end

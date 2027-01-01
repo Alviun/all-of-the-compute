@@ -7,6 +7,12 @@
    terrain_brick (:73, :80-82) that nothing reads: the terrain coordinates use first_brick (:111-113). Codex G-1467: 1 680
    -> 0 classifications in 1 200 modelled frames; the whole callback is 0.29-0.35 % of the client's CPU.
 
+   Addendum (1.4.0): nearly all of the callback is the scene query itself, a ray against the triangles under the cursor,
+   asked again on every frame also when the mouse rests. While the mouse has not moved the last answer now stands for
+   REST_US (one frame at 60 a second, the delay Alviun accepted for V-792); a moved mouse is answered on the same frame as before. The only reader of the
+   answer besides the highlight is terrain_highlight_service.lua:111; a click asks the scene for itself. Control bit
+   v1600_rest=false.
+
    Fix: the same body without that local and its assignment. The scene query, first_brick, the render-entity query
    flag test, the custom highlight hook, the hover request and cursor, and the coordinate update are the game's, in
    the same order. Installed only while _on_frame and _is_terrain_entity are the game's own bodies (a mod that
@@ -16,9 +22,13 @@
 local V = {}
 local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1600'))
 local _installed = false
-local _c = { frames = 0, delivered = 0 }
+local _c = { frames = 0, rested = 0, delivered = 0 }
 V.counters = _c
 V._cell_active = false
+
+local REST_US = 17000
+V._now = function() return require('lib.clock_us').now_us() end
+V._rest = true
 
 local SRC = 'stonehearth/services/client/hilight/hilight_service.lua'
 local SPANS = { _on_frame = { 70, 116 }, _is_terrain_entity = { 229, 232 } }
@@ -37,6 +47,16 @@ local function on_frame(self)
       _c.delivered = 1
       log:always('V1600 DELIVERED #1 the cursor hover ran without the unread terrain classification')
    end
+   if V._rest then
+      local now = V._now()
+      local since = now - (self._aoc_asked_at or -REST_US)
+      if self._mouse_x == self._aoc_asked_x and self._mouse_y == self._aoc_asked_y and since >= 0 and since < REST_US then
+         _c.rested = _c.rested + 1
+         return false
+      end
+      self._aoc_asked_at, self._aoc_asked_x, self._aoc_asked_y = now, self._mouse_x, self._mouse_y
+   end
+
    local hilighted
    local results = _radiant.client.query_scene(self._mouse_x, self._mouse_y)
    local first_brick = nil
@@ -98,6 +118,7 @@ function V.install(ctx)
       log:always('PATCH v1600_fix SKIPPED (kill switch mods.aoc.v1600_fix=false)')
       return
    end
+   V._rest = radiant.util.get_config('v1600_rest', true) ~= false
    local ok, err = pcall(function()
       V._wrap(radiant.mods.require('stonehearth.services.client.hilight.hilight_service'))
    end)

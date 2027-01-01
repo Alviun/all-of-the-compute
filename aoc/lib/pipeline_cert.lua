@@ -82,7 +82,8 @@ function PC.aoc_water()
 end
 
 -- V-1256 draws the G-buffer through the context AOC_ATTRIBUTES_LOD0, which only AOC's materials carry: the voxel and
--- structure materials, and aoc_voxel_stock, which the terrain and tree materials link to. Geometry whose material
+-- structure materials, and aoc_voxel_stock, which the tree material links to. The terrain links to aoc_voxel_ground, the
+-- same copy with the context AOC_ATTRIBUTES_GROUND, so that the stage draws the ground last. Geometry whose material
 -- another mod replaced would be missing from the picture with the game's Attributes stage off (G-1340), so the stage
 -- is AOC's only while all four game files are.
 PC.LOD0_MATERIALS = {
@@ -94,6 +95,7 @@ PC.LOD0_MATERIALS = {
    -- replaced either would leave the stage drawing nothing (the world as sky) while the game's Attributes stage is off
    { 'stonehearth/data/horde/shaders/voxel/aoc_attributes_lod0.shader', 'the LOD 0 attributes shader' },
    { 'stonehearth/data/horde/materials/aoc_voxel_stock.material.json', 'the stock voxel copy material' },
+   { 'stonehearth/data/horde/materials/aoc_voxel_ground.material.json', 'the ground copy material' },
 }
 function PC.aoc_lod0()
    local ok, why = PC.aoc_pipeline()
@@ -111,6 +113,7 @@ PC.LOD0_BUILD_FILES = {
    { 'stonehearth/data/horde/materials/building.material.json', 'the building plan material' },
    { 'stonehearth/data/horde/materials/building_unfocused.material.json', 'the unfocused building material' },
    { 'stonehearth/data/horde/shaders/voxel/aoc_attributes_lod0_dark.shader', 'the dark LOD 0 attributes shader' },
+   { 'stonehearth/data/horde/shaders/voxel/aoc_attributes_lod0_plan.shader', 'the plan pieces\' LOD 0 shader' },
 }
 function PC.aoc_lod0_build()
    for _, m in ipairs(PC.LOD0_BUILD_FILES) do
@@ -153,6 +156,20 @@ local function _only(rows)
       end
    end
    for _, r in ipairs(rows) do assert(r[3] == nil or seen[r[1]], tostring(r[3]) .. ' does not override ' .. r[2]) end
+end
+
+-- V-1744 darkens the world by the factor of ACE's darkening shader: another mod's shader or material may do something else
+PC.DIM_FILES = {
+   { 'stonehearth/data/horde/shaders/darken_filter.shader', 'the darkening shader', 'stonehearth_ace' },
+   { 'stonehearth/data/horde/materials/fullscreen_quad.material.json', 'the screen pass material' },
+}
+local _dim = nil     -- { ok, why } of the files, once per session
+function PC.aoc_dim()
+   if _dim == nil then
+      local okd, whyd = pcall(_only, PC.DIM_FILES)
+      _dim = { ok = okd == true, why = okd and 'the darkening ACE has' or tostring(whyd) }
+   end
+   return _dim.ok, _dim.why
 end
 
 function PC.aoc_sky()

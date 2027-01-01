@@ -2,7 +2,10 @@
 <Pipeline name="FORWARD_POSTPROCESS">
    <Setup>
       <!-- 3 fp buffers + 1 depth -->
-      <RenderTarget id="GBuffers" numColBufs="4" depthBuf="true" format="RGBA32F" scale="1.0" />
+      <!-- AOC V-231: only depth and gloss (buffer 0) need 32-bit floats. Direction, colour and haze (buffers 1-3) hold 16,
+           which is still finer than the screen shows; at 4K that is about 200 MB less to write and read every frame -->
+      <RenderTarget id="AocGDepth" numColBufs="1" depthBuf="false" format="RGBA32F" scale="1.0" />
+      <RenderTarget id="GBuffers" numColBufs="4" colBuf0="AocGDepth[0]" depthBuf="true" format="RGBA16F" scale="1.0" />
 
       <!-- 1 rgba32f buffer -->
       <!-- AOC V-1723: Final and Emissive hold 16-bit floats, eight times finer than the screen shows; every blend into
@@ -15,8 +18,9 @@
       <!-- no new buffers -->
       <RenderTarget id="Albedo" numColBufs="1" colBuf0="GBuffers[2]" depthBufAlias="GBuffers" />
 
-      <!-- 1 rgba8 buffer -->
-      <RenderTarget id="RGBA8_DepthAlias_Temp" numColBufs="1" depthBufAlias="GBuffers" format="RGBA32F" scale="1.0"/>
+      <!-- AOC V-231: the light sum holds 16-bit floats too, as Final does (V-1723). It is drawn at dawn, at dusk, with AOC's
+           shadows off and for the outline of what is selected; the rest of the time it only takes up memory -->
+      <RenderTarget id="RGBA8_DepthAlias_Temp" numColBufs="1" depthBufAlias="GBuffers" format="RGBA16F" scale="1.0"/>
 
       <!-- 1 rgba8 buffer -->
       <RenderTarget id="RGBA8_Water_Temp" numColBufs="1" depthBuf="true" format="RGBA8" scale="1.0"/>
@@ -123,11 +127,14 @@
       <!-- AOC V-1256 (patches/v1256_lod0.lua switches Attributes and this stage): the same G-buffer drawn ONCE at LOD 0.
            The stage above draws two LOD slices and a cross-fade pass, and the engine culls the slices per coarse grid
            cell, so nearly every object in view is drawn in all four parts. The context is in AOC's materials; its
-           shader has no lodLevels gate. -->
+           shader has no lodLevels gate.
+           The ground comes last, so that no pixel of it is worked out where a thing, a tree or a house stands before
+           it: each object is still drawn once, 0.15 of 3.2 ms less on the card at 3840 x 2000 (2026-12-30). -->
       <Stage id="AocAttributesLod0" enabled="false">
          <SwitchTarget target="GBuffers" />
          <BindBuffer sampler="fow" sourceRT="FogOfWarRT" bufIndex="0" />
          <DrawGeometry context="AOC_ATTRIBUTES_LOD0" forceLodLevel="0"/>
+         <DrawGeometry context="AOC_ATTRIBUTES_GROUND" forceLodLevel="0"/>
       </Stage>
 
       <Stage id="BuildingFilter" enabled="false">

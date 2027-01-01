@@ -657,7 +657,7 @@ MODULES.V071OwnerFix = require 'patches.v071_ownerfix'  -- V-071 replaced Storag
 MODULES.V071OwnerCensus = require('lib.test_modules').load('patches.v071_ownercensus')-- V-071 owner census: replaced Storage/QuestStorage trackers, their activation and retention (v071_owner_census, default off; observation only)
 MODULES.V570Cert = require 'patches.v570_filtercert'  -- V-570 certified food/drink container filters skip the repeated catalog eligibility call (v570_fix)
 MODULES.V567Fix = require 'patches.v567_restockholes'  -- V-567 restock extras trimmed into a dense survivor list (v567_fix)
-MODULES.V761Pace = require 'patches.v761_pace'  -- V-761 restock director starts queue stored items over game loops (v761_pace_fix, default off)
+MODULES.V761Pace = require 'patches.v761_pace'  -- V-761 restock director starts queue stored items over game loops (v761_pace_fix, default on)
 MODULES.V762Fix = require 'patches.v762_waitguard'  -- V-762 WaitEncounter keeps a live timer on continue and ignores fires for a destroyed node (v762_fix, default on since G-1170)
 MODULES.V784Backoff = require 'patches.v784_reachbackoff'  -- V-784 path-search retry policy: FPRE backoff + same-query memo (v784_fix, default on)
 MODULES.V821Backoff = require 'patches.v821_pathbackoff'  -- V-821 exhausted-search backoff per destination: FindPathToEntity and V-784's FPRE replica (v821_fix)
@@ -801,6 +801,7 @@ MODULES.V1672Ownerless = require 'patches.v1672_ownerless'  -- V-1672 a thing wh
 MODULES.V1714ThinkGuard = require 'patches.v1714_thinkguard'  -- V-1714 a script error while the engine lets a hearthling think no longer closes the game (v1714_fix, default on)
 MODULES.V1673DrinkInHand = require 'patches.v1673_drinkinhand'  -- V-1673 a hearthling with a drink in hand drinks it instead of throwing it away for another (v1673_fix, default on, ACE)
 MODULES.V1674MerchantWishes = require 'patches.v1674_merchantwishes'  -- V-1674 merchants' wishes that named nothing are corrected (v1674_fix, default on, ACE)
+MODULES.V1746GearData = require 'patches.v1746_geardata'  -- V-1746 Dynasty gear's numbers (v1746_fix), V-1747 potions drunk only at what they cure (v1747_fix), V-1748 hats and vests follow the weather (v1748_fix), all default on, ACE
 MODULES.V1675SnowLover = require 'patches.v1675_snowlover'  -- V-1675 the snow lover trait also counts on sunny snow days (v1675_fix, default on, ACE)
 MODULES.V1658LostTimers = require 'patches.v1658_losttimers'  -- V-1658 visitors that should leave do so after a save is loaded (v1658_fix, default on)
 MODULES.V1659LostWater = require 'patches.v1659_lostwater'  -- V-1659 a missing water body no longer stops all water (v1659_fix, default on)
@@ -814,6 +815,8 @@ MODULES.V1740ThoughtMoment = require 'patches.v1740_thoughtmoment'  -- V-1740 fe
 MODULES.V1741EffectThought = require 'patches.v1741_effectthought'  -- V-1741 a thought lasts as long as the effect it comes from (v1741_fix, default on, ACE)
 MODULES.V1742BeesThrive = require 'patches.v1742_beesthrive'  -- V-1742 a thriving bee colony makes its honey faster (v1742_fix, default on, ACE)
 MODULES.V1743PlaceCursor = require 'patches.v1743_placecursor'  -- V-1743 a placement step lets go of a request that is gone (v1743_fix, default on)
+MODULES.V1749RecipeScroll = require 'patches.v1749_recipescroll'  -- V-1749 a festival's recipe scroll picks only recipes the kingdom has (v1749_fix, default on, ACE)
+MODULES.V1750LadderOrder = require 'patches.v1750_ladderorder'  -- V-1750 a lower ladder order no longer keeps the player's higher ladder standing (v1750_fix, default on)
 MODULES.V1733FoodTimes = require 'patches.v1733_foodtimes'  -- V-1733 food keeps for a time one can guess when the choice food_times is on (v1733_fix; the choice is off by default, ACE)
 MODULES.V1736WeatherShelter = require 'patches.v1736_weathershelter'  -- V-1736 pasture animals go to bed for a weather only at the hours it harms; the clock knows a day that has changed (v1736_fix, default on, ACE)
 MODULES.V1715TaskTexts = require 'patches.v1715_tasktexts'  -- V-1715 activity texts that fit: plowing, destroying, better equipment, upgrading (v1715_fix, default on)
@@ -1415,7 +1418,6 @@ _extend(INSTALL_ACE, { 'V605Fix' })
 _extend(INSTALL_ACE, { 'V288Fix' })   -- V-288 default on (kill switch v288_fix=false; Alviun 2026-10-20): wraps the live Inventory._create_restock_directors (ACE's factory); before any inventory activates
 _extend(INSTALL_ACE, { 'V702Census' })   -- V-702 read-only census, default off (v702_census): set_now pass-through only (G-1039: no global xpcall swap); refuses with res_probe   -- candidates, default off: V-605 before any AI runs (empty original ledgers); V-660 on HerbalistPlanter.activate (V110 owns other planter slots)
 _extend(INSTALL_ACE, { 'V702Fix' })   -- V-702 dispatch frames, default on (v702_fix): pinned set_now replica; import-time captures bound by probe; MP and foreign xpcall run stock
-_extend(INSTALL_ACE, { 'V761Pace' })   -- V-761 default off (v761_pace_fix): replica of ACE RestockDirector:_ensure_started with the stored-items walk spread; ACE-only
 _extend(INSTALL_ACE, { 'V762Fix' })   -- V-762 default on since its fix/control cells (G-1170; kill switch v762_fix=false): stock WaitEncounter continue/_timer_callback (ACE leaves wait_encounter alone)
 _extend(INSTALL_ACE, { 'V784Backoff' })   -- V-784 retry policy, default on (kill switch v784_fix=false): stock FindPathToReachableEntity start_thinking, live FindPathToEntity._start_pathfinder and AStarSearch terminals
 _extend(INSTALL_ACE, { 'V821Backoff' })   -- V-821 (kill switch v821_fix=false): stock FindPathToEntity.start_thinking (owner pinned :24); V-784's FPRE replica reads its flag at run time
@@ -1590,6 +1592,7 @@ _extend(INSTALL_ACE, { 'V1208DestroyRoute', 'V1209Census' })   -- V-1208 default
 _extend(INSTALL_ACE, { 'V1013EquipValue', 'V1016ChaseHistory', 'V1008MineLocal', 'V1007CarryGuard', 'V1081PetHunger', 'V1078WorkshopDead', 'V1032QuestStorage', 'V1033PastureCount', 'V1214TracePrune' })   -- V-1013/V-1015 on ACE's pinned get_value (V-131 only calls it), V-1016 on the base chase body, V-1008 on ACE's pinned get_block_to_mine after V574Fix (which owns it when on), V-1007 guards on ACE's two pinned harvest start_thinking bodies (cr346_census, default off, would hold them first), V-1081 on ACE's pinned PetEat:_rethink with the base hunger getters pinned, V-1078 on ACE's pinned _redistribute_ingredients, V-1032 on ACE's pinned quest storage check (V071OwnerCensus wraps restore only), V-1033 on ACE's pinned _consider_maintain_animals (V493Fix calls it through self), V-1214 a realtime interval
 _extend(INSTALL_ACE, { 'V1042TerrainRoot' })   -- V-1042 default on (kill switch v1042_fix=false): replicas of the two pinned radiant.terrain helpers
 _extend(INSTALL_ACE, { 'V1021Wins' })   -- seven default-on replicas (v1021_fix, v1027_fix, v1079_fix, v1084_fix, v1088_fix, v1090_fix, v1091_fix): each pins the game's or ACE's own body in its slot, so a slot another patch already holds is skipped with a row
+_extend(INSTALL_ACE, { 'V761Pace' })   -- V-761 default on (kill switch v761_pace_fix=false): wrappers around ACE RestockDirector's start; after V1021Wins, whose V-1027 pins ACE's _on_storage_added
 _extend(INSTALL_ACE, { 'V1281ChildGone' })   -- V-1281 default on (kill switch v1281_fix=false): replica of the pinned stock radiant.entities.remove_all_children; no other AOC patch on it
 _extend(INSTALL_ACE, { 'V1276Gone' })   -- V-1276/V-1277 default on (two kill switches): switches the guarded branch on in V-565's and V-926's pinned copies, after both
 _extend(INSTALL_ACE, { 'V1225AceLatent' })   -- V-1225 default on (kill switch v1225_fix=false, one switch per part): two library globals and pinned replicas of ACE's universal storage, auto craft, connection and the donation dialog start
@@ -1730,6 +1733,9 @@ _extend(INSTALL_ACE, { 'V1740ThoughtMoment' })   -- V-1740 wraps CombatStateComp
 _extend(INSTALL_ACE, { 'V1741EffectThought' })   -- V-1741 wraps Buff.on_repeat_add (after V-634, which pins ACE's body) and is outermost on BuffsComponent.add_buff (after V-1645)
 _extend(INSTALL_ACE, { 'V1742BeesThrive' })   -- V-1742 no slot: one number in the cached JSON of ACE's effect
 _extend(INSTALL_ACE, { 'V1743PlaceCursor' })   -- V-1743 outermost on the summon stone step's _try_next_entry (ACE's file; ACE's own four copies hold)
+_extend(INSTALL_ACE, { 'V1749RecipeScroll' })   -- V-1749 wraps use() of ACE's scroll script and job_lib.show_recipe_unlock_bulletin; no other AOC patch holds them
+_extend(INSTALL_ACE, { 'V1750LadderOrder' })   -- V-1750 wraps the game's pinned LadderBuilder.add_point (ACE leaves it; V-573 holds grow_ladder); MPGate first
+_extend(INSTALL_ACE, { 'V1746GearData' })   -- V-1746..V-1748 no slot: numbers in the cached JSON of ACE's gear, before a town is read
 _extend(INSTALL_ACE, { 'V1733FoodTimes' })   -- V-1733 on the live food decay service: _get_decay_rate, _convert_to_rotten_form, _on_decay; no other AOC patch holds those slots
 _extend(INSTALL_ACE, { 'V1736WeatherShelter' })   -- V-1736 PastureAnimalSleepInBedInBadWeather._rethink; no other AOC patch holds it (v435_cell only counts)
 _extend(INSTALL_ACE, { 'V1715TaskTexts' })   -- V-1715 outermost on AIComponent.set_status_text_key (after V-193, which pins ACE's body, and V-1534) and get_status_text_key; texts on two compound actions, a start on ClearItemAdjacent
@@ -1848,6 +1854,7 @@ _extend(INSTALL_VANILLA, { 'V1631StaleFixture' })   -- V-1631 the game's own bui
 _extend(INSTALL_VANILLA, { 'V1633TraderContinue' })   -- V-1633 the game's own ReturningTrader, the same without ACE
 _extend(INSTALL_VANILLA, { 'V1634PlaceTimer' })   -- V-1634 the game's own Place (the tag classes are ACE's)
 _extend(INSTALL_VANILLA, { 'V1743PlaceCursor' })   -- V-1743 the same on the game's own summon stone step and Place, over V-1634
+_extend(INSTALL_VANILLA, { 'V1750LadderOrder' })   -- V-1750 the same body without ACE
 _extend(INSTALL_VANILLA, { 'V1635UnveilPos' })   -- V-1635 the game's own BuildingCompletionJob, the same without ACE
 _extend(INSTALL_VANILLA, { 'V1120Guards' })   -- V-1120..V-1123 stock action bodies and radiant's EffectManager; ACE not required
 _extend(INSTALL_VANILLA, { 'V1127Fix' })   -- V-1127 stock harvest loop (after V1052Fix above); ACE not required

@@ -13,6 +13,9 @@
    the band black), and AocFogLod0 is the fog pass at LOD 0, so that its geometry meets the depth buffer it is tested
    against. This module swaps Attributes for AocAttributesLod0 and Fog for AocFogLod0 in one call, and back.
 
+   The ground is drawn last in that stage (context AOC_ATTRIBUTES_GROUND, in the terrain's own copy of the material):
+   pixels of it behind a thing, a tree or a house are then never worked out, with no more draw calls.
+
    The picture changes at a distance only: objects beyond about 0.4 of the far plane show LOD 0's full voxel detail
    instead of LOD 1's simplified shapes, and there is no cross-fade band.
 
@@ -43,6 +46,12 @@
    picture is the same, lab cells_fix_20261120_163446). Outside the LOD 0 mode nothing changes: build mode, the
    forward renderer and a game without ACE keep the game's Fog stage. One bounded `V1257 DELIVERED #1` at the first
    repeat that finds the screen pass drawing.
+
+   V-1744 (gate v1744_fix, default on; kill switch mods.aoc.v1744_fix=false) lives here because this module draws the
+   world in build mode. The game darkens the world there with two passes over the whole screen (stage BuildingFilter:
+   the colours copied to a buffer and written back times 0.7), 0.69 ms of a 5.1 ms frame at 3840 x 2000. While the
+   world is drawn by AOC's own shader the factor is a number in it (uniform aocDim) and the stage is off; the plan
+   pieces, drawn after the darkening, have the same shader without it. One bounded `V1744 DELIVERED #1`.
 ]]
 
 local V = {}
@@ -63,8 +72,11 @@ local _timer = nil
 local _refused = nil       -- the reason last logged for keeping the game's stages although the switch is on
 local _build_on = false    -- V-1730: AocBuildingsLod0 stands in for the game's Buildings stage
 local _build_why = nil     -- the reason last logged for keeping the game's stages in build mode
+local _dim = false         -- V-1744: the world darkened in its own shader (config at install; set_dim())
+local _dim_on = false      -- V-1744: aocDim stands in for the game's BuildingFilter stage
+local _dim_why = nil       -- the reason last logged for keeping that stage
 local _c = { runs = 0, lod0 = 0, stock = 0, forward = 0, build_mode = 0, faults = 0, delivered = 0, asserts = 0, no_fog = 0,
-             delivered_quad = 0, delivered_fuse = 0, delivered_zero = 0, refused = 0, build_lod0 = 0, delivered_build = 0 }
+             delivered_quad = 0, delivered_fuse = 0, delivered_zero = 0, refused = 0, build_lod0 = 0, delivered_build = 0, delivered_dim = 0 }
 V.counters = _c
 V._cell_active = false
 V.DEFAULT_ON = true
@@ -72,6 +84,7 @@ V.ASSERT_MS = 1000
 V.QUAD_DEFAULT_ON = true
 V.STAGES = { 'Attributes', 'AocAttributesLod0', 'Fog', 'AocFogLod0', 'AocFogQuad' }
 V.build_lod0 = true        -- V-1730's control bit (mods.aoc.v1256_build at install)
+V.DIM = 0.3                -- 1 - the 0.7 of darken_filter.shader
 
 -- lib.pipeline_cert and patches.v805_perfrender, each looked up once (the stage assert runs every second, and require
 -- resolves the mod through env.lua on every call); their answers are computed live on every call
@@ -111,6 +124,17 @@ V._deps = {
       return ok, why
    end,
    ui_mode = function() return stonehearth.renderer:get_ui_mode() end,
+   dim_files = function()
+      local PC = _mod('lib.pipeline_cert')
+      local ok, why = PC.aoc_dim()
+      return ok, why
+   end,
+   -- ACE's own choice (Settings, Gameplay: Reduced Ambient Light in Build Mode), read by its building service too
+   dim_wanted = function()
+      return stonehearth_ace.gameplay_settings:get_gameplay_setting('stonehearth_ace', 'enable_building_filter')
+   end,
+   dim = function(x) _radiant.renderer.set_global_uniform('aocDim', x) end,
+   soon = function(fn) return radiant.set_realtime_timer('aoc v1744 build mode', 1, fn) end,
    has_ace = function() return rawget(_G, 'stonehearth_ace') ~= nil end,
    -- false while V-805's opt-in "no distance fog" is on (true when V-805 is not applying)
    fog_wanted = function() local m = _mod('patches.v805_perfrender'); return m.fog_wanted() end,
@@ -155,6 +179,40 @@ function V.apply_build(on, build)
    _build_on = on == true
 end
 
+-- V-1744: the game switches BuildingFilter on and off with build mode; it is only written here while the number in
+-- the world's shader stands in for it, and given back when that ends inside build mode. Both writes are one call: no
+-- frame is darkened twice or not at all. A player who chose no darkening in ACE's settings gets none from either.
+local function _dim_wanted()
+   local okw, w = pcall(V._deps.dim_wanted)
+   if okw then return w and true or false end
+   return nil                 -- unknown: the game's own stage is left to the game
+end
+
+function V.apply_dim(on, build)
+   if on then
+      _dim_on = true          -- first: a write that fails below is given back
+      V._deps.dim(V.DIM)
+      V._deps.set_stage('BuildingFilter', false)
+   elseif _dim_on then
+      V._deps.dim(0)
+      if build then V._deps.set_stage('BuildingFilter', _dim_wanted() ~= false) end
+      _dim_on = false
+   end
+end
+
+-- true when the darkening is the one the number repeats
+local function _dim_ok()
+   if not _dim or _dim_wanted() ~= true then return false end
+   local okm, yes, why = pcall(V._deps.dim_files)
+   if okm and yes == true then return true end
+   local reason = okm and tostring(why) or ('certificate fault: ' .. tostring(yes))
+   if _dim_why ~= reason then
+      _dim_why = reason
+      pcall(function() log:always('V1744 the game darkens build mode itself: %s', reason) end)
+   end
+   return false
+end
+
 -- true when build mode may be drawn once: every file it draws through is AOC's
 local function _build_ok()
    if not V.build_lod0 then return false end
@@ -176,6 +234,7 @@ local function _give_back()
    pcall(V.apply_fuse, false)
    pcall(V.apply, V.plan(false, true, false))
    pcall(V.apply_build, false, build)
+   pcall(V.apply_dim, false, build)
 end
 
 -- V-1722: the full clear of the G-buffer's colours is only written here while AOC's two stages stand in for it, and it
@@ -254,6 +313,7 @@ local function _evaluate()
       _state = 'forward'
       _fuse_on = false
       _zero_on = false
+      if _dim_on then V._deps.dim(0); _dim_on = false end
       return _state, on, build
    end
    local zero = _zero and spec.AocAttributesLod0
@@ -264,6 +324,7 @@ local function _evaluate()
    if fuse then V.apply_fuse(true) end
    if zero then V.apply_clear(true) end
    V.apply_build(single, build)
+   V.apply_dim(single and _dim_ok(), build)
    _fog = fog
    _state = spec.AocAttributesLod0 and 'lod0' or 'stock'
    return _state, on, build
@@ -303,6 +364,10 @@ function V._assert()
    if state == 'lod0' and _build_on and _c.delivered_build == 0 and not V._cell_active then
       _c.delivered_build = 1
       log:always('V1730 DELIVERED #1 build mode is drawn once at LOD 0 instead of in two LOD slices and a cross-fade pass')
+   end
+   if state == 'lod0' and _dim_on and _c.delivered_dim == 0 and not V._cell_active then
+      _c.delivered_dim = 1
+      log:always('V1744 DELIVERED #1 build mode darkens the world while it is drawn instead of in two passes over the screen')
    end
    if state == 'lod0' and _zero_on and _c.delivered_zero == 0 and not V._cell_active then
       _c.delivered_zero = 1
@@ -356,6 +421,19 @@ function V.set_zero(on)
    return res
 end
 
+-- V-1744's run-time switch (the cells and the player's own)
+function V.set_dim(on)
+   _dim = on == true
+   local ok, res = pcall(V.run)
+   if not ok then
+      _c.faults = _c.faults + 1
+      _dim = false
+      _give_back()
+      return 'fault'
+   end
+   return res
+end
+
 -- V-232's run-time switch (the cells and the player's own)
 function V.set_fuse(on)
    _fuse = on == true
@@ -388,7 +466,7 @@ function V.state()
             delivered = _c.delivered, asserts = _c.asserts, no_fog = _c.no_fog, delivered_quad = _c.delivered_quad, fuse = _fuse_on and 1 or 0,
             delivered_fuse = _c.delivered_fuse, zero = _zero_on and 1 or 0,
             delivered_zero = _c.delivered_zero,
-            refused = _c.refused, build_lod0 = _c.build_lod0 }
+            refused = _c.refused, build_lod0 = _c.build_lod0, dim = _dim_on and 1 or 0, delivered_dim = _c.delivered_dim }
 end
 
 function V._reset()
@@ -398,6 +476,7 @@ function V._reset()
    _fuse, _fuse_on, _fuse_why = false, false, nil
    _refused = nil
    _build_on, _build_why, V.build_lod0 = false, nil, true
+   _dim, _dim_on, _dim_why = false, false, nil
    if _timer then pcall(function() _timer:destroy() end) end
    _timer = nil
    for k in pairs(_c) do _c[k] = 0 end
@@ -411,6 +490,7 @@ function V.install(ctx)
       log:always('PATCH v1256_fix SKIPPED (kill switch mods.aoc.v1256_fix=false)')
       log:always('PATCH v1722_fix SKIPPED (kill switch mods.aoc.v1256_fix=false: the zeros need V-1256\'s LOD 0 mode)')
       log:always('PATCH v232_fix SKIPPED (kill switch mods.aoc.v1256_fix=false: the one pass holds V-1257\'s fog)')
+      log:always('PATCH v1744_fix SKIPPED (kill switch mods.aoc.v1256_fix=false: the number is in the LOD 0 mode\'s shader)')
       log:always('PATCH v1257_fix SKIPPED (kill switch mods.aoc.v1256_fix=false: the screen pass is the fog of V-1256\'s LOD 0 mode)')
       return
    end
@@ -418,6 +498,7 @@ function V.install(ctx)
       log:always('PATCH v1256_fix SKIPPED (needs ACE: the LOD 0 stage\'s shader uses ACE\'s shader libraries)')
       log:always('PATCH v1722_fix SKIPPED (needs ACE, as V-1256\'s LOD 0 mode does)')
       log:always('PATCH v232_fix SKIPPED (needs ACE, as V-1256\'s LOD 0 mode does)')
+      log:always('PATCH v1744_fix SKIPPED (needs ACE, as V-1256\'s LOD 0 mode does)')
       log:always('PATCH v1257_fix SKIPPED (needs ACE, as V-1256\'s LOD 0 mode does)')
       return
    end
@@ -429,6 +510,8 @@ function V.install(ctx)
    local zero_cfg = radiant.util.get_config('v1722_fix', true)
    _zero = zero_cfg ~= false
    V.build_lod0 = radiant.util.get_config('v1256_build', true) ~= false
+   local dim_cfg = radiant.util.get_config('v1744_fix', true)
+   _dim = dim_cfg ~= false
    local ok, res = pcall(V.run)
    if not ok then
       _c.faults = _c.faults + 1
@@ -439,10 +522,13 @@ function V.install(ctx)
       pcall(V.apply_clear, false)
       _fuse = false
       pcall(V.apply_fuse, false)
+      _dim = false
+      pcall(V.apply_dim, false, false)
       pcall(V.apply, V.plan(false, true, false))
       log:always('PATCH v1256_fix SKIPPED err=%s', tostring(res))
       log:always('PATCH v1722_fix SKIPPED err=V-1256 did not install')
       log:always('PATCH v232_fix SKIPPED err=V-1256 did not install')
+      log:always('PATCH v1744_fix SKIPPED err=V-1256 did not install')
       log:always('PATCH v1257_fix SKIPPED err=V-1256 did not install')
       return
    end
@@ -453,11 +539,14 @@ function V.install(ctx)
    pcall(function() require('lib.live_switch').register('v1256_fix', true, function(on) V.set(on) end) end)
    pcall(function() require('lib.live_switch').register('v1722_fix', true, function(on) V.set_zero(on) end) end)
    pcall(function() require('lib.live_switch').register('v232_fix', true, function(on) V.set_fuse(on) end) end)
+   pcall(function() require('lib.live_switch').register('v1744_fix', true, function(on) V.set_dim(on) end) end)
    -- build mode is entered and left: the plan pieces' stage follows at once; a change of the renderer settings (HD on or off) is followed at the same events
    pcall(function()
       radiant.events.listen(radiant, 'stonehearth:ui_mode_changed', function()
          local okr = pcall(V.run)
          if not okr then _c.faults = _c.faults + 1 end
+         -- the game's own listener may come after this one and switch its darkening on over AOC's: once more at once
+         if _dim_on then pcall(V._deps.soon, function() if _dim_on and not _hold then pcall(V.run) end end) end
       end)
    end)
    pcall(function()
@@ -481,6 +570,12 @@ function V.install(ctx)
       log:always('PATCH v1722_fix INSTALLED (in the LOD 0 mode the G-buffer is zeroed after the scene, only where nothing was drawn)')
    else
       log:always('PATCH v1722_fix SKIPPED (kill switch mods.aoc.v1722_fix=false)')
+   end
+   if _dim then
+      log:always('PATCH v1744_fix INSTALLED (build mode darkens the world in its own shader instead of in two passes over the screen%s)',
+         V.build_lod0 and '' or ': off while mods.aoc.v1256_build=false')
+   else
+      log:always('PATCH v1744_fix SKIPPED (kill switch mods.aoc.v1744_fix=false)')
    end
    if _fuse then
       log:always('PATCH v232_fix INSTALLED (in the LOD 0 mode clouds, height fog, scattering and distance fog are one screen pass: %s)',

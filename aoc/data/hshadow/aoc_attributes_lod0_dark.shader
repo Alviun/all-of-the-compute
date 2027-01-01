@@ -253,6 +253,7 @@ uniform sampler3D gridMap;
 uniform vec4 gridlineColor;
 uniform vec4 glossy;
 uniform float gridActive;
+uniform float aocDim;   // AOC V-1744: 0.3 in build mode, else 0 (patches/v1256_lod0.lua)
 uniform float snow_amount;
 uniform mat4 fowViewMat;
 
@@ -296,7 +297,7 @@ void main(void)
   float gridline = mix(1.0, texture3D(gridMap, gridLineCoords).a, gridActive);
   shaded = mix(gridlineColor.rgb, shaded, mix(1.0, gridline, gridlineColor.a));
 
-  gl_FragData[2] = vec4(shaded, 1.0);
+  gl_FragData[2] = vec4(shaded * (1.0 - aocDim), 1.0);
 
   // Atmosphere
   gl_FragData[3] = vec4(0.0325 * scatteringOutAttenuation + scatteringOutColor, fogOut);

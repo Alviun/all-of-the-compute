@@ -32,6 +32,11 @@
    as stock's own unstick does for one inside a block (physics_service.lua:284-335): after MOVE_TICKS checks in a row
    without a ladder spot, or once a ladder did not help in MAX_TICKS, the citizen is moved to the nearest standable
    point that has a path to the landing point (same level first), searched in rings up to MOVE_R blocks out.
+   Searching (2026-12-28, rule 9, under v906_fix): a search that found nothing took 140-260 ms in one turn, every half
+   game hour while the citizen stood there (New Sumter: four stops after every load). A ladder cell is now tried once per
+   search instead of up to four times, and the check itself only looks right beside the citizen; every further ring
+   takes a game loop of its own. A citizen that has moved in between is searched for anew at the next check. Most of the
+   time went to the game's require, asked anew for every cell; it is asked once now.
 ]]
 
 local MPGate = require 'lib.mp_gate'
@@ -45,7 +50,7 @@ local _installed = false
 local _active = false
 local _c = { ticks = 0, glitch_ticks = 0, stranded = 0, requested = 0, no_spot = 0, rescued = 0, recovered = 0, held = 0,
              expired = 0, released = 0, load_released = 0, tasks_started = 0, tasks_stopped = 0, builders = 0, far = 0,
-             err = 0, mp = 0, delivered = 0, moved = 0, no_way_out = 0, moved_delivered = 0 }
+             err = 0, mp = 0, delivered = 0, moved = 0, no_way_out = 0, moved_delivered = 0, rings = 0, dropped = 0 }
 V906.counters = _c
 V906._cell_active = false
 V906.TICK = '30m'
@@ -60,6 +65,8 @@ V906.DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 local _state = {}   -- citizen id -> { off = ticks without a path, handle = ladder handle, since = tick }
 local _tick_n = 0
+local _queue = {}   -- searches with rings left, one ring per game loop: { c, id, st, pos, anchor, player_id, r, tried | why }
+local _loop = nil   -- the game loop listener while _queue holds one
 local _tasks = {}   -- player id -> { build task, teardown task } for this module's ladder category
 
 -- this module's ladder builders per player id
@@ -146,17 +153,27 @@ local function _structure_at(p)
    return false
 end
 
--- the top cell and facing of a ladder next to pos whose base is connected ground, or nil
-local function _near(pos, anchor)
-   local build_util = require 'stonehearth.lib.build_util'
+-- the top cell and facing of a ladder next to pos whose base is connected ground, or nil; tried holds this search's
+-- answer per top cell (the base, or false), since every cell of a floor is beside up to four others.
+-- The game's require looks for aoc.stonehearth.lib.build_util first, on every call (radiant/lib/env.lua:45-71): about
+-- 0.5 ms each time, most of what this search took. So it is asked for once.
+local build_util = nil
+local function _near(pos, anchor, tried)
+   build_util = build_util or require 'stonehearth.lib.build_util'
    for _, d in ipairs(V906.DIRS) do
       local top = Point3(pos.x + d[1], pos.y, pos.z + d[2])
-      if not _structure_at(top) and not _physics:is_blocked(top, 0) then
-         local base = build_util.get_ladder_base(top, {})
-         if base and top.y - base.y >= 1 and _connected(base, anchor) then
-            return top, Point3(d[1], 0, d[2]), base
+      local row = tried[top.x]
+      if not row then row = {}; tried[top.x] = row end
+      local base = row[top.z]
+      if base == nil then
+         base = false
+         if not _structure_at(top) and not _physics:is_blocked(top, 0) then
+            local b = build_util.get_ladder_base(top, {})
+            if b and top.y - b.y >= 1 and _connected(b, anchor) then base = b end
          end
+         row[top.z] = base
       end
+      if base then return top, Point3(d[1], 0, d[2]), base end
    end
    return nil
 end
@@ -165,21 +182,29 @@ end
 -- a ladder (stock's downward scan stops on the roof under each, build_util.lua:1411-1431). Then the nearest cell on the
 -- citizen's own level it can walk to (strictly connected, at most FAR blocks out) that has one gives the ladder; the
 -- fourth value is that cell, and the ladder is then held until the citizen is down (see _town_tick).
-function V906.spot(pos, anchor)
-   local top, normal, base = _near(pos, anchor)
-   if top or V906.FAR <= 0 then return top, normal, base end
-   for r = 1, V906.FAR do
-      for dz = -r, r do
-         for dx = -r, r do
-            if math.max(math.abs(dx), math.abs(dz)) == r then
-               local c = Point3(pos.x + dx, pos.y, pos.z + dz)
-               if _physics:is_standable(c, 0) and _radiant.sim.topology.are_strictly_connected(pos, c, 0) then
-                  top, normal, base = _near(c, anchor)
-                  if top then return top, normal, base, c end
-               end
+-- Ring 0 is the citizen's own cell.
+local function _spot_ring(pos, anchor, r, tried)
+   if r == 0 then return _near(pos, anchor, tried) end
+   for dz = -r, r do
+      for dx = -r, r do
+         if math.max(math.abs(dx), math.abs(dz)) == r then
+            local c = Point3(pos.x + dx, pos.y, pos.z + dz)
+            if _physics:is_standable(c, 0) and _radiant.sim.topology.are_strictly_connected(pos, c, 0) then
+               local top, normal, base = _near(c, anchor, tried)
+               if top then return top, normal, base, c end
             end
          end
       end
+   end
+   return nil
+end
+
+-- the whole search at once (cells)
+function V906.spot(pos, anchor)
+   local tried = {}
+   for r = 0, V906.FAR do
+      local top, normal, base, stand = _spot_ring(pos, anchor, r, tried)
+      if top then return top, normal, base, stand end
    end
    return nil
 end
@@ -190,45 +215,31 @@ local function _up(pos)
    return ground ~= nil and pos.y - ground.y >= 2
 end
 
--- the nearest standable point with a path to the landing point, ring by ring out to MOVE_R; within a ring the point
--- nearest on the citizen's own level wins
-function V906.way_out(c, pos, anchor)
-   for r = 1, V906.MOVE_R do
-      local best, best_d = nil, nil
-      for dz = -r, r do
-         for dx = -r, r do
-            if math.max(math.abs(dx), math.abs(dz)) == r then
-               local p = _physics:get_standable_point(c, Point3(pos.x + dx, pos.y, pos.z + dz))
-               if p and _connected(p, anchor) then
-                  local dy = p.y - pos.y
-                  local d = dx * dx + dz * dz + 4 * dy * dy
-                  if not best_d or d < best_d then best, best_d = p, d end
-               end
+-- the nearest standable point with a path to the landing point in ring r; the one nearest on the citizen's own level wins
+local function _way_ring(c, pos, anchor, r)
+   local best, best_d = nil, nil
+   for dz = -r, r do
+      for dx = -r, r do
+         if math.max(math.abs(dx), math.abs(dz)) == r then
+            local p = _physics:get_standable_point(c, Point3(pos.x + dx, pos.y, pos.z + dz))
+            if p and _connected(p, anchor) then
+               local dy = p.y - pos.y
+               local d = dx * dx + dz * dz + 4 * dy * dy
+               if not best_d or d < best_d then best, best_d = p, d end
             end
          end
       end
-      if best then return best end
    end
-   return nil
+   return best
 end
 
-local function _move_out(c, pos, anchor, st, why)
-   if not V906._move then return end
-   local p = V906.way_out(c, pos, anchor)
-   local mob = p and c:get_component('mob')
-   if not mob then
-      _c.no_way_out = _c.no_way_out + 1
-      return
+-- the whole search at once (cells)
+function V906.way_out(c, pos, anchor)
+   for r = 1, V906.MOVE_R do
+      local p = _way_ring(c, pos, anchor, r)
+      if p then return p end
    end
-   mob:move_to(p)
-   _c.moved = _c.moved + 1
-   st.nospot = 0
-   if not V906._cell_active and _c.moved_delivered == 0 then
-      _c.moved_delivered = 1
-      pcall(function()
-         log:always('V906 DELIVERED #1 %s, walled in with no way down by ladder (%s), was moved out to a place with a path', tostring(radiant.entities.get_custom_name(c)), why)
-      end)
-   end
+   return nil
 end
 
 local function _release(st)
@@ -246,6 +257,96 @@ local function _receipt(name, ticks)
    pcall(function()
       log:always('V906 DELIVERED #1 %s, stranded on a building, got its path back with the rescue ladder built after %d half hours', tostring(name), ticks)
    end)
+end
+
+local _move_out, _ladder_answer
+
+-- one ring of one search; true when the search is over
+local function _step(j)
+   local st, c = j.st, j.c
+   local r = j.r
+   j.r = r + 1
+   _c.rings = _c.rings + 1
+   if j.why then
+      local p = _way_ring(c, j.pos, j.anchor, r)
+      if not p and r < V906.MOVE_R then return false end
+      local mob = p and c:get_component('mob')
+      if not mob then
+         _c.no_way_out = _c.no_way_out + 1
+         return true
+      end
+      mob:move_to(p)
+      _c.moved = _c.moved + 1
+      st.nospot = 0
+      if not V906._cell_active and _c.moved_delivered == 0 then
+         _c.moved_delivered = 1
+         pcall(function()
+            log:always('V906 DELIVERED #1 %s, walled in with no way down by ladder (%s), was moved out to a place with a path', tostring(radiant.entities.get_custom_name(c)), j.why)
+         end)
+      end
+      return true
+   end
+   local top, normal, _, stand = _spot_ring(j.pos, j.anchor, r, j.tried)
+   if not top and r < V906.FAR then return false end
+   _ladder_answer(j, top, normal, stand)
+   return true
+end
+
+-- the first unfinished search takes its next ring; one whose citizen is gone, moved or has a path again is dropped
+local function _search_loop()
+   local j = _queue[1]
+   if j then
+      local pos = _active and not MPGate.latched() and _state[j.id] == j.st and j.c:is_valid() and radiant.entities.get_world_grid_location(j.c)
+      local over = true
+      if pos and pos.x == j.pos.x and pos.y == j.pos.y and pos.z == j.pos.z then
+         local ok, done = pcall(_step, j)
+         if ok then over = done else _c.err = _c.err + 1 end
+      else
+         _c.dropped = _c.dropped + 1
+      end
+      if over then
+         -- the last ring of a ladder search may have put the same citizen's way out at the end of the queue
+         table.remove(_queue, 1)
+         if j.st.search == j then j.st.search = nil end
+      end
+   end
+   if not _queue[1] and _loop then
+      _loop:destroy()
+      _loop = nil
+   end
+end
+
+-- the first ring now, the rest one per game loop
+local function _search(j)
+   if _step(j) then return end
+   j.st.search = j
+   _queue[#_queue + 1] = j
+   _loop = _loop or radiant.events.listen(radiant, 'radiant:gameloop', _search_loop)
+end
+
+function _move_out(j, why)
+   if not V906._move then return end
+   _search({ c = j.c, id = j.id, st = j.st, pos = j.pos, anchor = j.anchor, player_id = j.player_id, r = 1, why = why })
+end
+
+function _ladder_answer(j, top, normal, stand)
+   local st = j.st
+   local why = 'no place for a ladder'
+   if top then
+      local h = stonehearth.build:request_ladder_to(j.player_id, top, normal, { category = V906.CATEGORY })
+      if h and h.get_climb_to and h:get_climb_to() then
+         st.handle, st.since, st.far = h, _tick_n, stand ~= nil
+         if stand then _c.far = _c.far + 1 end
+         _c.requested = _c.requested + 1
+         if not pcall(_ensure_tasks, j.player_id) then _c.err = _c.err + 1 end
+         return
+      end
+      if h then pcall(function() h:destroy() end) end
+      why = 'no ladder could be requested'
+   end
+   _c.no_spot = _c.no_spot + 1
+   st.nospot = (st.nospot or 0) + 1
+   if st.nospot >= V906.MOVE_TICKS then _move_out(j, why) end
 end
 
 local function _town_tick(player_id, town)
@@ -299,27 +400,11 @@ local function _town_tick(player_id, town)
             _release(st)
             st.gave_up = true
          elseif st.gave_up and not st.handle and not busy then
-            _move_out(r.c, r.pos, anchor, st, 'a ladder that did not help')
+            if not st.search then _move_out({ c = r.c, id = id, st = st, pos = r.pos, anchor = anchor, player_id = player_id }, 'a ladder that did not help') end
          elseif not st.handle and not busy and st.off >= V906.TICKS and not st.gave_up then
-            _c.stranded = _c.stranded + 1
-            local top, normal, _, stand = V906.spot(r.pos, anchor)
-            if top then
-               local h = stonehearth.build:request_ladder_to(player_id, top, normal, { category = V906.CATEGORY })
-               if h and h.get_climb_to and h:get_climb_to() then
-                  st.handle, st.since, st.far = h, _tick_n, stand ~= nil
-                  if stand then _c.far = _c.far + 1 end
-                  _c.requested = _c.requested + 1
-                  if not pcall(_ensure_tasks, player_id) then _c.err = _c.err + 1 end
-               else
-                  if h then pcall(function() h:destroy() end) end
-                  _c.no_spot = _c.no_spot + 1
-                  st.nospot = (st.nospot or 0) + 1
-                  if st.nospot >= V906.MOVE_TICKS then _move_out(r.c, r.pos, anchor, st, 'no ladder could be requested') end
-               end
-            else
-               _c.no_spot = _c.no_spot + 1
-               st.nospot = (st.nospot or 0) + 1
-               if st.nospot >= V906.MOVE_TICKS then _move_out(r.c, r.pos, anchor, st, 'no place for a ladder') end
+            if not st.search then
+               _c.stranded = _c.stranded + 1
+               _search({ c = r.c, id = id, st = st, pos = r.pos, anchor = anchor, player_id = player_id, r = 0, tried = {} })
             end
          end
       end
@@ -426,6 +511,7 @@ function V906.count_builders()
 end
 
 V906._tick = _tick
+V906._search_loop = _search_loop   -- the offline test drives the game loop itself
 V906._state = _state
 V906._set_active = function(on) _active = on == true end
 

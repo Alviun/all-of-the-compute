@@ -10,12 +10,12 @@
   {
    "key": "haul",
    "name": "Hauling, storage & restocking",
-   "count": 70
+   "count": 71
   },
   {
    "key": "craft",
    "name": "Crafting & jobs",
-   "count": 65
+   "count": 66
   },
   {
    "key": "farm",
@@ -25,12 +25,12 @@
   {
    "key": "build",
    "name": "Building & construction",
-   "count": 114
+   "count": 115
   },
   {
    "key": "combat",
    "name": "Combat, health & buffs",
-   "count": 104
+   "count": 107
   },
   {
    "key": "world",
@@ -45,7 +45,7 @@
   {
    "key": "ui",
    "name": "Interface & visuals",
-   "count": 228
+   "count": 231
   },
   {
    "key": "ai",
@@ -1044,7 +1044,7 @@
    "id": "V-1737",
    "group": "ui",
    "name": "Only what the picture needs is drawn",
-   "desc": "Trees, crops, furniture and other things that stand still were drawn far outside the picture. Now only those that show, or whose shadow does, are drawn. The picture is the same; the processor gains most when the camera is close to a big town.",
+   "desc": "Houses, trees, crops, furniture and other things that stand still were drawn far outside the picture. Now only those that show, or whose shadow does, are drawn. The picture is the same; the processor gains most when the camera is close to a big town.",
    "default": true
   },
   {
@@ -1064,11 +1064,27 @@
    "default": true
   },
   {
+   "key": "v1744_fix",
+   "id": "V-1744",
+   "group": "ui",
+   "name": "Build mode darkened while it is drawn",
+   "desc": "With ACE and the HD renderer, build mode darkened the world with two passes over the whole screen on every frame. The world is now drawn darker to begin with, and only when ACE's setting for it is on. The picture is the same; the graphics card gains most at 4K.",
+   "default": true
+  },
+  {
    "key": "v232_fix",
    "id": "V-232",
    "group": "ui",
    "name": "Clouds, fog and haze in one pass",
    "desc": "With ACE and the HD renderer, clouds, height fog, haze and distance fog are drawn in one pass over the screen instead of four. The picture is the same; the graphics card gains most at 4K.",
+   "default": true
+  },
+  {
+   "key": "v803_fix",
+   "id": "V-803",
+   "group": "ui",
+   "name": "Slice view and x-ray rest while they are off",
+   "desc": "With the slice view and x-ray both off, the game still followed every object in the world for them. Keeping track of all that showed as small, regular stutters, longer the larger the town and the map. Now nothing is followed until one of the views is turned on. Both views show and hide the same objects as before. Turning a view on can take up to a second longer on a large map.",
    "default": true
   },
   {
@@ -1149,6 +1165,14 @@
    "group": "ui",
    "name": "Back to the map from the banner",
    "desc": "In a new single-player world, before you place your banner, a button goes back to choosing where to settle, with the same hearthlings, start package, pets, gold, map and season. Not for a crew brought over from an earlier town.",
+   "default": true
+  },
+  {
+   "key": "v1745_fix",
+   "id": "V-1745",
+   "group": "ui",
+   "name": "What a large world costs",
+   "desc": "When you choose the Large world in Extra Map Options, one line under the choice says that it uses nearly 2 GB more memory than the normal one and takes longer to save. It only tells you; nothing is changed. Needs Extra Map Options.",
    "default": true
   },
   {
@@ -2855,8 +2879,8 @@
    "key": "v1364_fix",
    "id": "V-1364",
    "group": "core",
-   "name": "Smaller saves: one unused value left out",
-   "desc": "ACE gives many items an info record with a counter that is always zero and that nothing reads. Saves now leave it out, 11 to 124 kB per save in the tested towns. An older save drops it when it is loaded, and a save made this way still loads without AOC. Needs ACE.",
+   "name": "Smaller saves: empty info records left out",
+   "desc": "ACE gives nearly every tree, bush, rock and item an info record. Most of them are empty, and the rest carry a counter that is always zero and that nothing reads. AOC leaves both out: a save was 1 MB smaller in an ordinary town and 4 MB smaller on a large map, where saving also took a little less time. An older save drops them when it is loaded, and a save made this way still loads without AOC. Needs ACE.",
    "default": true
   },
   {
@@ -4787,14 +4811,6 @@
    "default": true
   },
   {
-   "key": "v696_fix",
-   "id": "V-696",
-   "group": "ui",
-   "name": "Cave view stops tracking while it is off",
-   "desc": "While x-ray and the slice view are both off, the cave view no longer recomputes the grid cell of every moving object for a view nobody sees. Turning the view on brings every object up to date first, so the picture is the same as before.",
-   "default": true
-  },
-  {
    "key": "v1111_fix",
    "id": "V-1111",
    "group": "ui",
@@ -5095,7 +5111,7 @@
    "id": "V-758",
    "group": "ui",
    "name": "Mods screen mod list",
-   "desc": "The Mods screen keeps one mod list per screen instead of every mod it ever listed, and an older reply can no longer replace a newer list.",
+   "desc": "The Mods screen keeps one mod list per screen instead of every mod it ever listed, and an older reply can no longer replace a newer list. A mod folder with brackets, spaces or dots in its name no longer empties the list or gets turned off when you leave the screen.",
    "default": true
   },
   {
@@ -5162,6 +5178,14 @@
    "group": "ui",
    "name": "Autosave waits for the fight to end",
    "desc": "Every autosave stops the game for a few seconds, also in the middle of a fight. An autosave that is due while your town is fighting now waits until the blows stop, two minutes at the most. Saving by hand is not changed.",
+   "default": true
+  },
+  {
+   "key": "autosave_at_pause",
+   "id": "V-1290",
+   "group": "ui",
+   "name": "Autosave when you pause",
+   "desc": "When you pause the game and more than half of the autosave interval has gone, the game autosaves right then, while the town stands still anyway, and the interval starts over. The \"Saving...\" text is then small and above the speed buttons, so you can keep building. Nothing is saved early in a fight. Single player only.",
    "default": true
   },
   {
@@ -7403,6 +7427,14 @@
    "default": true
   },
   {
+   "key": "v761_pace_fix",
+   "id": "V-761",
+   "group": "haul",
+   "name": "Storage restart spread out",
+   "desc": "When nothing can be put away for a while, ACE restarts its restocking and goes through every stored item at once. In a town with 16,500 stored items that stopped the town for about 0.3 seconds every other minute. The items are now taken a few at a time, which halved the stop. Which item goes where is unchanged.",
+   "default": true
+  },
+  {
    "key": "v1546_fix",
    "id": "V-1546",
    "group": "haul",
@@ -7843,6 +7875,30 @@
    "default": true
   },
   {
+   "key": "v1746_fix",
+   "id": "V-1746",
+   "group": "combat",
+   "name": "Dynasty shields and crossbows get their right value",
+   "desc": "ACE's heavy Dynasty shields carried old numbers, so knights left them in the stockpile for weaker shields. The two small Dynasty shields still used the game's old block, much weaker than the one ACE's other small shields have. And archers told to use crossbows took the repeating crossbow over the simple one, which does more damage. Knights now pick the better shield, the small ones block like the rest, and the simple crossbow comes first.",
+   "default": true
+  },
+  {
+   "key": "v1747_fix",
+   "id": "V-1747",
+   "group": "combat",
+   "name": "Potions are drunk only when they help",
+   "desc": "With ACE, a hearthling carrying a small or large antidote or anti-toxin drank it at any poison or toxin, even one the potion cannot cure, and it was gone for nothing. Each is now kept until something it cures. The strong potions cure everything of their kind and are used as before.",
+   "default": true
+  },
+  {
+   "key": "v1748_fix",
+   "id": "V-1748",
+   "group": "combat",
+   "name": "Hats and vests that fit the weather",
+   "desc": "With ACE, the scarecrow hat kept warm hoods off in winter and the holiday hat kept summer hats off in the heat, because those two were worth the same all year. Hearthlings now change to the right hat, and keep the festive one if there is no other. Rayya's Children's padded and leather vests also protect from the heat, as their metal armour already does.",
+   "default": true
+  },
+  {
    "key": "v1655_fix",
    "id": "V-1655",
    "group": "combat",
@@ -8051,6 +8107,22 @@
    "default": true
   },
   {
+   "key": "v1750_fix",
+   "id": "V-1750",
+   "group": "build",
+   "name": "A ladder you ordered twice can be taken down again",
+   "desc": "If you ordered a ladder and then a lower one on the same spot, for example before the first was built, the second order failed but was still remembered. When you later removed the ladder it came down only to the lower height and stayed there for good. The lower order is now ignored. A ladder that already got stuck in a saved town stays.",
+   "default": true
+  },
+  {
+   "key": "v1749_fix",
+   "id": "V-1749",
+   "group": "craft",
+   "name": "Festival recipe scrolls always give a recipe",
+   "desc": "With ACE, a recipe scroll from Frostfeast, Candledark or Firstbloom could pick a recipe your people cannot learn. You got an empty message and the scroll was gone, and with some kingdoms from other mods, such as the Hearth Guard of Care Cats, every Frostfeast scroll was lost that way. The scroll now picks only recipes your crafters can use, and you keep it when there is nothing left to learn.",
+   "default": true
+  },
+  {
    "key": "v1743_fix",
    "id": "V-1743",
    "group": "build",
@@ -8175,7 +8247,7 @@
    "id": "V-1600",
    "group": "ui",
    "name": "Lighter cursor hover",
-   "desc": "Every frame the cursor hover checked which of the things under the mouse is terrain and then never used the answer. That check is skipped; the hover, highlight and terrain coordinates are the same.",
+   "desc": "Every frame the cursor hover checked which of the things under the mouse is terrain and then never used the answer. That check is skipped; the hover, highlight and terrain coordinates are the same. While the mouse rests, what lies under it is looked up 60 times a second instead of on every frame; a moved mouse is answered at once.",
    "default": true
   },
   {

@@ -12,19 +12,20 @@ The file and line point to the reported version. They can move between releases.
 
 | Mod | Where it failed | Installs | Hits | Last seen |
 |---|---|---:|---:|---|
-| [`core_dani`][core_dani] | `passive_transformer_component.lua:171`<br>The sunlight timer checks four blocks above a processor even when it has no world position. Reproduced offline with simulated data. | 10 | 24 | 28 Dec |
-| [`archipelago_biome`][archipelago_biome] | `ocean_renderer.lua:59`<br>While looking for water for a gust, the renderer checks the type of a selection hit that has no entity. | 8 | 25 | 25 Dec |
+| [`core_dani`][core_dani] | `passive_transformer_component.lua:171`<br>The sunlight timer checks four blocks above a processor even when it has no world position. Reproduced offline with simulated data. | 11 | 22 | 31 Dec |
+| [`archipelago_biome`][archipelago_biome] | `ocean_renderer.lua:59`<br>While looking for water for a gust, the renderer checks the type of a selection hit that has no entity. | 6 | 18 | 25 Dec |
 | [`cy_build_expansion`][cy_build_expansion] | `cy_building_vision_client.lua:327`<br>The structure renderer hits a missing value while looking up an old roof entry in `service.roofs`. | 4 | 4 | 8 Dec |
-| [`cy_editor`][cy_editor] / [`homf`][homf] | `App.CyEditorCustomizerBGView` / `App.HomfCustomizerBGView`<br>Both mods register the character customizer’s background view with the id `null`, so the interface stops when the second one registers. | 3 | 46 | 27 Dec |
-| [`prioritera`][prioritera] | `prio.lua:79`<br>While assigning a worker, the distance check reaches the engine without a valid region and point pair. | 3 | 3 | 9 Dec |
-| [`archipelago_biome`][archipelago_biome] | `fisher.lua:137`<br>Probable cause: the next catch is drawn by a weight per job level, and the fishing table only has levels 1–6. A fisher at any other level gets no weight, and the comparison fails. | 2 | 9 | 26 Dec |
-| [`archipelago_biome`][archipelago_biome] | `go_fish_action.lua:40–41`<br>An empty fishing loot table passes the check, but has no data to read. | 2 | 7 | 26 Dec |
+| [`cy_editor`][cy_editor] / [`homf`][homf] | `App.CyEditorCustomizerBGView` / `App.HomfCustomizerBGView`<br>Both mods register the character customizer’s background view with the id `null`, so the interface stops when the second one registers. | 3 | 60 | 31 Dec |
+| [`archipelago_biome`][archipelago_biome] | `fisher.lua:137`<br>Probable cause: the next catch is drawn by a weight per job level, and the fishing table only has levels 1–6. A fisher at any other level gets no weight, and the comparison fails. | 3 | 19 | 31 Dec |
+| [`mod_repairer`][mod_repairer] / [`kmnky_traits`][kmnky_traits] | `kmnky_traits/barbarian.lua:61` → `ace_job_component.lua:435`<br>Probable cause: Mod Repairer’s Barbarian script puts equipment on a character that is being removed. An older report points straight at that line; the newer ones only show the trait’s clean-up failing. | 3 | 3 | 31 Dec |
+| [`archipelago_biome`][archipelago_biome] | `go_fish_action.lua:40–41`<br>An empty fishing loot table passes the check, but has no data to read. | 2 | 17 | 31 Dec |
 | [`homf`][homf] | `customizer.lua:130`<br>Finishing customization asks for the ID of an invalid entity. The trace does not show when it became invalid. | 2 | 6 | 11 Dec |
-| [`box_o_vox`][box_o_vox] | `portrait_renderer_service.lua:47`<br>The mod’s own copy of the portrait code expects a head bone. A model without one stops the portrait. | 2 | 4 | 21 Dec |
+| [`box_o_vox`][box_o_vox] | `portrait_renderer_service.lua:47`<br>The mod’s own copy of the portrait code expects a head bone. A model without one stops the portrait. | 2 | 5 | 31 Dec |
+| [`prioritera`][prioritera] | `prio.lua:79`<br>While assigning a worker, the distance check reaches the engine without a valid region and point pair. | 2 | 2 | 9 Dec |
 | [`cy_enemy_expansion`][cy_enemy_expansion] | `destroy_trash_mobs.json:7` → `game_master_lib.lua:115`<br>Probable cause: 24 game hours into a boss mission, its clean-up looks for the raid root `generate_random_raiding_party`, which only exists in the other branch of the ambient threats. Which boss each report came from is not known. | 2 | 2 | 20 Dec |
 | [`creative_mode`][creative_mode] | `creative_mode_call_handler.lua:358`<br>A command uses a missing entity. The report does not identify which player action triggered it. | 2 | 2 | 14 Dec |
-| [`mod_repairer`][mod_repairer] / [`kmnky_traits`][kmnky_traits] | `kmnky_traits/barbarian.lua:61` → `ace_job_component.lua:435`<br>Probable cause: Mod Repairer’s Barbarian script puts equipment on a character that is being removed. An older report points straight at that line; the newer ones only show the trait’s clean-up failing. | 2 | 2 | 19 Dec |
 | [`cy_build_expansion`][cy_build_expansion] | `cy_item_pipet_call_handler.lua:20`<br>Picking an item that is only a planned placement asks its ghost for `get_root_entity`, which the ghost does not have; it offers `get_root_entity_uri`. | 2 | 2 | 28 Dec |
+| `Infinite_Level_System` | `emberpoints.js:605`<br>The mod’s points window sets a value on a view that has already been removed. Seen in the trace only; the mod’s code was not read. | 2 | 2 | 31 Dec |
 
 ## Checks and changed code
 
@@ -36,28 +37,23 @@ This check can deliberately stop a request. The report does not establish a bug 
 
 ## Missing content
 
-Here the mod name identifies the **content being requested**, not necessarily the mod that requested it. A save or building template can reference an older version or a mod that isn't installed. For example, `decoration:lei` is present in the copy of `archipelago_biome` checked on 14 December.
+Here the mod name identifies the **content being requested**, not necessarily the mod that requested it. A save or building template can reference an older version or a mod that isn't installed.
 
 | Mod | What could not be loaded | Installs | Hits | Last seen |
 |---|---|---:|---:|---|
-| [`miner_prof`][miner_prof] | `jobs:miner`<br>Loading a job | 3 | 14 | 23 Dec |
-| [`cm`][cm] | `build:brushes:pattern:wood_blended_diagonal`<br>A building template needs Clan Muramasa | 3 | 7 | 23 Dec |
+| [`cm`][cm] | `build:brushes:pattern:wood_blended_diagonal`<br>A building template needs Clan Muramasa | 4 | 8 | 30 Dec |
 | `armis_maximus` | `jobs:blade`<br>Loading a job | 3 | 6 | 25 Dec |
 | [`swamp_goblins`][swamp_goblins] | `jobs:worker`, `jobs:warrior`, `kingdoms:warrior_hearth` and nine more jobs and kingdom entries<br>Loading saved games made with the mod after it was switched off | 2 | 84 | 25 Dec |
+| [`miner_prof`][miner_prof] | `jobs:miner`<br>Loading a job | 2 | 13 | 23 Dec |
 | [`settlementdecor`][settlementdecor] | `fortress_window`<br>A building template needs the mod | 2 | 7 | 28 Dec |
 | [`swamp_goblins`][swamp_goblins] | `jobs:npc:baby`<br>Loading a job | 2 | 6 | 25 Dec |
 | [`nordlingmod`][nordlingmod] | `jobs/ruler/ruler_outfit_rc/ruler_helm_rc.json`<br>Creating the ruler’s helmet | 2 | 6 | 19 Dec |
 | [`cm`][cm] | `jobs:npc:big_bird_worker`<br>Loading a job | 2 | 5 | 25 Dec |
-| [`cy_furnitures`][cy_furnitures] | `furniture:green_comfy_bed`<br>Looking up furniture for an inventory tracker in AOC | 2 | 5 | 2 Dec |
 | [`nordlingmod`][nordlingmod] | `jobs/ruler/ruler_outfit_ac/ruler_helm_ac.json`<br>Creating the ruler’s helmet | 2 | 5 | 19 Dec |
-| [`kitsune`][kitsune] | `moon_sheep`<br>Creating an entity | 2 | 4 | 9 Dec |
-| [`box_o_vox_necromancer`][box_o_vox_necromancer] | `data:effects:summon_necronomicon`<br>Playing a summoning animation | 2 | 3 | 29 Nov |
-| [`archipelago_biome`][archipelago_biome] | `decoration:lei`<br>Loading a building template | 2 | 2 | 1 Dec |
-| [`settlementdecor`][settlementdecor] | `robust_door`<br>A building template needs the mod | 2 | 2 | 20 Dec |
 
 ## How to read the numbers
 
-- **28 December 2026 snapshot.** The 30-day overview returned 300 of 690 error groups, ordered by distinct installations, then by hits. This page selects third-party mod entries seen on at least two installations. It leaves out the base game, ACE, AOC and cases based only on which mods were installed.
+- **1 January 2027 snapshot.** The 30-day overview returned 300 of 628 error groups, ordered by distinct installations, then by hits. This page selects third-party mod entries seen on at least two installations. It leaves out the base game, ACE, AOC and cases based only on which mods were installed.
 - **One row per selected error group.** We remove reports once we verify a fix in the Workshop release. Where a template warning and a missing item, or an error and the failed task it ended, point to the same lookup, only one is shown. The twelve `swamp_goblins` entries share a row, with their hits added. Installations can appear in several rows. Don't add the counts or use them to rank mods: we don't know how often each feature was used.
 - **Last seen** is the most recent report in the snapshot (UTC), not a test of the latest release. Hits are the stored totals for groups active in the window and can include earlier occurrences.
 - **Privacy.** Only summaries and aggregate counts are shown. No raw logs, player details, installation IDs or individual mod lists are published.
@@ -65,17 +61,14 @@ Here the mod name identifies the **content being requested**, not necessarily th
 [help]: https://github.com/Alviun/all-of-the-compute/issues/new?title=Mod%20error%20report%3A%20
 [archipelago_biome]: https://steamcommunity.com/sharedfiles/filedetails/?id=1370165251
 [box_o_vox]: https://steamcommunity.com/sharedfiles/filedetails/?id=1359693360
-[box_o_vox_necromancer]: https://steamcommunity.com/sharedfiles/filedetails/?id=1379763084
 [cm]: https://steamcommunity.com/sharedfiles/filedetails/?id=2976091683
 [core_dani]: https://steamcommunity.com/sharedfiles/filedetails/?id=1403214892
 [creative_mode]: https://steamcommunity.com/sharedfiles/filedetails/?id=2830847774
 [cy_build_expansion]: https://steamcommunity.com/sharedfiles/filedetails/?id=3766836432
 [cy_editor]: https://steamcommunity.com/sharedfiles/filedetails/?id=3786991888
 [cy_enemy_expansion]: https://steamcommunity.com/sharedfiles/filedetails/?id=3695309202
-[cy_furnitures]: https://steamcommunity.com/sharedfiles/filedetails/?id=3677669187
 [cy_kmt]: https://steamcommunity.com/sharedfiles/filedetails/?id=3669074083
 [homf]: https://steamcommunity.com/sharedfiles/filedetails/?id=1366808772
-[kitsune]: https://steamcommunity.com/sharedfiles/filedetails/?id=3839189861
 [kmnky_traits]: https://steamcommunity.com/sharedfiles/filedetails/?id=1410871392
 [miner_prof]: https://steamcommunity.com/sharedfiles/filedetails/?id=3795575196
 [mod_repairer]: https://steamcommunity.com/sharedfiles/filedetails/?id=1846248864

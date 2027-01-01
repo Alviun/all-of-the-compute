@@ -63,6 +63,23 @@ local function _storage_dist(inv, loc)
    return best and math.sqrt(best)
 end
 
+-- whether a public storage stands within `far` blocks of loc; nil without any storage. It stops at the first one in reach:
+-- the full walk asked every storage for its place for every citizen that got hungry or tired, and at a meal many do in
+-- the same turn (Rhekholm, 16,300 stored items, 2026-12-24: a 170 ms server turn, almost all of it here)
+local function _storage_within(inv, loc, far)
+   local far2, any = far * far, nil
+   for _, s in pairs(inv:get_all_public_storage() or {}) do
+      local p = s:is_valid() and radiant.entities.get_world_grid_location(s)
+      if p then
+         local dx, dy, dz = p.x - loc.x, p.y - loc.y, p.z - loc.z
+         if dx * dx + dy * dy + dz * dz < far2 then return true end
+         any = false
+      end
+   end
+   return any
+end
+V837._storage_dist, V837._storage_within = _storage_dist, _storage_within   -- test seam
+
 local function _haul_enabled(entity)
    local wo = entity:get_component('stonehearth:work_order')
    local sv = wo and rawget(wo, '_sv')
@@ -145,9 +162,9 @@ local function _decide(ai, entity)
    -- V-952 (aoc/patches/v952_fetchhome.lua): the worker's own restock target within reach comes first, at any distance
    local own = V837.own_errand and V837.own_errand(entity, dir, inv, loc, player_id)
    if own then return own end
-   local d = _storage_dist(inv, loc)
-   if not d or d < V837.FAR then
-      if V837.census and d then pcall(_census_near, d) end
+   if _storage_within(inv, loc, V837.FAR) ~= false then
+      local d = V837.census and _storage_dist(inv, loc)
+      if d then pcall(_census_near, d) end
       return nil, 'near'
    end
    local covered = rawget(dir, '_covered_items') or {}

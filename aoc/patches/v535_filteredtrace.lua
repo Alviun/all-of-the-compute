@@ -334,7 +334,7 @@ local function _install(ctx)
    _requiet()
    -- G-1343 census only: how many entities exist when the class is wrapped (their traces were built with the original
    -- __init and keep it), and the source of every filter that goes to the original __init from now on (uncertified, or
-   -- MP stock). V535.init itself stays byte for byte: patches/v696_inactivemute.lua pins its body.
+   -- MP stock).
    if radiant.util.get_config('g1343_census', false) == true then
       local src = {}
       V535.unknown_src = src

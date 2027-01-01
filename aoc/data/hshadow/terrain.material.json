@@ -1,7 +1,7 @@
 {
 	"materials" : {
 		"VOXEL" : {
-			"name" : "materials/aoc_voxel_stock.material.json",
+			"name" : "materials/aoc_voxel_ground.material.json",
 			"inputs" : [
 				{
 					"name" : "gridlineColor",

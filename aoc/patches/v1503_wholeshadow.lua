@@ -38,6 +38,7 @@ V.PIN_RENDER = { 'stonehearth/renderers/structure/structure_renderer.lua', 57, 7
 local _placed = setmetatable({}, { __mode = 'k' })   -- shadow node -> true once it has the material and its place
 local _visible = setmetatable({}, { __mode = 'k' })  -- drawn node -> true when it got VISIBLE_MATERIAL, false when kept
 local _visible_on = false
+local _drawn = setmetatable({}, { __mode = 'v' })    -- entity id -> its structure renderer
 
 V._deps = {
    exact = function(entity) return radiant.entities.get_world_location(entity) end,
@@ -101,9 +102,18 @@ function V._visible(self)
    end
 end
 
+-- true while the part's drawn node serves the picture alone: its shadow node casts everything (V-1737 leaves such a node
+-- out by what is seen of it)
+function V.picture_only(id)
+   local r = _drawn[id]
+   local node = r and r._render_node
+   return node ~= nil and _visible[node] == true
+end
+
 function V._wrap(old)
    return function(self, ...)
       local r = old(self, ...)
+      pcall(function() _drawn[self._entity:get_id()] = self end)
       if not pcall(V._place, self) then _c.faults = _c.faults + 1 end
       if not pcall(V._visible, self) then _c.faults = _c.faults + 1 end
       return r

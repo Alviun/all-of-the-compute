@@ -66,6 +66,13 @@
    reaches it (that node is right from any place), the lights are ranked every MOVE_MS (at once after a jump, as
    behind a long frame), those just outside the picture take the places left under the limit, and a lit light keeps its place against one that is hardly larger. A still
    camera costs one comparison. mods.aoc.v1310_follow=false: once a second, as before.
+   2026-12-31 (a player's pictures: a wall lamp gone with its wall in x-ray, its lit paper left hanging in the air):
+   the game leaves a lamp out together with what carries it, and the engine's own particles and light go with the lamp.
+   What this module draws hangs on no lamp, so it stayed. Now every emitter carries what its lamp hangs on
+   (V._deps.wall) in the free fourth colour byte, the view is one uniform (V.look) and the shader leaves the particle
+   out by the game's own rule (building_vision_service.lua): x-ray by the side of the wall the camera is on, low walls,
+   and houses in build mode. V.left_out is the same rule for the lights. The slice and the underground view answer per
+   object, so those lamps leave the collection and their areas are built again. mods.aoc.v1309_view=false: as before.
 ]]
 local V = {}
 local log = require('lib.quiet_log').wrap(radiant.log.create_logger('v1309c'))
@@ -96,10 +103,15 @@ local _c = { builds = 0, emitters = 0, parts = 0, missing = 0, unmapped = 0, fau
              vol_tick_us_max = 0, fx_started = 0, fx_stopped = 0, cone = 0,
              cells_built = 0, cells_kept = 0, cells_dropped = 0, same_set = 0, empty_held = 0,
              refreshes = 0, refresh_us_max = 0, scans = 0, scan_us_max = 0, collects = 0, collect_us_max = 0,
-             rank_us_max = 0, chg_new = 0, chg_gone = 0, chg_effect = 0, chg_presence = 0, chg_moved = 0, scan_unplaced = 0,
+             rank_us_max = 0, chg_wall = 0, chg_cut = 0, looks = 0, chg_new = 0, chg_gone = 0, chg_effect = 0, chg_presence = 0, chg_moved = 0, scan_unplaced = 0,
              areas_built = 0, area_deferred = 0, pending_us_max = 0, keepers = 0, deltas_built = 0, consolidated = 0,
              follows = 0, turned = 0, follow_us = 0, follow_us_max = 0 }
-local _snap, _snap_n = nil, 0   -- the last scan: sid -> { alias, own lights, x, y, z, facing } (V.scan)
+local _snap, _snap_n = nil, 0   -- the last scan: sid -> { alias, own lights, x, y, z, facing, scan, wall, wall read at
+                                --   scan, cut away } (V.scan)
+V.WALL_SCANS = 8           -- what a lamp hangs on is read again every so many scans (a house's own lamp gets its mark late)
+V._view_on = true          -- mods.aoc.v1309_view, read at install
+local _look = { 0, 0, 0, 0 }   -- what the shaders were last told (V.look)
+local _cut_now = false     -- the slice or the underground view is on, as of the last scan
 V.RANK_MS = 1000
 V.MOVE_MS = 100            -- the lights are ranked this often while the camera moves
 V.JUMP = 8                  -- blocks in one frame after which the ranking does not wait; V.JUMP_TURN the same for the view
@@ -207,6 +219,68 @@ V._deps = {
       return c:get_position(), c:get_forward()
    end,
    frame = function(fn) return _radiant.client.trace_render_frame():on_frame_start('aoc v1310 follow', fn) end,
+   -- what the game leaves out: the building view (0 normal, 1 x-ray, 2 low walls), whether houses are left out (build
+   -- mode), and the camera's x and z as the game's rule takes them
+   view = function()
+      local R = stonehearth.renderer
+      local mode = R:get_building_vision_mode()
+      local p = stonehearth.camera:get_position()
+      return mode == 'xray' and 1 or mode == 'rpg' and 2 or 0, R:get_ui_mode() == 'build', math.floor(p.x), math.floor(p.z)
+   end,
+   tell = function(x, y, z, w) _radiant.renderer.set_global_uniform_vec4('aocLampView', x, y, z, w) end,
+   -- the wall or roof a lamp hangs on, as the game's rule sees it (building_vision_service.lua:195-300): 1-4 the outside
+   -- is +x -x +z -z, 5 a roof; + 8 left out with low walls; + 16 part of a house
+   wall = function(e)
+      local function side(n)
+         if n.z ~= 0 then return n.z > 0 and 3 or 4 end
+         return n.x > 0 and 1 or 2
+      end
+      local dir, low, house = 0, 0, 0
+      local tag = e:get('stonehearth:build2:fixture_renderer_tag')
+      local n = tag and tag.get_normal and tag:get_normal()
+      if n and n.y == 0 then dir, low = side(n), 8 end
+      local mob = e:get_component('mob')
+      local p = mob and mob:get_parent()
+      for _ = 1, 8 do
+         if not p then break end
+         local s = p:get('stonehearth:build2:structure')
+         if s then
+            house = 16
+            local vis = s.get_vis_options and s:get_vis_options()
+            if vis and vis.normal then
+               if dir == 0 then dir = side(vis.normal) end
+               if vis.hide_in_rpg then low = 8 end
+            elseif vis and vis.vanish_on_level then
+               dir, low = 5, 8
+            end
+            break
+         end
+         mob = p:get_component('mob')
+         p = mob and mob:get_parent()
+      end
+      return dir + low + house
+   end,
+   -- the slice and the underground view: what they are set to (false: both off), and whether a lamp is cut away, which
+   -- the object standing in the world decides for all it carries (subterranean_view_service.lua:571-582)
+   cut = function()
+      local S = stonehearth.subterranean_view
+      local under = S.xray_mode ~= nil and S.xray_mode ~= '' and S.xray_mode
+      if not (S.clip_enabled or under) then return false end
+      return tostring(S.clip_enabled and S.clip_height) .. ' ' .. tostring(under)
+   end,
+   cut_away = function(e)
+      local top = e
+      for _ = 1, 16 do
+         local mob = top:get_component('mob')
+         local p = mob and mob:get_parent()
+         if not p then return false end
+         if p:get_component('terrain') then break end
+         top = p
+      end
+      local h = stonehearth.subterranean_view._entity_visibility_handles[top:get_id()]
+      return h ~= nil and h:get_visible() == false
+   end,
+   listen = function(obj, event, fn) return radiant.events.listen(obj, event, fn) end,
    now_us = _now_us,
    create_node = function(mesh, material)
       local node = _radiant.client.create_mesh_node(RenderRootNode, mesh)
@@ -345,11 +419,13 @@ function V.collect(data, map)
                mo = mob:get_model_origin()
                align = mob:get_align_to_grid_flags() or 0
             end)
-            key[#key + 1] = string.format('%s:%s:%s:%.2f,%.2f,%.2f,%d', sid, tostring(alias), own_lights and 'l' or '-', loc.x, loc.y, loc.z, facing)
+            local seen = _snap and _snap[sid]
+            local wall, gone = seen and seen[8] or 0, seen and seen[10] or false
+            key[#key + 1] = string.format('%s:%s:%s:%.2f,%.2f,%.2f,%d:%d%s', sid, tostring(alias), own_lights and 'l' or '-', loc.x, loc.y, loc.z, facing, wall, gone and 'c' or '')
             local area = math.floor(loc.x / V.CELL) .. '|' .. math.floor(loc.z / V.CELL)
-            for _, t in ipairs(entry.tracks) do
+            for _, t in ipairs(gone and {} or entry.tracks) do
                local px, py, pz = V.place(loc, mo, facing, align, t[2], t[3], t[4])
-               local em = { px, py, pz, rotation(facing, t[5], t[6], t[7]) }
+               local em = { px, py, pz, rotation(facing, t[5], t[6], t[7]), wall }
                local list = per[t[1]]
                if not list then list = {}; per[t[1]] = list end
                list[#list + 1] = em
@@ -360,9 +436,9 @@ function V.collect(data, map)
             end
             if own_lights then
                lit_ids[#lit_ids + 1] = { tonumber(sid), e, entry }
-               for _, li in ipairs(entry.lights or {}) do
+               for _, li in ipairs(gone and {} or entry.lights or {}) do
                   local lx, ly, lz = V.place(loc, mo, facing, align, li[1], li[2], li[3])
-                  lights[#lights + 1] = { lx, ly, lz, li[4], li[5], li[6], li[7], li[8] }
+                  lights[#lights + 1] = { lx, ly, lz, li[4], li[5], li[6], li[7], li[8], wall = wall }
                end
             end
          else
@@ -387,13 +463,19 @@ function V.scan(data, map)
    local first = _snap == nil
    if first then _snap = {} end
    local snap, n, same = _snap, 0, not first
+   local cut = false
+   if V._view_on then
+      local ok, c = pcall(V._deps.cut)
+      cut = ok and c ~= false and c ~= nil
+   end
+   _cut_now = cut
    for sid, rec in pairs(data and data.lamps or {}) do
       local alias = type(rec) == 'table' and rec.a or rec
       local own = type(rec) == 'table' and rec.l == true
       local x, y, z, fc
-      if map.effects[alias] then
-         local e = V._deps.entity(tonumber(sid))
-         if e and e:is_valid() then
+      local e = map.effects[alias] and V._deps.entity(tonumber(sid)) or nil
+      if e then
+         if e:is_valid() then
             local ok, loc = pcall(radiant.entities.get_world_location, e)
             if ok and loc then
                x, y, z = _r2(loc.x), _r2(loc.y), _r2(loc.z)
@@ -414,6 +496,25 @@ function V.scan(data, map)
          same = false; _c.chg_presence = _c.chg_presence + 1   -- the client lost or found the lamp's entity or place
       elseif s[3] ~= x or s[4] ~= y or s[5] ~= z or s[6] ~= fc then
          same = false; _c.chg_moved = _c.chg_moved + 1
+      end
+      if V._view_on and x ~= nil then
+         -- read when the lamp is new or has moved, the others in turn
+         if s[8] == nil or s[3] ~= x or s[4] ~= y or s[5] ~= z or gen - s[9] >= V.WALL_SCANS then
+            local late = s[8] == nil and n % V.WALL_SCANS or 0
+            local ok, w = pcall(V._deps.wall, e)
+            w = ok and w or s[8] or 0
+            if s[8] ~= nil and s[8] ~= w then same = false; _c.chg_wall = _c.chg_wall + 1 end
+            s[8], s[9] = w, gen - late
+         end
+         local gone = false
+         if cut then
+            local ok, g = pcall(V._deps.cut_away, e)
+            gone = ok and g == true
+         end
+         if (s[10] == true) ~= gone then
+            s[10] = gone
+            if not first then same = false; _c.chg_cut = _c.chg_cut + 1 end
+         end
       end
       s[1], s[2], s[3], s[4], s[5], s[6], s[7] = alias, own, x, y, z, fc, gen
    end
@@ -457,7 +558,7 @@ end
 -- an emitter as text, to tell the emitters of two builds apart (cell_sig sorts these)
 local function _em_key(em)
    local q = em[4]
-   return string.format('%.3f,%.3f,%.3f,%.4f,%.4f,%.4f', em[1], em[2], em[3], q[1], q[2], q[3])
+   return string.format('%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%d', em[1], em[2], em[3], q[1], q[2], q[3], em[5] or 0)
 end
 
 -- an area's emitters as text in a fixed order: equal text, equal mesh (up to the random seed and phase per emitter)
@@ -504,6 +605,25 @@ function V.view_of(cam, fwd, left, project, sw, sh)
    if ul < 1e-6 then return nil end
    return { left = L, up = { x = ux / ul, y = uy / ul, z = uz / ul }, th = sw / 2 / f, tv = sh / 2 / f }
 end
+-- whether the game leaves out what hangs on `c` (V._deps.wall) in the view last told to the shaders; the same rule as
+-- left_out in the particle shaders (tools/gen_lamp_particles.py)
+function V.left_out(c, x, z)
+   if c < 1 then return false end
+   local house = c >= 16
+   local k = house and c - 16 or c
+   local low = k >= 8
+   local side = low and k - 8 or k
+   if house and _look[4] > 0 then return true end
+   local mode = _look[1]
+   if mode == 0 then return false end
+   if mode == 2 then return low end
+   if side == 1 then return _look[2] >= x end
+   if side == 2 then return _look[2] <= x end
+   if side == 3 then return _look[3] >= z end
+   if side == 4 then return _look[3] <= z end
+   return side == 5
+end
+
 function V.rank(lights, cam, fwd, n, view)
    local keep, cx, cy, cz, fx, fy, fz = {}, cam.x, cam.y, cam.z, fwd.x, fwd.y, fwd.z
    local tan = V.VIEW_HALF_TAN
@@ -514,13 +634,16 @@ function V.rank(lights, cam, fwd, n, view)
       kh, kv = math.sqrt(1 + th * th), math.sqrt(1 + tv * tv)   -- a sphere touches a side plane at r / cos
    end
    local wide = V._follow_on and V.WIDE or nil
+   local special = _look[1] > 0 or _look[4] > 0
    for i = 1, #lights do
       local l = lights[i]
       local dx, dy, dz = l[1] - cx, l[2] - cy, l[3] - cz
       local along = dx * fx + dy * fy + dz * fz
       local r = l[5]
       local d2 = dx * dx + dy * dy + dz * dz
-      if d2 <= r * r then
+      if special and V.left_out(l.wall or 0, l[1], l[3]) then
+         -- gone with its wall
+      elseif d2 <= r * r then
          keep[#keep + 1] = { l, 1e9 }   -- the camera within the light's reach
       elseif along > -r then
          local inside, near
@@ -810,9 +933,10 @@ local function _rank_inputs(t, cam, fwd, view, cap)
    else
       for i = 8, 15 do t[i] = false end
    end
+   t[16], t[17], t[18], t[19] = _look[1], _look[2], _look[3], _look[4]
 end
 local function _same_inputs(a, b)
-   for i = 1, 15 do if a[i] ~= b[i] then return false end end
+   for i = 1, 19 do if a[i] ~= b[i] then return false end end
    return true
 end
 function V._forget_rank() _rank_lights, _rank_list = nil, nil end
@@ -858,6 +982,45 @@ function V.refresh_lights()
    local okn, t1 = pcall(V._deps.now_us)
    if okn and t0 and t1 and t1 - t0 > _c.vol_tick_us_max then _c.vol_tick_us_max = t1 - t0 end
    if okn and t0 and t1 then _b('rank_us', t1 - t0) end
+end
+
+-- the view as the shaders and the lights are to know it; told only when it changed, the camera's place in x-ray alone
+function V.look()
+   local mode, build, x, z = V._deps.view()
+   if mode ~= 1 then x, z = 0, 0 end
+   local w = build and 1 or 0
+   local l = _look
+   if l[1] == mode and l[2] == x and l[3] == z and l[4] == w then return false end
+   local step = l[1] ~= mode or l[4] ~= w
+   l[1], l[2], l[3], l[4] = mode, x, z, w
+   V._deps.tell(mode, x, z, w)
+   _c.looks = _c.looks + 1
+   -- with a camera in motion the lights are ranked by V.follow
+   if step or not V._follow_on then V.refresh_lights() end
+   return true
+end
+
+-- the slice or the underground view was turned on, off or moved: the lamps are asked at once, and again while the game
+-- (V-1732) still walks through its objects. While one of the two is on they are asked every CUT_MS
+V.CUT_MS = 1000
+local _cut, _cut_at, _cut_left = false, 0, 0
+function V.watch_cut()
+   local c = V._deps.cut()
+   local now = V._deps.realtime()
+   if c ~= _cut then
+      _cut, _cut_left = c, 4
+   elseif _cut_left > 0 then
+      if now - _cut_at < V.CUT_MS / 4 then return end
+      _cut_left = _cut_left - 1
+   elseif not c or now - _cut_at < V.CUT_MS then
+      return
+   end
+   _cut_at = now
+   _last_build = -1e9
+   V._cut_step = true
+   local ok = pcall(V.refresh)
+   V._cut_step = nil
+   if not ok then _c.faults = _c.faults + 1 end
 end
 
 -- every frame, after the camera's own step. `at` is the place and direction last acted on, so that a slow drift adds up
@@ -987,6 +1150,7 @@ function V.append(b, list, i, j)
       local q = em[4]
       local nx, ny, nz = enc(q[1]), enc(q[2]), enc(q[3])
       local seed, phase = V.seed_of(em[1], em[2], em[3])
+      local held = 255 - (em[5] or 0)   -- what the lamp hangs on; 255 nothing
       local p
       if b.mut then
          b.loc.x, b.loc.y, b.loc.z = em[1], em[2], em[3]
@@ -997,10 +1161,10 @@ function V.append(b, list, i, j)
       for slot = 0, f.k - 1 do
          local col
          if b.mut then
-            b.col.r, b.col.g, b.col.b, b.col.a = seed, slot, phase, 255
+            b.col.r, b.col.g, b.col.b, b.col.a = seed, slot, phase, held
             b.v.color = b.col
          else
-            col = Color4(seed, slot, phase, 255)
+            col = Color4(seed, slot, phase, held)
          end
          local base
          for corner = 0, 7 do
@@ -1183,7 +1347,7 @@ function V.build_cells(cells, _map, force)
          if not (old and old.sig == sig and not force) then
             _drop_job(old)
             local p = { sig = sig, file = cell.file, list = cell.list, extra = extra, base = extra and have.sig or nil }
-            if have and not extra and not force and V._deltas_on then
+            if have and not extra and not force and V._deltas_on and not V._cut_step then
                -- a lamp gone or moved: built when the area has been still, at the latest REBUILD_MAX_MS after its first change
                local now = V._deps.realtime()
                p.first = (old and old.first) or now
@@ -1357,7 +1521,8 @@ function V.state()
             chg_moved = _c.chg_moved, scan_unplaced = _c.scan_unplaced,
             areas_built = _c.areas_built, area_deferred = _c.area_deferred, pending_us_max = _c.pending_us_max,
             follows = _c.follows, turned = _c.turned, follow_us = _c.follow_us, follow_us_max = _c.follow_us_max,
-            fx_started = _c.fx_started, fx_stopped = _c.fx_stopped }
+            fx_started = _c.fx_started, fx_stopped = _c.fx_stopped,
+            view = _look[1], view_build = _look[4], looks = _c.looks, chg_wall = _c.chg_wall, chg_cut = _c.chg_cut, cut = _cut_now and 1 or 0 }
 end
 
 function V.install(ctx)
@@ -1396,8 +1561,19 @@ function V.install(ctx)
       end)
       if ok then V._frame = trace else V._follow_on = false; _c.faults = _c.faults + 1 end
    end
+   V._view_on = radiant.util.get_config('v1309_view', true) ~= false
+   if V._view_on then
+      local function look() if not pcall(V.look) then _c.faults = _c.faults + 1 end end
+      local ok = pcall(function()
+         V._listeners = { V._deps.listen(radiant, 'stonehearth:building_vision_mode_changed', look),
+                          V._deps.listen(radiant, 'stonehearth:ui_mode_changed', look),
+                          V._deps.listen(stonehearth.camera, 'stonehearth:camera:update', function() if _look[1] == 1 then look() end end) }
+      end)
+      if ok then look() else V._view_on = false; _c.faults = _c.faults + 1 end
+   end
    -- the queued area rebuilds, a budget's worth per tick; nothing to do most of the time
    V._deps.interval('aoc v1309 areas', V.PENDING_MS, function()
+      if V._view_on and _data and _data.on and not pcall(V.watch_cut) then _c.faults = _c.faults + 1 end
       if next(_pending) or _delta_cells > 0 then
          local t0 = _us()
          if not pcall(V.work_pending) then _c.faults = _c.faults + 1 end

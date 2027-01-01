@@ -7,6 +7,7 @@ uniform mat4 viewProjMat;
 uniform mat4 worldMat;
 uniform float currentTime;
 uniform float global_desaturate_multiplier;
+uniform vec4 aocLampView;   // V.look: 1 x-ray, 2 walls low | the camera's x and z | 1 build mode
 
 attribute vec3 vertPos;
 attribute vec3 normal;
@@ -29,6 +30,25 @@ float hash12(vec2 p)
 float rnd(float i)
 {
    return hash12(vec2(g_seed * 997.0 + i * 1.37 + 0.5, g_cycle + 0.5));
+}
+
+// 1 when the game leaves the lamp out with its wall (V.left_out is the same rule for its light). c: 1-4 the
+// wall's outside is +x -x +z -z, 5 a roof; + 8 left out with low walls; + 16 part of a house
+float left_out(float c)
+{
+   if (c < 0.5) return 0.0;
+   float house = floor(c / 16.0);
+   float low = floor((c - house * 16.0) / 8.0);
+   float side = c - house * 16.0 - low * 8.0;
+   if (house > 0.5 && aocLampView.w > 0.5) return 1.0;
+   if (aocLampView.x < 0.5) return 0.0;
+   if (aocLampView.x > 1.5) return low;
+   if (side < 0.5) return 0.0;
+   if (side < 1.5) return step(vertPos.x, aocLampView.y);
+   if (side < 2.5) return step(aocLampView.y, vertPos.x);
+   if (side < 3.5) return step(vertPos.z, aocLampView.z);
+   if (side < 4.5) return step(aocLampView.z, vertPos.z);
+   return 1.0;
 }
 
 // the emitter's rotation (facing and track) as a unit quaternion with w >= 0, carried in the size of
@@ -195,6 +215,7 @@ vec3 hsv2rgb(float h, float s, float v)
 
 void main(void)
 {
+   if (left_out(255.0 - floor(color.a * 255.0 + 0.5)) > 0.5) { gl_Position = vec4(0.0); outColor = vec4(0.0); return; }
    float K = 6.0;
    float rate = 15.0;
    g_seed = color.r;

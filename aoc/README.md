@@ -1,6 +1,6 @@
 # All Of The Compute (AOC)
 
-**Current release build: 1.3.0**
+**Current release build: 1.4.0**
 
 Performance, stability and quality-of-life fixes for Stonehearth and ACE, made by Alviun. Built and tested with
 Stonehearth release-949 and ACE 0.9.6.23b. Keep backups of important saves.

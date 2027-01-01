@@ -253,38 +253,90 @@ $(document).ready(function () {
    function mb(kb) { return kb > 0 ? Math.round(kb / 1024) : -1; }
    // The note, as numbers under fixed short names: t seconds since the page started, p 1 in a world / 0 in a menu,
    // sp game speed, c citizens, pl human players, mp, h host, cn connected, ls the server's Lua memory and js this
-   // page's memory in MB, st the longest stall in ms, e the newest error's signature and ea its age in seconds.
-   function ctxNote(o) {
+   // page's memory in MB, st the longest stall in ms, e the newest error's signature and ea its age in seconds. In a
+   // world also what was on the screen (readView): gm, v, sl; f 1 while the town is in a fight (the autosave's own
+   // question, -1 unknown); and the share of this visit in percent spent in build mode (bt), with the walls or the
+   // ground cut away (vt) and in a fight (ft), so that a crash in build mode can be held against the time spent there.
+   var MODES = { normal: 0, build: 1, place: 2, zones: 3, mining: 4 }, VISIONS = { normal: 0, xray: 1, rpg: 2 };
+   var VIEW_NOTE_MS = 5000;
+   var view = null, seen = null, viewDirty = false, noteAt = 0, lastWorld = null, lastFight = -1;
+   function code(map, k, other) { return !k ? 0 : map.hasOwnProperty(k) ? map[k] : other; }
+   // gm the game's mode (0 normal, 1 build, 2 placing, 3 zones, 4 mining, 5 another), v the building vision (0 normal,
+   // 1 see-through, 2 cut walls, 3 another), sl the ground (0 whole, 1 sliced, 2 underground view); -1 = unknown. Read
+   // from the game's own page, no call.
+   function readView() {
+      var o = { gm: -1, v: -1, sl: -1 };
+      try { o.gm = code(MODES, App.getGameMode(), 5); } catch (e) { }
+      try { o.v = code(VISIONS, App.getVisionMode(), 3); } catch (e) { }
+      try {
+         var w = App.gameView.getView(App.StonehearthTerrainVisionWidget);
+         if (w) { o.sl = w.get('clip_enabled') ? 1 : w.get('xray_mode') ? 2 : 0; }
+      } catch (e) { }
+      return o;
+   }
+   // once a second in a world; a change is noted at once, at most every five seconds
+   function viewTick() {
+      if (phase !== 'world' || !seen) { return; }
+      var w = readView();
+      seen.n++;
+      if (w.gm === 1) { seen.b++; }
+      if (w.v > 0 || w.sl > 0) { seen.w++; }
+      if (view && (view.gm !== w.gm || view.v !== w.v || view.sl !== w.sl)) { viewDirty = true; }
+      view = w;
+      if (viewDirty && Date.now() - noteAt >= VIEW_NOTE_MS) { putNote(lastWorld, true); }
+   }
+   function share(a, n) { return n > 0 ? Math.round(100 * a / n) : 0; }
+   function ctxNote(o, soon) {
       var c = { t: secs(), p: phase === 'world' ? 1 : 0, js: heapMb(), st: Math.round(stallMax) };
       if (o) {
          c.sp = num(o.speed, 99); c.c = num(o.citizens, 1000000); c.pl = num(o.players, 256); c.mp = o.mp === 1 ? 1 : o.mp === 0 ? 0 : -1;
          c.h = o.host === 1 ? 1 : o.host === 0 ? 0 : -1; c.cn = o.conn === undefined ? -1 : num(o.conn, 256); c.ls = mb(o.lua_s_kb);
       }
+      if (phase === 'world') {
+         var w = view || readView();
+         c.gm = w.gm; c.v = w.v; c.sl = w.sl; c.f = lastFight;
+         if (seen) { c.bt = share(seen.b, seen.n); c.vt = share(seen.w, seen.n); c.ft = share(seen.f, seen.fn); }
+      }
       if (lastErr) { c.e = lastErr.sig; c.ea = Math.floor((Date.now() - lastErr.at) / 1000); }
-      stallMax = 0;
+      // a note between the minutes leaves the minute's longest stall to the minute's own note
+      if (!soon) { stallMax = 0; }
       return JSON.stringify(c);
+   }
+   function putNote(o, soon) {
+      if (!live || !st || st.choice !== 'yes' || blocked()) { return; }
+      viewDirty = false; noteAt = Date.now();
+      try { radiant.call('aoc:crashguard_ack', 'session', 'ctx', ctxNote(o, soon)); C.ctx++; } catch (e) { C.faults++; }
+   }
+   function fightNow(cb) {
+      if (phase !== 'world') { cb(-1); return; }
+      call('aoc:autosave_clock', [], function (r) { cb(r && r.ok_n === 1 && typeof r.fight_n === 'number' ? (r.fight_n === 1 ? 1 : 0) : -1); });
    }
    function ctxTick() {
       var g = live;
       if (!g || !st || st.choice !== 'yes' || blocked()) { return; }
       serverWorld(function (o) {
-         if (g !== live) { return; }
-         try { radiant.call('aoc:crashguard_ack', 'session', 'ctx', ctxNote(o)); C.ctx++; } catch (e) { C.faults++; }
+         fightNow(function (f) {
+            if (g !== live) { return; }
+            lastWorld = o; lastFight = f;
+            if (seen && f >= 0) { seen.fn++; seen.f += f; }
+            putNote(o, false);
+         });
       });
    }
    function stopCtx() {
       clearInterval(ctxTimer); clearInterval(stallTimer);
-      ctxTimer = stallTimer = null; lastErr = null;
+      ctxTimer = stallTimer = null; lastErr = null; seen = view = lastWorld = null; lastFight = -1;
    }
    function startCtx() {
       stopCtx();
-      stallLast = Date.now(); stallMax = 0;
-      stallTimer = setInterval(function () { var n = Date.now(), over = n - stallLast - 1000; stallLast = n; if (over > stallMax) { stallMax = over; } }, 1000);
+      stallLast = Date.now(); stallMax = 0; viewDirty = false;
+      seen = { n: 0, b: 0, w: 0, f: 0, fn: 0 };
+      stallTimer = setInterval(function () { var n = Date.now(), over = n - stallLast - 1000; stallLast = n; if (over > stallMax) { stallMax = over; } viewTick(); }, 1000);
       ctxTimer = setInterval(ctxTick, CTX_MS);
       ctxTick();
    }
    // the run before's last note back as numbers under the fixed names and the signature as hex; anything else is dropped
-   var CTX_KEYS = ['t', 'p', 'sp', 'c', 'pl', 'mp', 'h', 'cn', 'ls', 'js', 'st', 'ea'];
+   var CTX_KEYS = ['t', 'p', 'sp', 'c', 'pl', 'mp', 'h', 'cn', 'ls', 'js', 'st', 'ea', 'gm', 'v', 'sl', 'f', 'bt', 'vt', 'ft'];
    function prevCtx(text) {
       var o = null;
       try { o = JSON.parse(String(text || '')); } catch (e) { o = null; }

@@ -11,6 +11,10 @@
 // setters, and re-checks the generation between them so a refresh started from an observer is not overwritten. A
 // request without a reply leaves the last accepted maps in place. Per-entry handling, sorting and the RPC are stock,
 // including the :177-178 branch that reads an undeclared elementId (it throws, as stock does).
+// Folder names (a player's report, 2026-12-31): a mod without a Workshop id gets "opt_mod_" + its folder name as id, and
+// the page puts that id into $() in :177, _multipleModNameEnabled and _applyMods. With a bracket in the name jQuery throws:
+// the list stays empty. With a space or a dot the row's check box is not found, and leaving the page asks to turn the mod
+// off. In the replica such characters stand in the id as their code between middle dots; every other id is stock's.
 // Install: the pinned body on a plain writable prototype slot; anything else is SKIPPED and the page keeps the original.
 // Bounded receipt: one `V758 DELIVERED #1` row the first time an accepted reply drops entries the view's previous reply
 // had (stock keeps them in the shared map). Cell traffic (window._aocV758.cell_active, or an own _aocV758Cell === true on
@@ -20,7 +24,7 @@
    var GEN = '_aocV758Gen';
    var MAX_FAULT_ROWS = 3;
    var counters = { install_state: 'none', installed: 0, requests: 0, accepted: 0, stale: 0, dead: 0, nested: 0,
-                    retired_keys: 0, cell_retired: 0, faults: 0, delivered: 0 };
+                    retired_keys: 0, cell_retired: 0, renamed_ids: 0, faults: 0, delivered: 0, delivered_names: 0 };
    var api = window._aocV758 = { counters: counters, cell_active: false, pins: null };
    var faultRows = 0;
 
@@ -30,6 +34,10 @@
    }
    function errText(e) { try { return String((e && e.message) || e); } catch (e2) { return '?'; } }
    function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+   // the characters jQuery takes as part of a name stay (word characters, the hyphen, everything from U+00A0)
+   function idPart(name) {
+      return String(name).replace(/[^\w\-\u00a0-\uffff]/g, function (c) { return '\u00b7' + c.charCodeAt(0).toString(16) + '\u00b7'; });
+   }
    function fault(where, e) {
       counters.faults++;
       if (faultRows < MAX_FAULT_ROWS) { faultRows++; jslog(TAG + ' fault in ' + where + ': ' + errText(e)); }
@@ -94,12 +102,21 @@
          + 'mod list had (' + total + ' in the new list; stock keeps every past entry in the shared class map)');
    }
 
+   function bookedNames(view, n) {
+      counters.renamed_ids += n;
+      if (api.cell_active === true || ownTrue(view, '_aocV758Cell') || counters.delivered_names > 0) { return; }
+      counters.delivered_names = 1;
+      jslog('[aoc] V758 DELIVERED #1 the Mods screen listed ' + n + ' mod' + (n === 1 ? '' : 's') + ' whose folder name has characters a '
+         + 'page id cannot hold (stock stops at a bracket and loses the check box at a space or a dot)');
+   }
+
    // The replica of ACE mods.js _updateModsList :126-211. Lines marked "stock" are the original text with the four maps
    // read from the request's locals.
    var REPLICA = function () {
       var self = this;
       var generation = nextGen(self);
       var installed = {}, workshop = {}, unmanaged = {}, uploads = {};
+      var renamed = 0;
       function current() { return !self.isDestroyed && !self.isDestroying && genOf(self) === generation; }
       counters.requests++;
 
@@ -113,7 +130,9 @@
                   if (modData.steamFileId) {
                      modData.id = modData.steamFileId;
                   } else {
-                     modData.id = "opt_mod_" + key;
+                     var part = idPart(key);   // stock: "opt_mod_" + key
+                     if (part !== String(key)) { renamed++; }
+                     modData.id = "opt_mod_" + part;
                   }
                   modData.typedId = modData.id + modData.modType;
 
@@ -191,6 +210,8 @@
                for (var k in installed) { if (hasOwn(installed, k)) { total++; } }
                try { booked(self, n, total); } catch (eB) { fault('receipt', eB); }
             }
+
+            if (renamed > 0) { try { bookedNames(self, renamed); } catch (eN) { fault('receipt', eN); } }
 
             self.set('unmanagedMods', unmanagedModsList);
             // an observer of unmanagedMods may have started (and finished) a newer refresh

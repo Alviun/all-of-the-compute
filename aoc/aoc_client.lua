@@ -268,6 +268,7 @@ radiant.events.listen_once(radiant, 'stonehearth_ace:client:required_loaded', fu
    V667Stairs.install('client')
    require('patches.v1544_plancopies').install('client')   -- V-1544 the building plan's hidden copies of fixtures drop their still default effect (kill switch v1544_fix=false; client-local)
    require('patches.v1674_merchantwishes').install('client')   -- V-1674 five wares a merchant may ask for are for sale to that merchant (kill switch v1674_fix=false; marks the client's own catalog before the shop window reads it)
+   require('patches.v1746_geardata').install('client')   -- V-1746/V-1748 the tooltip shows the corrected value and heat protection (kill switches v1746_fix=false, v1748_fix=false; the client's own catalog)
    V220Client.install('client')
    require('patches.v995_realtime_clock').install('client')   -- V-995 (CR-783): the client's own realtime tracker keeps its timers when the clock steps back at the 2^32 ms uptime wrap (kill switch v995_fix=false; client-local, no MP gate)
    require('patches.v1531_heattown').install('client')   -- V-1531 ACE's ore and appeal heatmaps read an unreadable town reference as no town (kill switch v1531_fix=false; client-local)
@@ -305,11 +306,10 @@ radiant.events.listen_once(radiant, 'stonehearth_ace:client:required_loaded', fu
    require('patches.v1256_lod0').install('client')   -- V-1256 the scene drawn once at LOD 0 instead of in two LOD slices and a cross-fade pass (client-local render stages; needs ACE and the deferred renderer); default on (kill switch v1256_fix=false).
    require('lib.test_modules').load('patches.v137_census').install('client')   -- V-137 read-only heatmap census; default off (v137_census). After V137Heatmap: v137 pins _update_tiles.
    require('patches.v1111_xraycycle').install('client')   -- V-1111 x-ray/slice visibility test: a cycle through a parent hop is cut; default on (v1111_fix).
-   require('lib.test_modules').load('patches.v696_census').install('client')   -- V-696 read-only subterranean filter census; default off (v696_census).
-   require('patches.v696_inactivemute').install('client')   -- V-696 mutes the Subterranean location filter while the view is exactly inactive, stock full refresh on activation; default on (v696_fix); after V-535 and the census
    require('patches.v520_previewhole').install('client')   -- V-520 client half: a template preview keeps the hole of its stairs (template_utils.load_template_as_temp/load_template_data, TempBuilding.add_data); default on (kill switch v520_preview_fix=false). Before the seam census and the V-348 guard: both wrap the same slot afterwards and stay outermost.
    require('patches.v1731_tmplshape').install('client')   -- V-1731 a held house template asks the engine with its shape merged once (client-local); default on (kill switch v1731_fix=false); after V-520's client half
-   require('patches.v1732_slicewalk').install('client')   -- V-1732 the slice view and x-ray hide and show the town over a few frames (client-local); default on (kill switch v1732_fix=false); after V-1111 and V-696, which pin the class
+   require('patches.v1732_slicewalk').install('client')   -- V-1732 the slice view and x-ray hide and show the town over a few frames (client-local); default on (kill switch v1732_fix=false); after V-1111, which pins the class
+   require('patches.v803_leanview').install('client')   -- V-803 the slice view and x-ray keep nothing per object while they are off (client-local); default on (kill switch v803_fix=false); after V-1732, whose methods it stands on
    require('lib.test_modules').load('patches.mass_seam_census').install('client')   -- mass-test seam counters (client seams); default off.
    require('lib.test_modules').load('patches.v153_census').install('client')   -- V-153 read-only census, client half (preview drags); default off (v153_census)
    -- V-447 must wrap OUTERMOST on SkyRenderer._update (after
@@ -463,6 +463,7 @@ radiant.events.listen_once(radiant, 'radiant:required_loaded', function()
       require('patches.v520_previewhole').install('client')   -- V-520 client half on the stock template_utils; ACE not required.
       require('patches.v1731_tmplshape').install('client')   -- V-1731 a held house template asks the engine with its shape merged once (client-local); default on (kill switch v1731_fix=false); after V-520's client half
       require('patches.v1732_slicewalk').install('client')   -- V-1732 stock client service; ACE not required.
+      require('patches.v803_leanview').install('client')   -- V-803 the slice view and x-ray keep nothing per object while they are off (client-local); default on (kill switch v803_fix=false); after V-1732, whose methods it stands on
       TemplateDepGuard.install_game('client')   -- V-1628 the template guard on the game's own template_utils/fixture_utils (v1628_fix, default on); after V-520's client half, as on the ACE path.
       V488Fix.install('client')      -- Stock client service; ACE not required.
       V181BFix.install('client')     -- Stock client service; ACE not required.

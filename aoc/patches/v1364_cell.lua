@@ -3,13 +3,13 @@
    it without mods.aoc.drive_rpc, and this test module is not read in a player's game). Server, reads only.
      census   every entity's stonehearth_ace:component_info: how many there are, how many hold force_update raw in _sv
               (and its values), how many hold components, whether ACE's class carries the V-1364 wrapper, and the
-              module's counters (created, loaded, mp, delivered)
+              module's counters (created, loaded, mp, delivered; blank, stock, dropped, kept), and how many are empty
 ]]
 
 local CELL = {}
 
 function CELL.census()
-   local out = { ok_n = 1, comps = 0, with_field = 0, zero = 0, nonzero = 0, with_components = 0, details = 0 }
+   local out = { ok_n = 1, comps = 0, with_field = 0, zero = 0, nonzero = 0, with_components = 0, details = 0, empty = 0 }
    for _, e in pairs(_radiant.sim.get_all_entities()) do
       if e:is_valid() then
          local c = e:get_component('stonehearth_ace:component_info')
@@ -25,6 +25,7 @@ function CELL.census()
             if type(comps) == 'table' then
                out.with_components = out.with_components + 1
                for _ in pairs(comps) do out.details = out.details + 1 end
+               if next(comps) == nil then out.empty = out.empty + 1 end
             end
          end
       end
@@ -40,6 +41,7 @@ function CELL.census()
    end)
    local k = okm and type(M) == 'table' and M.counters or {}
    out.created, out.loaded, out.mp, out.delivered = k.created or -1, k.loaded or -1, k.mp or -1, k.delivered or -1
+   out.blank, out.stock, out.dropped, out.kept = k.blank or -1, k.stock or -1, k.dropped or -1, k.kept or -1
    out.now = radiant.gamestate.now()
    return out
 end

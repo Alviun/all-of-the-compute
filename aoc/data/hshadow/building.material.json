@@ -18,7 +18,7 @@
 	"shaders" : {
 		"AOC_BUILDING_LOD0" : {
 			"state" : "states/voxel/replace_mask.state",
-			"shader" : "shaders/voxel/aoc_attributes_lod0.shader",
+			"shader" : "shaders/voxel/aoc_attributes_lod0_plan.shader",
 			"inputs" : [
 				{
 					"name" : "gridlineColor",

@@ -106,7 +106,7 @@ local IDS = { 49, 100, 106, 121, 129, 131, 157, 180, 244, 258, 327, 328, 334, 35
    642, 645, 604, 153,              -- CPU census batch I: effect starts, lamp no-op, zero bumps, same-owner fixture (server half)
    516, 358,                        -- building CPU batch: V-516 predecessor parity, V-358 legacy water-tight census
    558,                             -- CLIENT route: V-558 build editor capture window and coordinate replay (real OS input)
-   696, 137,                        -- CLIENT routes (CPU batch K): V-696 filter census + twin certification, V-137 heatmap census
+   137,                             -- CLIENT route (CPU batch K): V-137 heatmap census
    697, 178,                        -- CPU batch K: V-697 Commands census + mutated-event_data arm, V-178 merchant-catalogue census
    523, 512,                        -- CPU crafting batch: V-523 kingdom-listener owner, V-512 maintain-product census
    551,                             -- CPU listener batch: V-551 carrying-alias census
@@ -116,7 +116,6 @@ local IDS = { 49, 100, 106, 121, 129, 131, 157, 180, 244, 258, 327, 328, 334, 35
    644,                             -- V-644 healing projection census: parked patient, eight medicines, real FindHealingItem searches, natural heal
    443,                             -- V-443 notification-off search skip: private observers through ACE's single-setting writer (server)
    283,                             -- V-283 placer hover formatting replica on the live class (CLIENT)
-   1696,                            -- V-696 fix cell (pseudo-id; the census keeps drive_v696): twin rig, activation end-state parity (CLIENT)
    564,                             -- V-564 near restock cap: disposable errands taken through the live _try_take_errand and PutAnother think (run)
    588, 616,                        -- CLIENT routes: V-588 box-move chain (real boxMove + item placers), V-616 encounter music snapshot
    562,                             -- CLIENT route: V-562 live SignalService state (first ping after an empty snapshot)

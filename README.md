@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3783969029"><img alt="Steam Workshop" src="https://img.shields.io/badge/Steam%20Workshop-subscribe-1b2838?logo=steam"></a>
-  <a href="https://github.com/Alviun/all-of-the-compute/releases"><img alt="Version" src="https://img.shields.io/badge/version-1.3.0-3987e5"></a>
+  <a href="https://github.com/Alviun/all-of-the-compute/releases"><img alt="Version" src="https://img.shields.io/badge/version-1.4.0-3987e5"></a>
   <img alt="Stonehearth" src="https://img.shields.io/badge/Stonehearth-release--949-6c6045">
   <img alt="ACE" src="https://img.shields.io/badge/ACE-0.9.6.23b-6c6045">
   <a href="https://github.com/StonehearthACE-team/stonehearth_ace/commits/unstable-work/"><img alt="AOC reports with changes in ACE: 117" src="https://img.shields.io/badge/AOC%20reports%20with%20changes%20in%20ACE-117-2f8f5b"></a>
@@ -25,8 +25,8 @@ settings. It works with **ACE** (Stonehearth: Authentic Campaign Experience) and
 
 - **Faster loading.** Starting the game and loading a town take about half the time.
 - **Smoother play.** Leaked listeners, timers and traces are released, and repeated scans and redundant updates are
-  removed, so the game draws more frames and long sessions stay fast. In big towns, trees, crops and furniture far
-  outside the picture are no longer drawn; the picture is the same.
+  removed, so the game draws more frames and long sessions stay fast. Trees, crops, furniture and houses outside
+  the picture are not drawn, and the slice view and x-ray cost nothing until you turn them on; the picture is the same.
 - **Hundreds of bug fixes** in Stonehearth and ACE code: stuck interface states, lost reservations, broken cleanup,
   script errors caused by broken game data, and many more.
 - **AOC reports in ACE.** Of the 120 issues we've reported, 117 now have matching changes in ACE, including
@@ -34,6 +34,7 @@ settings. It works with **ACE** (Stonehearth: Authentic Campaign Experience) and
 - **New things to use:** work priorities, move orders for any hearthling, a rebuilt Graphics tab with AOC's own
   shadows, a camera that zooms in closer, a difficulty you can change in a running town (ACE), a recommended town size,
   a mod conflict check, a loading bar that shows real progress and a map pick that shows the land that will load.
+  In single-player the game autosaves when you pause, if a save is soon due.
 - **Optional savings and views, off by default:** cheaper item shadows, resting for pasture poyos far from the camera
   (ACE, single-player) and x-ray that keeps low turf huts visible.
 - **Optional controls, off by default:** the game slows down or pauses when a fight starts, a hearthling goes down, an

@@ -16,8 +16,7 @@
      * A new step takes over what the last one had left.
      * An object asked about by name (is_visible: path lines, patrol banners) is brought up to date first.
      * One object that raises is skipped and counted; the rest go on.
-   The class is not touched, so V-696's and V-1111's pins hold. V-696 mutes the location traces when the view is off
-   while this pass may still be showing objects: showing needs no location.
+   The class is not touched, so V-1111's pin holds. V-803 stands on this module's methods and waits for its pass.
 ]]
 
 local V = {}
@@ -167,13 +166,13 @@ function V.arm(svc)
    S.run = run
 
    local old_all = svc._update_all_entities_visibility
-   svc._update_all_entities_visibility = function(self)
+   local function all(self)
       local left = S.pass
       stop()
       local cur = C._update_all_entities_visibility
       if not rawequal(cur, old_all) then
          -- another mod replaced the method on the class after this was armed: its own form from here on
-         svc._update_all_entities_visibility = nil
+         if rawequal(rawget(svc, '_update_all_entities_visibility'), S.all) then svc._update_all_entities_visibility = nil end   -- V-803 may stand on it
          _c.gave_way = _c.gave_way + 1
          return cur(self)
       end
@@ -209,6 +208,7 @@ function V.arm(svc)
          return old_all(self)
       end
    end
+   S.all, svc._update_all_entities_visibility = all, all
 
    local old_is_visible = svc.is_visible
    svc.is_visible = function(self, entity)
